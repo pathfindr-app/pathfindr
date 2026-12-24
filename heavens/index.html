@@ -42,7 +42,7 @@
   <link rel="stylesheet" href="./onboarding-tour.css?v=20261224ux11" />
   <link rel="stylesheet" href="./src/sky-sight/sky-sight-ui.css?v=20261224ux2" />
   <link rel="stylesheet" href="./desktop-ui.css?v=20261224ux2" />
-  <link rel="stylesheet" href="./mobile-ui.css?v=20261224ux14" />
+  <link rel="stylesheet" href="./mobile-ui.css?v=20261224ux16" />
   <link rel="stylesheet" href="./natal-wheel.css?v=20261224ux2" />
   <link rel="stylesheet" href="./calendar-journal.css?v=20261224ux2" />
   <script>window.__HEAVENS_ENTRY_MODE__ = "first_sky";</script>
@@ -64,7 +64,63 @@
         if (isNative) {
           document.body.classList.add("is-native-app");
           var plat = (cap && cap.getPlatform && cap.getPlatform()) || (window.location.protocol === "capacitor:" ? "ios" : "");
-          if (plat === "ios") document.body.classList.add("is-ios-native");
+          if (plat === "ios") {
+            document.body.classList.add("is-ios-native");
+            var syncIosSafeArea = function () {
+              try {
+                var probe = document.getElementById("pf-ios-safe-probe");
+                if (!probe) {
+                  probe = document.createElement("div");
+                  probe.id = "pf-ios-safe-probe";
+                  probe.setAttribute("aria-hidden", "true");
+                  probe.style.cssText = "position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);";
+                  document.body.appendChild(probe);
+                }
+                var cs = getComputedStyle(probe);
+                var pt = parseFloat(cs.paddingTop) || 0;
+                var pb = parseFloat(cs.paddingBottom) || 0;
+                var pl = parseFloat(cs.paddingLeft) || 0;
+                var pr = parseFloat(cs.paddingRight) || 0;
+                var vw = window.innerWidth || document.documentElement.clientWidth || 390;
+                var vh = window.innerHeight || document.documentElement.clientHeight || 844;
+                var isPortrait = vh >= vw;
+                var longSide = Math.max(window.screen ? Math.max(window.screen.width || 0, window.screen.height || 0) : 0, Math.max(vw, vh));
+                var isDynamicIsland = longSide >= 852;
+                var isNotch = longSide >= 812 && longSide < 852;
+                var rootStyle = document.documentElement.style;
+                if (isPortrait) {
+                  var topFloor = isDynamicIsland ? 62 : (isNotch ? 47 : 20);
+                  var botFloor = (isDynamicIsland || isNotch) ? 34 : 0;
+                  if (pt < topFloor - 4) rootStyle.setProperty("--m-safe-top", topFloor + "px");
+                  else rootStyle.removeProperty("--m-safe-top");
+                  if (botFloor > 0 && pb < 18) rootStyle.setProperty("--m-safe-bottom", botFloor + "px");
+                  else rootStyle.removeProperty("--m-safe-bottom");
+                  rootStyle.removeProperty("--m-safe-left");
+                  rootStyle.removeProperty("--m-safe-right");
+                } else {
+                  var sideFloor = isDynamicIsland ? 59 : (isNotch ? 44 : 0);
+                  rootStyle.removeProperty("--m-safe-top");
+                  if (sideFloor > 0 && pl < 20 && pr < 20) {
+                    rootStyle.setProperty("--m-safe-left", sideFloor + "px");
+                    rootStyle.setProperty("--m-safe-right", sideFloor + "px");
+                  } else {
+                    rootStyle.removeProperty("--m-safe-left");
+                    rootStyle.removeProperty("--m-safe-right");
+                  }
+                  if ((isDynamicIsland || isNotch) && pb < 12) rootStyle.setProperty("--m-safe-bottom", "21px");
+                  else rootStyle.removeProperty("--m-safe-bottom");
+                }
+              } catch (_) {}
+            };
+            window.__pathfindrSyncIosSafeArea = syncIosSafeArea;
+            syncIosSafeArea();
+            if (typeof requestAnimationFrame === "function") requestAnimationFrame(syncIosSafeArea);
+            window.addEventListener("resize", syncIosSafeArea, { passive: true });
+            window.addEventListener("orientationchange", function () {
+              setTimeout(syncIosSafeArea, 60);
+              setTimeout(syncIosSafeArea, 240);
+            }, { passive: true });
+          }
         }
       } catch (_) {}
     })();
@@ -2942,6 +2998,6 @@
     import { initSharedTarotCardSync } from "./src/ui/tarot-card-view.js";
     initSharedTarotCardSync(document.getElementById("tarot-intro-overlay"));
   </script>
-  <script type="module" src="./src/app.js?v=20261224ux13"></script>
+  <script type="module" src="./src/app.js?v=20261224ux23"></script>
 </body>
 </html>

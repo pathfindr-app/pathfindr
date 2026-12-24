@@ -64,9 +64,22 @@ Keep Web and iOS pricing & billing copy cleanly separated without hiding our phy
 - **Safe Areas:** Every mobile fixed bar, sheet, modal, or floating button in `heavens/` MUST respect `env(safe-area-inset-top)` and `env(safe-area-inset-bottom)` (Dynamic Island, notch, home indicator).
 - **Sensors & Permissions:** Sky Sight Camera AR, GPS, and Compass/Motion MUST degrade gracefully when denied and keep clear on-device `Info.plist` usage descriptions.
 - **Cloud-First Builds (No Local Xcode on MacBook Air):** iOS archives and TestFlight uploads run in GitHub Actions ([.github/workflows/ios-build.yml](../.github/workflows/ios-build.yml)) on `macos-15`. Never require Xcode on the MacBook Air.
-- **Mandatory Verification Gate:** Every change touching `heavens/`, `auth.js`, `payments.js`, `config.js`, `consent.js`, or `api/heavens-*` MUST pass:
+  - **Mandatory Verification Gate:** Every change touching `heavens/`, `auth.js`, `payments.js`, `config.js`, `consent.js`, or `api/heavens-*` MUST pass:
   ```bash
   npm run build
   node --test heavens/tests/*.test.mjs
   ```
   `scripts/build.js` enforces fail-closed static checks for bare `/api/*` fetches, unmapped bare module specifiers, forbidden secrets, and `Pathfindr` iOS config integrity.
+
+---
+
+## Law 6 — Mandatory Real Timing, Dynamic Island & Apple iOS Simulator QA (Zero Screenshot-Only Fake QA)
+
+1. **Desktop Chrome DevTools screenshots are NEVER iOS QA approval.** Chrome DevTools sets `env(safe-area-inset-top) = 0px` (hiding Dynamic Island collisions), runs on desktop CPU/GPU (hiding WKWebView stalls), and uses synthetic `.click()` calls (hiding swallowed/dropped finger taps).
+2. **Read-only agents CANNOT grant interactive Red Team PASS.** Any Red Team / QA verification of mobile/iOS UX MUST execute real timed touch/pointer stress tests under CPU throttling (`4x–6x`) and report measured numbers:
+   - Tab switch (`Reading`, `Aspects`, `Chart`, `Sky Key`, `Journal`): `<= 250ms` tap-to-paint, `0` dropped taps.
+   - Expand / collapse / `×` close: `1` tap (`100%` first-tap response, `<= 150ms`).
+   - Full-sheet open WebGL / playback state: `0` background WebGL renders/sec and `0` DOM teardown under an active touch.
+   - Dynamic Island safe zone: verify EVERY top bar (`#mobile-crown`, `#mobile-chalk-top-readout`, `#mobile-edge-timeline`, `#mobile-sheet`, `.ob-tour-card`) stays strictly below the `59px–62px` Dynamic Island band (`safeAreaTop`), including when `env(safe-area-inset-top)` initially reports `0px` on `contentInset: "never"`.
+3. **Mandatory Real Apple iOS Simulator Gate Before TestFlight:** `.github/workflows/ios-sim-smoke.yml` (`macos-15`) MUST pass on the exact commit — producing real iPhone Pro Dynamic Island screenshots, settled-app verification, and `WebContent` CPU/crash logs — BEFORE triggering a TestFlight upload via `.github/workflows/ios-build.yml`.
+

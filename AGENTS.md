@@ -139,4 +139,15 @@ On any complex multi-step, cartographic, or multi-agent build, enforce a **3-tie
   - Physical prints, tarot, and heavyweight tees stay prominently advertised and synced with `prints/catalog-ssot.mjs` using `Easy Checkout · Apple Pay & Card` (Apple 3.1.3(e)), without claiming physical purchases unlock digital features inside the iOS shell.
   - Always verify `npm run build` (which runs the fail-closed iOS parity & security gate) and `node --test heavens/tests/*.test.mjs` before deploying.
 - **Dev & Staging Workflow:** Use `npm run dev` (`npx vercel dev`) + `npm run dev:check` for full local `/api/*` + Supabase testing, and push to the `dev` branch for an HTTPS Vercel Preview staging URL before promoting to production.
+- **MANDATORY ANTI-FAKE-QA & REAL-TIMING iOS RELEASE LAWS (ZERO EXCEPTIONS):**
+  1. **BAN Screenshot-Only & Desktop-Chrome-Only QA for iOS:** Desktop Chrome DevTools (`env(safe-area-inset-top) === 0px`, desktop CPU/GPU, synthetic JS `.click()`) is **NEVER** valid PASS evidence for iOS Dynamic Island clearance, touch hit-testing, or WKWebView responsiveness.
+  2. **BAN Read-Only Subagents as Interactive Red Team:** A read-only agent inspecting source files and static PNGs may be labeled a *"static code review"* only — **NEVER** an interactive *"Red Team PASS"*. Any Red Team or QA agent signing off on mobile/iOS UX MUST execute real automated runtime timing, touch-dispatch, and CPU-throttled (`4x–6x`) stress tests and report actual measured numbers (`ms`, dropped-tap count, rendered WebGL frames/sec while occluded, and exact top-element `y` vs Dynamic Island safe-area height).
+  3. **Mandatory Timing & Interaction Budgets (Fail Closed):**
+     - Bottom dock tab switch (`Reading`, `Aspects`, `Chart`, `Sky Key`, `Journal`): `<= 250ms` tap-to-paint under `4x` CPU throttling; **0 dropped taps** across rapid consecutive touch sequences (`pointerdown` → `pointerup` / `click`).
+     - Aspect/Card expand & collapse and `×` sheet close: **single tap** (`1/1` success rate, `<= 150ms`), never 2–4 spammed taps.
+     - Occluded WebGL / playback budget: **0 WebGL renders/sec** and **0 DOM teardown re-renders** while a full-height mobile sheet (`Reading`, `Aspects`, `Chart`, `Journal`) is open and active.
+     - Top bar / timeline scrubbing: full container box (`>= 44px` height) interactive on tap/drag — never a narrow inner track or clipped negative-margin button.
+  4. **Mandatory Dynamic Island Safe-Area Verification:** Never trust unverified nested CSS `env(safe-area-inset-top)` math on `contentInset: "never"`. Verify computed `paddingTop`/`top` against an explicit `59px–62px` Dynamic Island inset AND verify on a **passing real Apple iOS Simulator run** (`.github/workflows/ios-sim-smoke.yml`, `macos-15`) capturing actual iPhone Pro screenshots with the Dynamic Island pill visible BEFORE any TestFlight upload.
+  5. **No Unverified Multi-Agent Bundle Pushes:** Never push or upload to TestFlight a commit combining another session's UI/perf changes without running end-to-end runtime timing and iOS Simulator verification on the exact combined commit.
+
 

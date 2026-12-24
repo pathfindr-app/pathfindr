@@ -495,6 +495,6 @@ test("Compact Nestable Wheel-Only Symbol Key, Enlarged Icons, Visibility Toggle 
   const suppIdx = engineSrc.indexOf("function setPlanetsSuppressed");
   assert.ok(suppIdx > 0 && engineSrc.slice(suppIdx, suppIdx + 600).includes("renderOnce(0)"), "setPlanetsSuppressed must call renderOnce(0)");
   const clearIdx = engineSrc.indexOf("function clearSkyDemo()");
-  assert.ok(clearIdx > 0 && engineSrc.slice(clearIdx, clearIdx + 160).includes("renderOnce(0)"), "clearSkyDemo must call renderOnce(0)");
+  assert.ok(clearIdx > 0 && engineSrc.slice(clearIdx, clearIdx + 240).includes("renderOnce(0)"), "clearSkyDemo must call renderOnce(0)");
   assert.ok(APP_SRC.includes("wasInWheel ? true :"), "Clicking Planets/Natal from Wheel View must return to Sky with layer visible");
 });

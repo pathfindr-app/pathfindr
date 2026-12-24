@@ -15,15 +15,15 @@
   --m-safe-bottom: env(safe-area-inset-bottom, 0px);
   --m-safe-left: env(safe-area-inset-left, 0px);
   --m-safe-right: env(safe-area-inset-right, 0px);
-  /* Breathing gap directly below status bar / Dynamic Island across all iPhone styles (SE Safari 6px, SE Native 22px, Notch 52px, Dynamic Island 65-68px) */
-  --m-top-pad: max(6px, calc(var(--m-safe-top) + clamp(0px, calc(var(--m-safe-top) * 0.10), 6px)));
+  /* Clean spec-safe top cushion strictly below status bar / Dynamic Island (no fragile nested calc(clamp(env()))!) */
+  --m-top-pad: max(6px, calc(var(--m-safe-top) + 6px));
   /* Horizontal clearance matching landscape island insets and portrait rounded display corners */
   --m-crown-pad-l: max(12px, var(--m-safe-left));
   --m-crown-pad-r: max(12px, var(--m-safe-right));
-  --m-corner-inset-l: max(var(--m-safe-left), clamp(8px, calc(var(--m-safe-bottom) * 0.68), 24px));
-  --m-corner-inset-r: max(var(--m-safe-right), clamp(8px, calc(var(--m-safe-bottom) * 0.68), 24px));
+  --m-corner-inset-l: max(var(--m-safe-left), 12px);
+  --m-corner-inset-r: max(var(--m-safe-right), 12px);
   /* Vertical clearance raising dock icons & labels cleanly above home indicator AND squircle bottom curve */
-  --m-dock-pad-bottom: max(6px, calc(var(--m-safe-bottom) + clamp(0px, calc(var(--m-safe-bottom) * 0.28), 10px)));
+  --m-dock-pad-bottom: max(6px, calc(var(--m-safe-bottom) + 6px));
   --m-dock-clearance: calc(54px + var(--m-dock-pad-bottom));
 }
 
@@ -3713,12 +3713,16 @@ body.is-ios-native .stage {
   }
 
   #btn-mobile-sheet-close {
+    position: relative;
+    z-index: 6;
     flex-shrink: 0 !important;
-    min-width: 44px !important;
-    min-height: 44px !important;
-    font-size: 21px !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
+    width: 48px !important;
+    height: 48px !important;
+    font-size: 22px !important;
     line-height: 1 !important;
-    margin: -6px -10px -6px 0 !important;
+    margin: 0 !important;
     padding: 0 !important;
     border: none !important;
     background: transparent !important;
@@ -3727,6 +3731,8 @@ body.is-ios-native .stage {
     align-items: center;
     justify-content: center;
     touch-action: manipulation;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
   }
 
   /* Strip irrelevant reading chrome (Aa/Compass/Sources/Copy) from Timeline, Location & Calendar/Journal sheets */
@@ -4915,8 +4921,8 @@ body.is-ios-native .stage {
   }
 
   #btn-mobile-sheet-close {
-    min-width: 44px !important;
-    min-height: 44px !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
   }
 
   .m-chalk-meta,
@@ -4970,7 +4976,7 @@ body.is-ios-native .stage {
     top: calc(var(--m-top-pad) + 113px);
     transform: translateX(-50%);
     z-index: 32;
-    width: min(calc(100vw - 24px), 336px);
+    width: min(calc(100vw - 16px), 360px);
     height: auto;
     padding: 2px 4px 1px;
     appearance: none;
@@ -4981,7 +4987,7 @@ body.is-ios-native .stage {
     flex-direction: column;
     align-items: stretch;
     justify-content: center;
-    gap: 4px;
+    gap: 2px;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
@@ -5021,7 +5027,8 @@ body.is-ios-native .stage {
   .m-edge-loc-btn {
     position: relative;
     max-width: 48%;
-    min-height: 28px;
+    min-height: 36px;
+    padding: 4px 6px;
     font-style: italic;
     touch-action: manipulation;
   }
@@ -5029,7 +5036,7 @@ body.is-ios-native .stage {
   .m-edge-loc-btn::after {
     content: "";
     position: absolute;
-    inset: 0 -6px;
+    inset: -4px -8px;
   }
 
   .m-edge-loc-glyph {
@@ -5048,11 +5055,19 @@ body.is-ios-native .stage {
   }
 
   .m-edge-time-btn {
+    position: relative;
     font-variant-numeric: tabular-nums;
     color: var(--cmp-ink);
     max-width: 50%;
-    min-height: 28px;
+    min-height: 36px;
+    padding: 4px 6px;
     touch-action: manipulation;
+  }
+
+  .m-edge-time-btn::after {
+    content: "";
+    position: absolute;
+    inset: -4px -8px;
   }
 
   .m-edge-loc-btn:hover,
@@ -5073,10 +5088,13 @@ body.is-ios-native .stage {
   .m-edge-scrub-shell {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     width: 100%;
-    min-height: 32px;
+    min-height: 44px;
     height: auto;
+    padding: 0 2px;
+    touch-action: none;
+    cursor: ew-resize;
   }
 
   .m-edge-inline-play,
@@ -5089,12 +5107,12 @@ body.is-ios-native .stage {
     background: transparent;
     color: var(--cmp-ink-soft);
     font-family: "EB Garamond", Georgia, serif;
-    font-size: 9.5px;
+    font-size: 10px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    min-height: 28px;
-    min-width: 36px;
-    padding: 0 4px;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 6px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -5103,20 +5121,21 @@ body.is-ios-native .stage {
     touch-action: manipulation;
     text-shadow: 0 1px 4px var(--cmp-halo);
     transition: color 140ms ease, border-color 140ms ease;
+    z-index: 2;
   }
 
   .m-edge-inline-play::after,
   .m-edge-span-pill::after {
     content: "";
     position: absolute;
-    inset: -1px -5px;
+    inset: 0;
     pointer-events: auto;
   }
 
   .m-edge-inline-play {
-    width: 30px;
-    height: 30px;
-    min-width: 30px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
     padding: 0;
     color: var(--cmp-a);
     border-bottom-color: transparent;
@@ -5126,8 +5145,8 @@ body.is-ios-native .stage {
   }
 
   .m-edge-play-svg {
-    width: 12px;
-    height: 12px;
+    width: 13px;
+    height: 13px;
     display: block;
     flex-shrink: 0;
   }
@@ -5143,7 +5162,7 @@ body.is-ios-native .stage {
     position: relative;
     flex: 1 1 auto;
     min-width: 0;
-    height: 32px;
+    height: 44px;
     display: flex;
     align-items: center;
     cursor: ew-resize;
@@ -5235,7 +5254,7 @@ body.is-ios-native .stage {
 
   #mobile-focus-whisper.mobile-focus-whisper {
     position: fixed;
-    top: calc(var(--m-top-pad) + 185px);
+    top: calc(var(--m-top-pad) + 202px);
     left: max(10px, var(--m-safe-left));
     right: max(10px, var(--m-safe-right));
     z-index: 32;
@@ -5509,11 +5528,11 @@ body.is-ios-native .stage {
     top: calc(var(--m-top-pad) + 130px);
   }
   body.is-birth-mode #mobile-focus-whisper.mobile-focus-whisper {
-    top: calc(var(--m-top-pad) + 202px);
+    top: calc(var(--m-top-pad) + 219px);
   }
   body.is-birth-mode .m-collar-north-reset,
   body.is-birth-mode #sky-zoom-pill.sky-zoom-pill {
-    top: calc(var(--m-top-pad) + 239px) !important;
+    top: calc(var(--m-top-pad) + 256px) !important;
   }
 
   @media (max-height: 700px) {
@@ -5524,7 +5543,7 @@ body.is-ios-native .stage {
       top: calc(var(--m-top-pad) + 111px);
     }
     #mobile-focus-whisper.mobile-focus-whisper {
-      top: calc(var(--m-top-pad) + 183px);
+      top: calc(var(--m-top-pad) + 200px);
     }
     body.is-birth-mode #mobile-chalk-stage-bar.mobile-chalk-stage-bar {
       top: calc(var(--m-top-pad) + 80px);
@@ -5533,15 +5552,15 @@ body.is-ios-native .stage {
       top: calc(var(--m-top-pad) + 127px);
     }
     body.is-birth-mode #mobile-focus-whisper.mobile-focus-whisper {
-      top: calc(var(--m-top-pad) + 199px);
+      top: calc(var(--m-top-pad) + 216px);
     }
     .m-collar-north-reset,
     #sky-zoom-pill.sky-zoom-pill {
-      top: calc(var(--m-top-pad) + 220px) !important;
+      top: calc(var(--m-top-pad) + 237px) !important;
     }
     body.is-birth-mode .m-collar-north-reset,
     body.is-birth-mode #sky-zoom-pill.sky-zoom-pill {
-      top: calc(var(--m-top-pad) + 236px) !important;
+      top: calc(var(--m-top-pad) + 253px) !important;
     }
   }
 
@@ -6541,6 +6560,40 @@ body.is-ios-native .stage {
     background: rgba(232, 222, 193, 0.94);
     color: #2c2010;
     border-bottom-color: rgba(58, 44, 22, 0.42);
+  }
+}
+
+/* Mobile (iOS Safari, iOS Chrome & Capacitor WKWebView) ALWAYS avoids WebKit backdrop-filter readback stalls over live WebGL */
+@media (max-width: 1039px) {
+  .menu-backdrop,
+  .heavens-esoteric-veil,
+  .heavens-esoteric-veil--birth,
+  .archival-account-sheet,
+  .archival-account-backdrop,
+  .heavens-account-backdrop,
+  .modal-backdrop,
+  .desktop-calendar-drawer,
+  .stearns-zoom-overlay,
+  .constellation-overlay,
+  .reading-zoom-overlay,
+  .ob-modal-backdrop,
+  .ob-modal-card,
+  .ob-modal-card.tarot-plate,
+  .ob-tour-card,
+  .m-orb-outer-nest,
+  #mobile-log-popover,
+  #mobile-geo-prompt,
+  .nw-symbol-key,
+  .nw-right-margin,
+  .sky-zoom-pill,
+  .theme-preview-whisper,
+  .mobile-folio-nav,
+  .mobile-index-backdrop,
+  .heavens-drawer-backdrop,
+  .dune-showing-bar,
+  .dune-showing-modal {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
   }
 }
 

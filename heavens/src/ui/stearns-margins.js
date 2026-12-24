@@ -1668,8 +1668,14 @@ export function createStearnsMargins({
   let currentTimelineSpan = "24h"; // "6h" | "24h" | "7d" | "30d"
   let currentOutlookAlerts = [];
   let currentClockText = "";
-  let cachedHorizonKey = "";
-  let cachedHorizonReading = null;
+  const horizonReadingCache = new Map();
+  const MAX_HORIZON_READING_CACHE = 12;
+  let cachedMarginsWindowW = typeof window !== "undefined" ? window.innerWidth : 1440;
+  if (typeof window !== "undefined") {
+    const syncMarginsWinW = () => { cachedMarginsWindowW = window.innerWidth; };
+    window.addEventListener("resize", syncMarginsWinW, { passive: true });
+    window.addEventListener("orientationchange", syncMarginsWinW, { passive: true });
+  }
   let currentCatalogs = null;
   let currentSkyState = null;
   let currentNatalChart = null;
@@ -1855,8 +1861,7 @@ export function createStearnsMargins({
     }
     currentReadingHorizon = normalized;
     currentTimelineSpan = normalized === "now" ? "6h" : normalized;
-    cachedHorizonKey = "";
-    cachedHorizonReading = null;
+    horizonReadingCache.clear();
     syncReadingNestedNav();
     renderReadingInsert();
     if (!silent && typeof onReadingHorizonChange === "function") {
@@ -1873,8 +1878,7 @@ export function createStearnsMargins({
     if (Array.isArray(outlookAlerts)) {
       currentOutlookAlerts = outlookAlerts;
     }
-    cachedHorizonKey = "";
-    cachedHorizonReading = null;
+    horizonReadingCache.clear();
     syncReadingNestedNav();
     renderReadingInsert();
     syncPanelLiveClocks();
@@ -2000,8 +2004,12 @@ export function createStearnsMargins({
   function getMultiHorizonReading({ mode = currentReadingMode, horizon = currentReadingHorizon } = {}) {
     if (!currentSkyState) return null;
     const key = buildHorizonCacheKey(mode, horizon);
-    if (key === cachedHorizonKey && cachedHorizonReading) {
-      return cachedHorizonReading;
+    if (horizonReadingCache.has(key)) {
+      const hit = horizonReadingCache.get(key);
+      // Refresh LRU position
+      horizonReadingCache.delete(key);
+      horizonReadingCache.set(key, hit);
+      return hit;
     }
     try {
       const payload = computeMultiHorizonReading({
@@ -2014,8 +2022,12 @@ export function createStearnsMargins({
         lonDeg: toFiniteNumberOrNull(currentSkyState?.lonDeg),
         tzOffsetStr: resolveObserverTzOffsetStr(currentSkyState),
       });
-      cachedHorizonKey = key;
-      cachedHorizonReading = payload;
+      horizonReadingCache.set(key, payload);
+      while (horizonReadingCache.size > MAX_HORIZON_READING_CACHE) {
+        const oldest = horizonReadingCache.keys().next().value;
+        if (oldest === undefined) break;
+        horizonReadingCache.delete(oldest);
+      }
       return payload;
     } catch {
       return null;
@@ -2435,7 +2447,8 @@ export function createStearnsMargins({
   // -------------------------------------------------------------------------
   function applyColumnWidths() {
     if (!stageEl) return;
-    const vw = window.innerWidth || lastMarginBounds?.viewportW || 1440;
+    if (cachedMarginsWindowW < 1040) return;
+    const vw = cachedMarginsWindowW || lastMarginBounds?.viewportW || 1440;
     const canExpandLeftInline = lastAvailLeft >= 240;
     const canExpandRightInline = lastAvailRight >= 240;
 
@@ -3212,7 +3225,13 @@ export function createStearnsMargins({
             : (resolvePlacementLonDeg(hit.natalSign, hit.natalDegFormatted, null)
                 ?? lookupNatalLonFromChart(targetKey)));
 
-      const wheelSvg = transitLon != null
+      const deferDiagramsOnFullMobileSheet = Boolean(
+        typeof window !== "undefined"
+        && cachedMarginsWindowW < 1040
+        && typeof requestAnimationFrame === "function"
+        && document.body?.classList?.contains("is-mobile-sheet-full")
+      );
+      const wheelSvg = (!deferDiagramsOnFullMobileSheet && transitLon != null)
         ? svgAspectGeometryWheel({
             transitBody: actorKey,
             transitLonDeg: transitLon,
@@ -3233,7 +3252,7 @@ export function createStearnsMargins({
           })
         : "";
 
-      const rxDiagramSvg = isRx
+      const rxDiagramSvg = (!deferDiagramsOnFullMobileSheet && isRx)
         ? svgRetrogradeLoopDiagram({
             planetName: reading.formula.actor.name,
             signName: hit.transitSign || "",
@@ -3279,8 +3298,8 @@ export function createStearnsMargins({
           </div>
         </div>
 
-        ${wheelSvg ? `<div class="reading-wheel-wrap">${wheelSvg}</div>` : ""}
-        ${rxDiagramSvg ? `<div class="reading-rx-diagram-wrap">${rxDiagramSvg}</div>` : ""}
+        ${transitLon != null ? `<div class="reading-wheel-wrap"${deferDiagramsOnFullMobileSheet ? ' data-deferred-wheel="1" style="min-height:256px"' : ""}>${wheelSvg}</div>` : ""}
+        ${isRx ? `<div class="reading-rx-diagram-wrap"${deferDiagramsOnFullMobileSheet ? ' data-deferred-rx="1" style="min-height:110px"' : ""}>${rxDiagramSvg}</div>` : ""}
 
         <div class="reading-demo-actions">
           ${hit.kind !== "natal_retrograde" ? `
@@ -3310,6 +3329,50 @@ export function createStearnsMargins({
 
       const aspectWhyEl = buildWhyDetailsEl(hit, { placement: "hero" });
       attachCollapsibleHero(readingBodyEl, reading.headline, { whyEl: aspectWhyEl });
+
+      if (deferDiagramsOnFullMobileSheet) {
+        const expectedCtx = activeReadingContext;
+        const wheelWrapEl = readingBodyEl.querySelector('[data-deferred-wheel="1"]');
+        const rxWrapEl = readingBodyEl.querySelector('[data-deferred-rx="1"]');
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            if (activeReadingContext !== expectedCtx) return;
+            if (wheelWrapEl && wheelWrapEl.isConnected && transitLon != null) {
+              wheelWrapEl.innerHTML = svgAspectGeometryWheel({
+                transitBody: actorKey,
+                transitLonDeg: transitLon,
+                transitSign: hit.transitSign || "",
+                natalLabel: reading.formula.target.name,
+                natalBodyKey: targetKey,
+                natalLonDeg: natalLon,
+                natalSign: hit.natalSign || "",
+                aspectName: hit.aspectName || "",
+                angleDeg: toFiniteNumberOrNull(hit.angleDeg),
+                orbDeg: toFiniteNumberOrNull(hit.orbDeg),
+                isRetrograde: isRx,
+                natalIsRetrograde: natalRx,
+                peakTransitLonDeg: toFiniteNumberOrNull(hit.peakTransitLonDeg),
+                allNatalPoints: getNatalWheelPoints(),
+                ascLonDeg,
+                size: 256,
+              });
+              wheelWrapEl.style.minHeight = "";
+              wheelWrapEl.removeAttribute("data-deferred-wheel");
+            }
+            if (rxWrapEl && rxWrapEl.isConnected && isRx) {
+              rxWrapEl.innerHTML = svgRetrogradeLoopDiagram({
+                planetName: reading.formula.actor.name,
+                signName: hit.transitSign || "",
+                degFormatted: hit.transitDegFormatted || "",
+                width: 244,
+                height: 110,
+              });
+              rxWrapEl.style.minHeight = "";
+              rxWrapEl.removeAttribute("data-deferred-rx");
+            }
+          }, 0);
+        });
+      }
 
       readingBodyEl.querySelector('[data-reading-demo="aspect"]')?.addEventListener("click", () => {
         if (isAspectDemoActive) {
@@ -5381,28 +5444,35 @@ export function createStearnsMargins({
       applyColumnWidths();
     }
     renderReadingInsert();
-    renderNatalFolio();
+    if (!isElementParkedHiddenOnMobile(miniNatalStampEl)) {
+      renderNatalFolio();
+    }
     onReadingContextActivated?.({ kind: isLive ? "live_placement" : "natal_placement", bodyName, isLive: Boolean(isLive), itemKey: nextKey, label: `${isLive ? "Live " : ""}${bodyName} · ${signName} ${degFormatted || ""}`.trim() });
-    if (!document.body.classList.contains("is-mobile-broadsheet")) {
+    if (cachedMarginsWindowW >= 1040 && !document.body.classList.contains("is-mobile-broadsheet")) {
       leftMarginEl?.querySelector(".st-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     const validIds = (entityIds || []).filter((x) => x != null);
-    if (validIds.length && typeof onAstroEntityClick === "function") {
-      onAstroEntityClick({
-        entityIds: validIds,
-        primaryEntityId: primaryEntityId ?? validIds[0],
-        expand: false,
-      });
-    } else if (typeof onClearAstroSelection === "function") {
-      onClearAstroSelection();
+    inFocusTransition = true;
+    try {
+      if (validIds.length && typeof onAstroEntityClick === "function") {
+        onAstroEntityClick({
+          entityIds: validIds,
+          primaryEntityId: primaryEntityId ?? validIds[0],
+          expand: false,
+        });
+      } else if (typeof onClearAstroSelection === "function") {
+        onClearAstroSelection();
+      }
+    } finally {
+      inFocusTransition = false;
     }
 
     // Trigger calibrated 0° -> degInSign animated degree sweep (skipped behind opaque Standalone Wheel View!)
     if (!skipSkyDemo && Number.isFinite(resolvedLon) && typeof onStartSkyDemo === "function") {
       const signIdx = Math.floor((((resolvedLon % 360) + 360) % 360) / 30);
       const degInSign = (((resolvedLon % 360) + 360) % 360) - signIdx * 30;
-      onStartSkyDemo({
+      const demoReq = {
         kind: "natal_placement",
         isLive: Boolean(isLive),
         bodyName,
@@ -5412,7 +5482,19 @@ export function createStearnsMargins({
         degreeInSign: degInSign,
         label: `${isLive ? "Live " : ""}${bodyName} · ${signName} ${degFormatted || `${Math.floor(degInSign)}°`}`,
         isRetrograde: Boolean(isRetrograde),
-      });
+      };
+      const deferForFullSheet = cachedMarginsWindowW < 1040 && typeof document !== "undefined" && document.body?.classList?.contains("is-mobile-sheet-full");
+      if (deferForFullSheet) {
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            if (activeReadingContext && makeReadingContextKey(activeReadingContext) === nextKey) {
+              onStartSkyDemo(demoReq);
+            }
+          }, 40);
+        });
+      } else {
+        onStartSkyDemo(demoReq);
+      }
     }
   }
 
@@ -5441,7 +5523,43 @@ export function createStearnsMargins({
         ((hit.transitPlanet || hit.transitBodyName || hit.bodyA) && (hit.natalLabel || hit.natalBodyName || hit.bodyB))
       )
     );
-    if (isTwoBodyAspect) {
+    const deferForFullSheet = cachedMarginsWindowW < 1040 && typeof document !== "undefined" && document.body?.classList?.contains("is-mobile-sheet-full");
+    const runSkyAspectSync = () => {
+      if (isTwoBodyAspect) {
+        const deferSkyDemo = typeof onStartSkyDemo === "function";
+        if ((isGlobalAspect || hit.kind === "global_aspect") && typeof onGlobalAspectClick === "function") {
+          onGlobalAspectClick(hit, { skipSkyDemo: deferSkyDemo });
+        } else if (typeof onTransitClick === "function") {
+          onTransitClick(hit, { skipSkyDemo: deferSkyDemo });
+        }
+      }
+      const validIds = (entityIds || []).filter((x) => x != null);
+      inFocusTransition = true;
+      try {
+        if (validIds.length && typeof onAstroEntityClick === "function") {
+          onAstroEntityClick({
+            entityIds: validIds,
+            primaryEntityId: primaryEntityId ?? validIds[0],
+            expand: false,
+          });
+        } else if (typeof onClearAstroSelection === "function") {
+          onClearAstroSelection();
+        }
+      } finally {
+        inFocusTransition = false;
+      }
+      if (!skipSkyDemo && typeof onStartSkyDemo === "function") {
+        const demoReq = hit?.kind === "natal_retrograde"
+          ? {
+              kind: "retrograde",
+              planetName: hit.transitBodyName || hit.transitPlanet || "Jupiter",
+            }
+          : { kind: "transit_aspect", hit };
+        onStartSkyDemo(demoReq);
+      }
+    };
+
+    if (!deferForFullSheet && isTwoBodyAspect) {
       const deferSkyDemo = typeof onStartSkyDemo === "function";
       if ((isGlobalAspect || hit.kind === "global_aspect") && typeof onGlobalAspectClick === "function") {
         onGlobalAspectClick(hit, { skipSkyDemo: deferSkyDemo });
@@ -5456,32 +5574,47 @@ export function createStearnsMargins({
       applyColumnWidths();
     }
     renderReadingInsert();
-    renderNatalFolio();
+    if (!isElementParkedHiddenOnMobile(miniNatalStampEl)) {
+      renderNatalFolio();
+    }
     onReadingContextActivated?.({ kind: "natal_aspect", itemKey: nextKey, label: hit?.headline || hit?.title || "Aspect" });
-    if (!document.body.classList.contains("is-mobile-broadsheet")) {
+    if (cachedMarginsWindowW >= 1040 && !document.body.classList.contains("is-mobile-broadsheet")) {
       leftMarginEl?.querySelector(".st-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    const validIds = (entityIds || []).filter((x) => x != null);
-    if (validIds.length && typeof onAstroEntityClick === "function") {
-      onAstroEntityClick({
-        entityIds: validIds,
-        primaryEntityId: primaryEntityId ?? validIds[0],
-        expand: false,
+    if (deferForFullSheet) {
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          if (activeReadingContext && makeReadingContextKey(activeReadingContext, { isGlobalAspect: effectiveGlobal }) === nextKey) {
+            runSkyAspectSync();
+          }
+        }, 40);
       });
-    } else if (typeof onClearAstroSelection === "function") {
-      onClearAstroSelection();
-    }
-
-    // Automatically project the live 3D Aspect Beam or Retrograde S-Loop onto the sky map (skipped behind opaque Standalone Wheel View!)
-    if (!skipSkyDemo && typeof onStartSkyDemo === "function") {
-      if (hit?.kind === "natal_retrograde") {
-        onStartSkyDemo({
-          kind: "retrograde",
-          planetName: hit.transitBodyName || hit.transitPlanet || "Jupiter",
-        });
-      } else {
-        onStartSkyDemo({ kind: "transit_aspect", hit });
+    } else {
+      const validIds = (entityIds || []).filter((x) => x != null);
+      inFocusTransition = true;
+      try {
+        if (validIds.length && typeof onAstroEntityClick === "function") {
+          onAstroEntityClick({
+            entityIds: validIds,
+            primaryEntityId: primaryEntityId ?? validIds[0],
+            expand: false,
+          });
+        } else if (typeof onClearAstroSelection === "function") {
+          onClearAstroSelection();
+        }
+      } finally {
+        inFocusTransition = false;
+      }
+      // Automatically project the live 3D Aspect Beam or Retrograde S-Loop onto the sky map (skipped behind opaque Standalone Wheel View!)
+      if (!skipSkyDemo && typeof onStartSkyDemo === "function") {
+        const demoReq = hit?.kind === "natal_retrograde"
+          ? {
+              kind: "retrograde",
+              planetName: hit.transitBodyName || hit.transitPlanet || "Jupiter",
+            }
+          : { kind: "transit_aspect", hit };
+        onStartSkyDemo(demoReq);
       }
     }
   }
@@ -5501,7 +5634,7 @@ export function createStearnsMargins({
     renderReadingInsert();
     renderNatalFolio();
     onReadingContextActivated?.({ kind: "retrograde_guide", itemKey: nextKey, label: planetName ? `${planetName} Retrograde` : "Retrogrades" });
-    if (!document.body.classList.contains("is-mobile-broadsheet")) {
+    if (cachedMarginsWindowW >= 1040 && !document.body.classList.contains("is-mobile-broadsheet")) {
       leftMarginEl?.querySelector(".st-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
     }
     return true;
@@ -6509,22 +6642,48 @@ export function createStearnsMargins({
     notifySheetLayoutChanged();
   }
 
-  function renderAll() {
-    renderReadingInsert();
-    renderSymbolsLegend();
-    renderEphemerisGrid();
-    renderClusterInset();
-    renderNatalFolio();
+  let inFocusTransition = false;
+
+  function isElementParkedHiddenOnMobile(el) {
+    if (typeof window === "undefined" || cachedMarginsWindowW >= 1040) return false;
+    if (!el) return true;
+    if (el.closest?.("#mobile-folios")) return true;
+    const plate = el.closest?.(".st-plate, #st-reading-plate, #st-natal-plate, #st-ephemeris-plate, #st-key-plate, #st-mini-inset-plate");
+    return Boolean(plate && plate.hidden);
+  }
+
+  function renderAll({ skipFocusPanels = false } = {}) {
+    if (!skipFocusPanels && !isElementParkedHiddenOnMobile(readingBodyEl)) {
+      renderReadingInsert();
+    }
+    if (!isElementParkedHiddenOnMobile(symbolsGridEl)) {
+      renderSymbolsLegend();
+    }
+    if (!isElementParkedHiddenOnMobile(ephemerisGridEl)) {
+      renderEphemerisGrid();
+    }
+    const insetPlateNode = typeof document !== "undefined" ? document.getElementById("st-mini-inset-plate") : null;
+    if (!isElementParkedHiddenOnMobile(insetPlateNode)) {
+      renderClusterInset();
+    }
+    if (!skipFocusPanels && !isElementParkedHiddenOnMobile(miniNatalStampEl)) {
+      renderNatalFolio();
+    }
     syncPanelLiveClocks();
   }
 
-  function clearReadingContext() {
+  function clearReadingContext({ skipRender = false } = {}) {
     activeReadingContext = null;
     leftExpanded = false;
     applyColumnWidths();
     syncReadingNestedNav();
-    renderReadingInsert();
-    renderNatalFolio();
+    if (skipRender) return;
+    if (!isElementParkedHiddenOnMobile(readingBodyEl)) {
+      renderReadingInsert();
+    }
+    if (!isElementParkedHiddenOnMobile(miniNatalStampEl)) {
+      renderNatalFolio();
+    }
   }
 
   function getCollapsibleDetails() {
@@ -6581,8 +6740,7 @@ export function createStearnsMargins({
 
   function isDiagramHostVisibleOnMobile(el) {
     if (!el) return false;
-    if (typeof window === "undefined" || window.innerWidth > 1039) return true;
-    if (el.offsetParent === null) return false;
+    if (typeof window === "undefined" || cachedMarginsWindowW > 1039) return true;
     if (el.closest?.("[hidden], #mobile-folios")) return false;
     return true;
   }
@@ -6751,11 +6909,14 @@ export function createStearnsMargins({
         activeReadingContext = null;
       }
 
+      const sheetInteractivePlayback = Boolean(
+        isPlaybackTick && typeof document !== "undefined" && document.body?.classList?.contains("has-mobile-sheet")
+      );
       const structuralChanged =
         !isPlaybackTick ||
         prevCat !== currentCatalogs ||
         prevMode !== currentMode ||
-        prevBrief !== currentDailyBrief ||
+        (!sheetInteractivePlayback && prevBrief !== currentDailyBrief) ||
         prevNatal !== currentNatalChart ||
         prevBirthDate !== currentBirthDateStr ||
         prevBirthTime !== currentBirthTimeStr ||
@@ -6768,12 +6929,19 @@ export function createStearnsMargins({
 
       if (structuralChanged) {
         lastEphemSig = "";
-        cachedHorizonKey = "";
-        cachedHorizonReading = null;
+        if (natalProfileChanged || prevCat !== currentCatalogs) {
+          horizonReadingCache.clear();
+        }
         renderAll();
       } else {
         // Lightweight live exact-minute clock sync across Reading, Chart & Sky Key headers
         syncPanelLiveClocks();
+        // NEVER tear down Reading / Natal / Ephemeris DOM nodes while a mobile sheet is open
+        // during playback ticks (prevents mid-tap DOM replacement swallowing touches on iOS!).
+        if (sheetInteractivePlayback) {
+          syncEphemerisRowActiveStates();
+          return;
+        }
         // During 360ms live playback ticks, NEVER tear down Reading / Natal / Ephemeris buttons
         // unless a planet's visible status or integer zodiac degree actually changed!
         const jdNow = toFiniteNumberOrNull(currentSkyState?.timeState?.jdUtc ?? currentSkyState?.jdUtc);
@@ -6836,7 +7004,7 @@ export function createStearnsMargins({
       }
 
       currentActiveEntity = nextActive;
-      renderAll();
+      renderAll({ skipFocusPanels: inFocusTransition });
     },
     selectClusterInset(code) {
       if (code && CLUSTER_PLATES[code]) {

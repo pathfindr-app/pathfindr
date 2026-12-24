@@ -5626,14 +5626,24 @@ export function createOnboardingTourController(options = {}) {
           }
           const cs = getComputedStyle(probe);
           return {
+            top: parseFloat(cs.paddingTop) || 0,
             left: parseFloat(cs.paddingLeft) || 0,
             right: parseFloat(cs.paddingRight) || 0,
             bottom: parseFloat(cs.paddingBottom) || 0,
           };
         } catch {
-          return { left: 0, right: 0, bottom: 0 };
+          return { top: 0, left: 0, right: 0, bottom: 0 };
         }
       })();
+      const rootSafeTop = (() => {
+        try {
+          const v = getComputedStyle(document.documentElement).getPropertyValue("--m-safe-top");
+          return parseFloat(v) || 0;
+        } catch {
+          return 0;
+        }
+      })();
+      const effectiveSafeTop = Math.max(safeInsets.top, rootSafeTop);
       const cornerInset = Math.min(24, Math.max(8, safeInsets.bottom * 0.68));
       const safeLeft = Math.max(cornerInset, safeInsets.left);
       const safeRight = Math.max(cornerInset, safeInsets.right);
@@ -5652,7 +5662,7 @@ export function createOnboardingTourController(options = {}) {
       }
 
       if (anchor === "top") {
-        const topPx = Math.max(48, crownBottom + 5);
+        const topPx = Math.max(effectiveSafeTop + 48, crownBottom + 5);
         const availH = (!isRightDockedSheet && sheetRect && sheetRect.top > topPx + 100)
           ? Math.floor(sheetRect.top - topPx - 6)
           : Math.floor(bottomChromeTop - topPx - 10);

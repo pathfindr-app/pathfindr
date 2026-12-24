@@ -1447,8 +1447,21 @@ async function main() {
   let lastScrubberVal = NaN;
   let cachedVernierTrackW = 0;
 
+  let cachedViewportWidth = typeof window !== "undefined" ? window.innerWidth : 1440;
+  if (typeof window !== "undefined") {
+    const syncCachedViewportW = () => {
+      cachedViewportWidth = window.innerWidth;
+      if (Number.isFinite(window.innerHeight) && window.innerHeight > 400 && typeof mobileBaselineViewportH === "number") {
+        mobileBaselineViewportH = Math.max(mobileBaselineViewportH, window.innerHeight);
+      }
+    };
+    window.addEventListener("resize", syncCachedViewportW, { passive: true });
+    window.addEventListener("orientationchange", syncCachedViewportW, { passive: true });
+    window.visualViewport?.addEventListener("resize", syncCachedViewportW, { passive: true });
+  }
+
   function isMobileViewport() {
-    return window.innerWidth <= 1039;
+    return cachedViewportWidth <= 1039;
   }
 
   function isMobileBroadsheet() {
@@ -1555,7 +1568,13 @@ async function main() {
     sourcePanelId: null,
     itemKey: null,
     savedScrollTop: 0,
+    liveScrollTop: 0,
   };
+  if (mobileSheetBodyEl) {
+    mobileSheetBodyEl.addEventListener("scroll", () => {
+      sheetNav.liveScrollTop = mobileSheetBodyEl.scrollTop || 0;
+    }, { passive: true });
+  }
   let sheetDetent = "half";
 
   // Interactive Live 2-Point Compass Measurement State
@@ -1905,17 +1924,16 @@ async function main() {
 
   function isVirtualKeyboardOpenInSheet() {
     if (typeof window === "undefined" || !isMobileViewport()) return false;
-    const vvH = window.visualViewport?.height;
-    const winH = window.innerHeight;
     const ae = document.activeElement;
     const focusedInsideSheet = Boolean(
       ae && mobileSheetEl && mobileSheetEl.contains(ae) &&
       /^(INPUT|TEXTAREA|SELECT)$/i.test(String(ae.tagName || ""))
     );
     if (!focusedInsideSheet) {
-      if (Number.isFinite(winH) && winH > 400) mobileBaselineViewportH = Math.max(mobileBaselineViewportH, winH);
       return false;
     }
+    const vvH = window.visualViewport?.height;
+    const winH = window.innerHeight;
     const effectiveH = Number.isFinite(vvH) ? Math.min(vvH, winH) : winH;
     const iosShrunk = Number.isFinite(vvH) && Number.isFinite(winH) && (winH - vvH) > 100;
     const androidShrunk = Number.isFinite(effectiveH) && (mobileBaselineViewportH - effectiveH) > 120;
@@ -1974,7 +1992,14 @@ async function main() {
     const readoutEl = document.getElementById("mobile-chalk-top-readout");
     const edgeEl = document.getElementById("mobile-edge-timeline");
     const whisperEl = document.getElementById("mobile-focus-whisper");
-    let topSafe = 54;
+    const rootSafeTop = (() => {
+      try {
+        return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--m-safe-top")) || 0;
+      } catch {
+        return 0;
+      }
+    })();
+    let topSafe = Math.max(54, Math.ceil(rootSafeTop + 50));
     if (crownEl && !crownEl.hidden) {
       const cr = crownEl.getBoundingClientRect();
       if (cr.bottom > 20) topSafe = Math.max(topSafe, Math.ceil(cr.bottom + 6));
@@ -1995,7 +2020,7 @@ async function main() {
   }
 
   function computeMobileZeroClipHeightPx({ forceRemeasure = false } = {}) {
-    if (!forceRemeasure && (mobileSheetDragging || mobileSheetAnimRaf !== null) && Number.isFinite(cachedMobileRestingHalfH) && cachedMobileRestingHalfH >= 76) {
+    if (!forceRemeasure && Number.isFinite(cachedMobileRestingHalfH) && cachedMobileRestingHalfH >= 76) {
       return cachedMobileRestingHalfH;
     }
     const vh = Math.max(480, Math.round(window.visualViewport?.height || window.innerHeight || 844));
@@ -2096,12 +2121,59 @@ async function main() {
   }
 
   function collapseFocusedItem({ silent = false, forceReading = false } = {}) {
-    stearnsMargins.clearReadingContext();
+    mobilePanelRenderEpoch += 1;
+    // Park mobile detail slot BEFORE clearSkyDemo/syncAllStackViews so hidden Reading/Chart plates
+    // parked in #mobile-folios are skipped instead of triggering redundant 400ms+ DOM rebuilds!
+    if (isMobileViewport() && activeMobileSheet) {
+      clearMobileDetailSlot({ parkBack: true });
+      if (activeMobileSheet === "reading") {
+        if (stReadingPlateEl && mobileSheetSlotEl) {
+          stReadingPlateEl.hidden = false;
+          mobileSheetSlotEl.appendChild(stReadingPlateEl);
+        }
+        if (mobileSheetSlotEl) mobileSheetSlotEl.hidden = false;
+        if (mobileAspectsPaneEl) mobileAspectsPaneEl.hidden = true;
+        if (mobileViewsPaneEl) mobileViewsPaneEl.hidden = true;
+      } else if (activeMobileSheet === "aspects") {
+        if (mobileAspectsPaneEl) mobileAspectsPaneEl.hidden = false;
+        if (mobileSheetSlotEl) mobileSheetSlotEl.hidden = true;
+        if (mobileViewsPaneEl) mobileViewsPaneEl.hidden = true;
+      } else if (activeMobileSheet === "chart" || activeMobileSheet === "skykey") {
+        if (mobileSheetSlotEl) mobileSheetSlotEl.hidden = false;
+        if (mobileAspectsPaneEl) mobileAspectsPaneEl.hidden = true;
+        if (mobileViewsPaneEl) mobileViewsPaneEl.hidden = true;
+      }
+      if (mobileSheetBodyEl) {
+        const targetScroll = sheetNav.savedScrollTop || 0;
+        if (targetScroll !== (sheetNav.liveScrollTop || 0)) {
+          sheetNav.liveScrollTop = targetScroll;
+          requestAnimationFrame(() => {
+            if (mobileSheetBodyEl && !mobileSheetDragging) mobileSheetBodyEl.scrollTop = targetScroll;
+          });
+        }
+      }
+      sheetNav.level = 1;
+      sheetNav.itemKey = null;
+      sheetNav.sourcePanelId = activeMobileSheet;
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("heavens:sheet-layout-changed"));
+      }
+    }
     if (compassState.active && compassState.openedByReading) {
       setCompassMeasureActive(false, { silent: true });
     }
     if (activeDemo && !isGuidedTourOpen) {
-      clearSkyDemo({ preservePersonalOverlay: true });
+      if (isMobileViewport() && activeMobileSheet && sheetDetent === "full") {
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            if (!stearnsMargins.hasActiveReadingContext?.() && activeDemo && !isGuidedTourOpen) {
+              clearSkyDemo({ preservePersonalOverlay: true });
+            }
+          }, 40);
+        });
+      } else {
+        clearSkyDemo({ preservePersonalOverlay: true });
+      }
     }
     resetFilterFlags();
     selectedSkyKeyEntities.clear();
@@ -2117,34 +2189,7 @@ async function main() {
     }
 
     if (isMobileViewport() && activeMobileSheet) {
-      clearMobileDetailSlot({ parkBack: true });
-      if (activeMobileSheet === "reading") {
-        if (stReadingPlateEl && mobileSheetSlotEl) {
-          stReadingPlateEl.hidden = false;
-          mobileSheetSlotEl.appendChild(stReadingPlateEl);
-        }
-        if (mobileSheetSlotEl) mobileSheetSlotEl.hidden = false;
-        if (mobileAspectsPaneEl) mobileAspectsPaneEl.hidden = true;
-        if (mobileViewsPaneEl) mobileViewsPaneEl.hidden = true;
-      } else if (activeMobileSheet === "aspects") {
-        if (mobileAspectsPaneEl) mobileAspectsPaneEl.hidden = false;
-        if (mobileSheetSlotEl) mobileSheetSlotEl.hidden = true;
-        if (mobileViewsPaneEl) mobileViewsPaneEl.hidden = true;
-        stearnsMargins.renderMobileAspectsPane?.(mobileAspectsPaneEl);
-      } else if (activeMobileSheet === "chart" || activeMobileSheet === "skykey") {
-        if (mobileSheetSlotEl) mobileSheetSlotEl.hidden = false;
-        if (mobileAspectsPaneEl) mobileAspectsPaneEl.hidden = true;
-        if (mobileViewsPaneEl) mobileViewsPaneEl.hidden = true;
-      }
-      if (mobileSheetBodyEl) {
-        mobileSheetBodyEl.scrollTop = sheetNav.savedScrollTop || 0;
-      }
-      sheetNav.level = 1;
-      sheetNav.itemKey = null;
-      sheetNav.sourcePanelId = activeMobileSheet;
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent("heavens:sheet-layout-changed"));
-      }
+      // Already parked and restored above before clearSkyDemo()
     } else if (isMobileViewport() && forceReading) {
       openMobileSheet("reading", { toggle: false, detent: "half" });
       sheetNav.level = 1;
@@ -2164,6 +2209,7 @@ async function main() {
       sheetNav.itemKey = null;
     }
 
+    stearnsMargins.clearReadingContext({ skipRender: true });
     mobileInstruments?.syncFocusContext?.(null);
     if (isMobileViewport() && activeMobileSheet && mobileSheetBodyEl) {
       mobileInstruments?.triggerChalkboardTwinkle?.(mobileSheetBodyEl);
@@ -2315,6 +2361,7 @@ async function main() {
     sheetNav.sourcePanelId = null;
     sheetNav.itemKey = null;
     sheetNav.savedScrollTop = 0;
+    sheetNav.liveScrollTop = 0;
     clearMobileDetailSlot({ parkBack: true });
     syncMobileSheetHeaderControls(null);
     if (mobileSheetSlotEl) mobileSheetSlotEl.hidden = false;
@@ -2428,6 +2475,7 @@ async function main() {
     sheetNav.sourcePanelId = panelId;
     sheetNav.itemKey = null;
     sheetNav.savedScrollTop = 0;
+    sheetNav.liveScrollTop = 0;
     clearMobileDetailSlot({ parkBack: true });
     mobileSheetSlotEl.hidden = false;
 
@@ -2805,12 +2853,15 @@ async function main() {
   {
     const focusWhisperNode = document.getElementById("mobile-focus-whisper");
     if (focusWhisperNode && typeof MutationObserver !== "undefined") {
+      let whisperReclampTimer = null;
       const whisperLayoutObs = new MutationObserver(() => {
-        requestAnimationFrame(() => {
+        if (whisperReclampTimer) clearTimeout(whisperReclampTimer);
+        whisperReclampTimer = setTimeout(() => {
+          whisperReclampTimer = null;
           engine.invalidatePortraitSafeCache?.();
           syncMobileStageShift();
           reclampExpandedMobileSheet();
-        });
+        }, 260);
       });
       whisperLayoutObs.observe(focusWhisperNode, { attributes: true, attributeFilter: ["hidden", "data-state"] });
     }
@@ -4013,7 +4064,7 @@ async function main() {
           sheetNav.sourcePanelId = origin;
           sheetNav.panelId = origin;
           sheetNav.itemKey = itemKey;
-          if (mobileSheetBodyEl) sheetNav.savedScrollTop = mobileSheetBodyEl.scrollTop;
+          if (mobileSheetBodyEl) sheetNav.savedScrollTop = sheetNav.liveScrollTop || 0;
           stearnsMargins.setReadingBackLabel?.(getBackLabelForPanel(origin));
 
           if (origin !== "reading") {
@@ -4038,7 +4089,12 @@ async function main() {
             clearMobileDetailSlot({ parkBack: true });
             if (mobileSheetSlotEl) mobileSheetSlotEl.hidden = false;
           }
-          if (mobileSheetBodyEl) mobileSheetBodyEl.scrollTop = 0;
+          if (mobileSheetBodyEl && (sheetNav.liveScrollTop || 0) !== 0) {
+            sheetNav.liveScrollTop = 0;
+            requestAnimationFrame(() => {
+              if (mobileSheetBodyEl && !mobileSheetDragging) mobileSheetBodyEl.scrollTop = 0;
+            });
+          }
           if (sheetDetent === "peek") setMobileSheetDetent("half", { silent: true });
         } else {
           openMobileSheet("reading", { toggle: false });
@@ -5956,6 +6012,10 @@ async function main() {
       }
     }
     if (isPlaying) setPlaying(false);
+    // Never launch a 1.35s WebGL + ephemeris sky-spin behind a full mobile sheet covering the sky
+    if (isMobileViewport() && activeMobileSheet && (sheetDetent === "full" || activeMobileSheet === "journal")) {
+      return false;
+    }
     skySpinAnim = {
       startOffset: curMin,
       endOffset: refMin,
@@ -17839,9 +17899,15 @@ async function main() {
     }
   }
 
-  // Start gentle continuous looping playback by default (unless ?clean=1, ?benchmark=1, or ?play=0)
-  // Playback stays locked & continuously looping unless user explicitly pauses or presses Space!
-  if (!cleanMode && !isBenchmarkMode && params.get("play") !== "0") {
+  // On Desktop, start gentle continuous looping playback by default (unless ?clean=1, ?benchmark=1, or ?play=0).
+  // On Mobile & Native iOS, boot paused on the real live sky (preventing continuous 30fps WebGL + ephemeris + DOM
+  // thrash at startup in WKWebView); users can tap Play on the timeline whenever they want time-lapse motion,
+  // or pass ?play=1 explicitly.
+  const shouldAutoPlayOnBoot = !cleanMode && !isBenchmarkMode && (
+    params.get("play") === "1"
+    || (params.get("play") !== "0" && !isMobileViewport() && !isNativeIOS())
+  );
+  if (shouldAutoPlayOnBoot) {
     setPlaying(true);
   }
 
@@ -18733,31 +18799,78 @@ async function main() {
   });
 
   // Mobile Glyph Dock & Floating Sheet
+  // Use pointerup fast-tap activation with deterministic per-button click suppression
+  // (zero brittle ms timeout race even when CPU throttling delays synthetic click > 420ms!)
+  const triggerMobileDockPanel = (panelId, ev) => {
+    if (!panelId) return;
+    cancelMobileSheetAnimation();
+    if (
+      document.body.classList.contains("is-onboarding-welcome-floating")
+      && !document.body.classList.contains("is-onboarding-tour-open")
+    ) {
+      onboardingController?.close?.();
+    }
+    spawnTapRipple(ev, { variant: "gold" });
+    mobileInstruments?.closeAllPopovers?.();
+    openMobileSheet(panelId);
+  };
   for (const b of mobileDockBtns) {
+    let dockDown = null;
+    let suppressNextClick = false;
+    b.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      e.stopPropagation();
+      suppressNextClick = false;
+      dockDown = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    });
+    b.addEventListener("pointerup", (e) => {
+      if (!dockDown || dockDown.id !== e.pointerId) return;
+      const down = dockDown;
+      dockDown = null;
+      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 22) {
+        e.stopPropagation();
+        suppressNextClick = true;
+        triggerMobileDockPanel(b.dataset.dockPanel, e);
+      }
+    });
+    b.addEventListener("pointercancel", () => { dockDown = null; });
     b.addEventListener("click", (e) => {
       e.stopPropagation();
-      const panelId = b.dataset.dockPanel;
-      if (panelId) {
-        if (
-          document.body.classList.contains("is-onboarding-welcome-floating")
-          && !document.body.classList.contains("is-onboarding-tour-open")
-        ) {
-          onboardingController?.close?.();
-        }
-        spawnTapRipple(e, { variant: "gold" });
-        mobileInstruments?.closeAllPopovers?.();
-        openMobileSheet(panelId);
+      if (suppressNextClick) {
+        suppressNextClick = false;
+        return;
       }
+      triggerMobileDockPanel(b.dataset.dockPanel, e);
     });
   }
   mobileSheetBackdropEl?.addEventListener("click", () => closeMobileSheet());
+  let suppressCloseNextClick = false;
+  let mobileCloseDown = null;
   btnMobileSheetClose?.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
     e.stopPropagation();
-    // Immediately freeze any in-progress sheet spring so × stops moving under the thumb before pointerup/click!
+    // Immediately freeze any in-progress sheet spring so × stops moving under the thumb before pointerup!
     cancelMobileSheetAnimation();
+    suppressCloseNextClick = false;
+    mobileCloseDown = { id: e.pointerId, x: e.clientX, y: e.clientY };
   });
+  btnMobileSheetClose?.addEventListener("pointerup", (e) => {
+    if (!mobileCloseDown || mobileCloseDown.id !== e.pointerId) return;
+    const down = mobileCloseDown;
+    mobileCloseDown = null;
+    if (Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 28) {
+      e.stopPropagation();
+      suppressCloseNextClick = true;
+      closeMobileSheet();
+    }
+  });
+  btnMobileSheetClose?.addEventListener("pointercancel", () => { mobileCloseDown = null; });
   btnMobileSheetClose?.addEventListener("click", (e) => {
     e.stopPropagation();
+    if (suppressCloseNextClick) {
+      suppressCloseNextClick = false;
+      return;
+    }
     closeMobileSheet();
   });
   // Note: #mobile-sheet-handle drag & detent tap are handled by attachMobileSheetGestures()!
@@ -22204,7 +22317,10 @@ async function main() {
   };
   window.addEventListener("resize", handleMobileViewportResize, { passive: true });
   window.visualViewport?.addEventListener("resize", handleMobileViewportResize, { passive: true });
-  mobileSheetEl?.addEventListener("focusout", () => {
+  mobileSheetEl?.addEventListener("focusout", (e) => {
+    if (preKeyboardMobileSheetH === null && !/^(INPUT|TEXTAREA|SELECT)$/i.test(String(e.target?.tagName || ""))) {
+      return;
+    }
     setTimeout(() => reclampExpandedMobileSheet(), 80);
   });
 
@@ -22574,9 +22690,17 @@ async function main() {
       return Boolean(guidedState.playing && !guidedState.completed && !guidedState.isScrubbing);
     }
 
-    const isMoving = Boolean(skySpinAnim || (isPlaying && !isScrubbing) || (targetOffset !== renderedOffset));
+    const mobileSheetOccluding = Boolean(
+      isMobileViewport()
+      && activeMobileSheet
+      && (sheetDetent === "full" || activeMobileSheet === "journal" || activeMobileSheet === "reading" || activeMobileSheet === "aspects" || activeMobileSheet === "chart")
+      && sheetDetent !== "peek"
+      && !isGuidedTourOpen
+    );
 
-    if (isMoving || (nowMs - lastIdlePinSyncMs) >= 120) {
+    const isMoving = Boolean(!mobileSheetOccluding && (skySpinAnim || (isPlaying && !isScrubbing) || (targetOffset !== renderedOffset)));
+
+    if (!mobileSheetOccluding && (isMoving || (nowMs - lastIdlePinSyncMs) >= 120)) {
       lastIdlePinSyncMs = nowMs;
       syncSkyFocusPin();
       syncCompassArcLabel();
@@ -22588,6 +22712,9 @@ async function main() {
 
     // Smooth ease-in-out auto-spin to reveal below-horizon Chart / Ephemeris targets!
     if (skySpinAnim) {
+      if (mobileSheetOccluding) {
+        return false;
+      }
       skySpinAnim.elapsedSec += dt;
       const t = Math.min(1.0, skySpinAnim.elapsedSec / Math.max(0.1, skySpinAnim.durationSec));
       const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -22603,6 +22730,11 @@ async function main() {
     }
 
     if (isPlaying && !isScrubbing) {
+      // Suspend background playback ephemeris + DOM + WebGL burn while a full mobile sheet
+      // (Reading, Aspects, Chart, Journal) or modal covers the sky on mobile/iOS!
+      if (mobileSheetOccluding) {
+        return false;
+      }
       let didWrap = false;
       if (isMultiDayMode()) {
         const maxDays = timelineSpan === "30d" ? 30 : (timelineSpan === "7d" ? 7 : (OUTLOOK_RANGES[outlookRangeId]?.days || 7));

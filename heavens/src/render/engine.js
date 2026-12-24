@@ -2573,7 +2573,7 @@ export function createHeavensEngine({
     skyDemoLayer.applyZState(currentZStack);
     skyDemoLayer.update(sharedUniforms.uSkyMatrix.value, 0.0, getSkyDemoResolverCtx());
     markDirty();
-    if (!inTickLoop && spec?.renderNow !== false) {
+    if (!inTickLoop && spec?.renderNow !== false && !isSkyOccludedForIdle()) {
       renderOnce(0);
     }
     return skyDemoLayer.getState();
@@ -2606,7 +2606,7 @@ export function createHeavensEngine({
     skyDemoLayer.clearDemo();
     demoDimTarget = 1.0;
     markDirty();
-    if (!inTickLoop) {
+    if (!inTickLoop && !isSkyOccludedForIdle()) {
       renderOnce(0);
     }
   }
@@ -2825,9 +2825,14 @@ export function createHeavensEngine({
   }
 
   function setStageShiftY(yM, { immediate = false } = {}) {
-    stageShiftYTarget = Math.max(-0.14, Math.min(0.14, Number(yM) || 0));
+    const nextTarget = Math.max(-0.14, Math.min(0.14, Number(yM) || 0));
+    const targetChanged = Math.abs(nextTarget - stageShiftYTarget) > 1e-5;
+    stageShiftYTarget = nextTarget;
     const sheetOpenNow = typeof document !== "undefined" && Boolean(document.body?.classList?.contains("has-mobile-sheet"));
-    const landscapeSheetChanged = sheetOpenNow !== cachedLandscapeSheetOpen && typeof window !== "undefined" && window.innerHeight <= 500 && window.innerWidth > window.innerHeight;
+    const landscapeSheetChanged = sheetOpenNow !== cachedLandscapeSheetOpen && cachedEngineWinH <= 500 && cachedEngineWinW > cachedEngineWinH;
+    if (!targetChanged && !immediate && !landscapeSheetChanged) {
+      return;
+    }
     if (immediate || landscapeSheetChanged) {
       if (immediate) stageShiftY = stageShiftYTarget;
       if (landscapeSheetChanged) invalidateLandscapeChromeCache();
@@ -3404,8 +3409,19 @@ export function createHeavensEngine({
   let focusWasSettling = false;
   let horizonPullWasSettling = false;
 
+  let occludedDirtyReleaseAt = 0;
+  let lastOccludedPointerAt = 0;
+  const handleOccludedMobilePointer = () => {
+    lastOccludedPointerAt = typeof performance !== "undefined" ? performance.now() : Date.now();
+  };
+  if (typeof document !== "undefined") {
+    document.addEventListener("pointerdown", handleOccludedMobilePointer, { passive: true, capture: true });
+  }
+
   function markDirty() {
     dirty = true;
+    // Debounce deferred occluded mini-map repaints so rapid sheet taps never collide with a mid-tap WebGL draw
+    occludedDirtyReleaseAt = 0;
   }
 
   function setFramePacing(opts = {}) {
@@ -3417,7 +3433,7 @@ export function createHeavensEngine({
     }
   }
 
-  function isSceneTransitioning() {
+  function isSceneTransitioning({ includeAmbientDemos = true } = {}) {
     if (presetTransitionT < 1.0) return true;
     if (Math.abs(cameraBlend - cameraBlendTarget) > 0.0005) return true;
     if (Math.abs(stageShiftY - stageShiftYTarget) > 0.0001) return true;
@@ -3434,7 +3450,7 @@ export function createHeavensEngine({
     const targetActive = focus.isActive() ? 1.0 : 0.0;
     if (Math.abs(targetActive - focusActiveBlend) > 1e-4) return true;
     if (focusWasSettling || horizonPullWasSettling) return true;
-    if (skyDemoLayer.isAnimating?.()) return true;
+    if (includeAmbientDemos && skyDemoLayer.isAnimating?.()) return true;
     if (planetLayer.isAnimating?.()) return true;
     if (layoutInstance?.isAnimating?.()) return true;
     return false;
@@ -3442,10 +3458,20 @@ export function createHeavensEngine({
 
   let cachedAccountDrawerEl = null;
   let cachedEsotericVeilEls = null;
+  let cachedEngineWinW = typeof window !== "undefined" ? window.innerWidth : 1024;
+  let cachedEngineWinH = typeof window !== "undefined" ? window.innerHeight : 768;
+  if (typeof window !== "undefined") {
+    const syncEngineWinSize = () => {
+      cachedEngineWinW = window.innerWidth;
+      cachedEngineWinH = window.innerHeight;
+    };
+    window.addEventListener("resize", syncEngineWinSize, { passive: true });
+    window.addEventListener("orientationchange", syncEngineWinSize, { passive: true });
+  }
   function isSkyOccludedForIdle() {
     if (typeof document === "undefined") return false;
     const bodyCl = document.body?.classList;
-    const isLandscapeCompact = typeof window !== "undefined" && window.innerHeight <= 500 && window.innerWidth > window.innerHeight;
+    const isLandscapeCompact = cachedEngineWinH <= 500 && cachedEngineWinW > cachedEngineWinH;
     if (
       bodyCl?.contains("is-wheel-view") ||
       (bodyCl?.contains("is-mobile-sheet-full") && !isLandscapeCompact) ||
@@ -3798,6 +3824,7 @@ export function createHeavensEngine({
     lastRenderAtMs = 0;
     let lastCbAtMs = 0;
     let lastTickMode = "active";
+    occludedDirtyReleaseAt = 0;
     const tick = (now) => {
       if (disposed || contextLost) {
         rafId = null;
@@ -3806,9 +3833,13 @@ export function createHeavensEngine({
       rafId = requestAnimationFrame(tick);
       // Cap ProMotion 120Hz / high-refresh displays cleanly before calling cb()
       // so neither ephemeris CPU work nor WebGL renders waste thermal budget!
-      // Interactive gestures/transitions run at maxFps (60fps); slow ambient auto-play on mobile runs at 30fps.
-      const idleCbCadenceMs = (lastTickMode === "idle" && !dirty && !isSceneTransitioning()) ? 150 : 0;
-      const paceFps = (isMobileOrNative && lastTickMode === "ambient" && !dirty && !isSceneTransitioning())
+      // Interactive gestures/transitions run at maxFps (60fps); ambient playback & focus-demo pulses
+      // cap at 30fps on mobile/iOS and stop completely (0 GPU frames/sec) when a full sheet occludes the sky!
+      const occludedPre = isSkyOccludedForIdle();
+      const coreTransPre = isSceneTransitioning({ includeAmbientDemos: false });
+      const demoAnimPre = !occludedPre && Boolean(skyDemoLayer.isAnimating?.());
+      const idleCbCadenceMs = (lastTickMode === "idle" && !dirty && !coreTransPre && !demoAnimPre) ? 150 : 0;
+      const paceFps = (isMobileOrNative && !dirty && !coreTransPre && (lastTickMode === "ambient" || demoAnimPre))
         ? Math.min(maxFps, 30)
         : maxFps;
       const minActiveMs = Math.max(idleCbCadenceMs, Math.max(14.8, (1000 / paceFps) - 1.8));
@@ -3832,7 +3863,41 @@ export function createHeavensEngine({
       lastTickMode = tickRes === "ambient" ? "ambient" : (tickRes ? "active" : "idle");
       const tickWantsActive = Boolean(tickRes);
 
-      const active = dirty || tickWantsActive || isSceneTransitioning();
+      const occluded = isSkyOccludedForIdle();
+      if (occluded && isMobileOrNative) {
+        // When a full mobile sheet occludes the sky, snap slow multi-frame veil/focus lerps
+        // so tapping expand/collapse never triggers 6-7 consecutive WebGL Bloom frames, and
+        // defer the single mini-map refresh by ~55ms so the sheet DOM paints FIRST (<50ms)!
+        if (dirty) {
+          const quietUntil = Math.max(occludedDirtyReleaseAt || (now + 260), lastOccludedPointerAt + 260);
+          if (!occludedDirtyReleaseAt) {
+            occludedDirtyReleaseAt = quietUntil;
+            skippedFrames += 1;
+            return;
+          }
+          if (now < quietUntil) {
+            occludedDirtyReleaseAt = quietUntil;
+            skippedFrames += 1;
+            return;
+          }
+          occludedDirtyReleaseAt = 0;
+          demoDimCur = demoDimTarget;
+          focusActiveBlend = focus.isActive() ? 1.0 : 0.0;
+          stageShiftY = stageShiftYTarget;
+          focusWasSettling = false;
+          horizonPullWasSettling = false;
+          applyVeilMultipliers();
+          renderOnce(0.016, now);
+          return;
+        }
+        occludedDirtyReleaseAt = 0;
+        skippedFrames += 1;
+        return;
+      }
+      occludedDirtyReleaseAt = 0;
+      const coreTransNow = isSceneTransitioning({ includeAmbientDemos: false });
+      const demoAnimNow = !occluded && Boolean(skyDemoLayer.isAnimating?.());
+      const active = dirty || coreTransNow || demoAnimNow || (tickWantsActive && !(tickRes === "ambient" && occluded));
       const sinceRenderMs = lastRenderAtMs > 0 ? (now - lastRenderAtMs) : Infinity;
 
       if (active) {
@@ -3840,7 +3905,7 @@ export function createHeavensEngine({
         return;
       }
 
-      if (idleFps > 0 && !isSkyOccludedForIdle() && hasAmbientVisualMotion()) {
+      if (idleFps > 0 && !occluded && hasAmbientVisualMotion()) {
         const minIdleMs = Math.max(30.0, (1000 / idleFps) - 2.0);
         if (sinceRenderMs < minIdleMs) {
           skippedFrames += 1;
@@ -3994,6 +4059,9 @@ export function createHeavensEngine({
       window.removeEventListener("resize", handleViewportRectChange);
       window.removeEventListener("orientationchange", handleViewportRectChange);
       window.visualViewport?.removeEventListener?.("resize", handleViewportRectChange);
+    }
+    if (typeof document !== "undefined") {
+      document.removeEventListener("pointerdown", handleOccludedMobilePointer, { capture: true });
     }
     canvas.removeEventListener("webglcontextlost", handleWebGLContextLost, false);
     canvas.removeEventListener("webglcontextrestored", handleWebGLContextRestored, false);

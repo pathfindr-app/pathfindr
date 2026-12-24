@@ -3606,7 +3606,7 @@ export function createMobileInstruments(deps = {}) {
           if (sheetRoot && (sheetRoot.classList.contains("is-dragging") || sheetRoot.classList.contains("is-animating"))) {
             return;
           }
-          refreshScrollCue();
+          scheduleRefreshScrollCue();
         });
         ro.observe(sheetBodyEl);
         cleanupFns.push(() => ro.disconnect());
@@ -3977,6 +3977,9 @@ export function createMobileInstruments(deps = {}) {
         els.edgeTimelineBead.style.left = `${(4 + frac * 92).toFixed(1)}%`;
         els.edgeTimelineBead.style.top = "50%";
       }
+      if (els.edgeTimelineTrack) {
+        els.edgeTimelineTrack.setAttribute("aria-valuenow", String(Math.round(frac * 100)));
+      }
       if (els.edgeTimelineScrub) {
         els.edgeTimelineScrub.value = String(Math.round(frac * 1000));
       }
@@ -4027,6 +4030,7 @@ export function createMobileInstruments(deps = {}) {
       });
 
       const track = els.edgeTimelineTrack || rail;
+      const scrubShell = rail.querySelector(".m-edge-scrub-shell") || track;
       let scrubActive = false;
       let scrubMoved = false;
       let scrubPointerId = null;
@@ -4039,19 +4043,22 @@ export function createMobileInstruments(deps = {}) {
         return clamp((clientX - rect.left - pad) / spanPx, 0, 1);
       };
 
-      addTrackedListener(track, "pointerdown", (e) => {
+      // Bind scrubbing to the ENTIRE `.m-edge-scrub-shell` box (not just the narrow inner track)
+      // so tapping or dragging anywhere inside the timeline bar responds immediately on touch!
+      addTrackedListener(scrubShell, "pointerdown", (e) => {
+        if (e.target?.closest?.("[data-m-edge-action]")) return;
         e.stopPropagation();
         scrubActive = true;
         scrubMoved = false;
         scrubPointerId = e.pointerId;
         scrubStartX = e.clientX;
-        try { track.setPointerCapture(e.pointerId); } catch {}
+        try { scrubShell.setPointerCapture(e.pointerId); } catch {}
         rail.classList.add("is-scrubbing");
         deps.onScrubStart?.();
         applyEdgeScrubFraction(fracFromClientX(e.clientX));
       });
 
-      addTrackedListener(track, "pointermove", (e) => {
+      addTrackedListener(scrubShell, "pointermove", (e) => {
         if (!scrubActive || e.pointerId !== scrubPointerId) return;
         e.stopPropagation();
         if (!scrubMoved && Math.abs(e.clientX - scrubStartX) >= 3) {
@@ -4067,15 +4074,15 @@ export function createMobileInstruments(deps = {}) {
         scrubActive = false;
         scrubPointerId = null;
         rail.classList.remove("is-scrubbing");
-        try { track.releasePointerCapture(e.pointerId); } catch {}
+        try { scrubShell.releasePointerCapture(e.pointerId); } catch {}
         deps.onScrubEnd?.();
       };
 
-      addTrackedListener(track, "pointerup", endEdgeScrub);
-      addTrackedListener(track, "pointercancel", endEdgeScrub);
+      addTrackedListener(scrubShell, "pointerup", endEdgeScrub);
+      addTrackedListener(scrubShell, "pointercancel", endEdgeScrub);
 
       let wheelScrubTimer = null;
-      addTrackedListener(track, "wheel", (e) => {
+      addTrackedListener(scrubShell, "wheel", (e) => {
         e.preventDefault();
         e.stopPropagation();
         if (!wheelScrubTimer) deps.onScrubStart?.();
