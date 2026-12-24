@@ -1,6 +1,9 @@
 name: iOS Real Simulator Smoke Test (Pathfindr)
 
 on:
+  push:
+    tags:
+      - 'ios-sim-*'
   workflow_dispatch:
     inputs:
       runner:
