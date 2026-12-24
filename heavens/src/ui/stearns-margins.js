@@ -730,16 +730,15 @@ function ensureStearnsMarginsWs3Styles() {
       align-items: center;
       gap: 4px;
     }
-    .st-con-chip-pip {
-      width: 6px;
-      height: 6px;
-      border-radius: 999px;
+    .st-con-chip-status {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted, rgba(235, 224, 196, 0.62));
       flex-shrink: 0;
-      background: rgba(235, 224, 196, 0.28);
     }
-    .st-con-chip-pip.is-up {
-      background: #ffbf47;
-      box-shadow: 0 0 5px rgba(255, 191, 71, 0.65);
+    .st-con-chip:not(.is-below) .st-con-chip-status {
+      color: var(--ink-gold-bright, #e8c468);
     }
     .st-con-empty {
       grid-column: 1 / -1;
@@ -772,9 +771,29 @@ function ensureStearnsMarginsWs3Styles() {
       background: rgba(10, 86, 120, 0.14);
       color: #094561;
     }
-    body.is-sun .st-con-chip-pip.is-up {
-      background: #854604;
-      box-shadow: none;
+    body.is-sun .st-con-chip:not(.is-below) .st-con-chip-status {
+      color: #854604;
+    }
+    /* Strict Sky Key Planets vs Constellations DOM Isolation (beats mobile-ui.css !important grids) */
+    #st-ephemeris-plate.is-skykey-hidden,
+    #st-ephemeris-plate[hidden],
+    #st-key-plate.is-skykey-hidden,
+    #st-key-plate[hidden],
+    #st-ephemeris-plate .is-skykey-hidden,
+    #st-key-plate .is-skykey-hidden,
+    .st-constellations-pane.is-skykey-hidden,
+    .st-constellations-pane[hidden],
+    #mobile-sheet-body #st-ephemeris-plate.is-skykey-hidden,
+    #mobile-sheet-body #st-ephemeris-plate[hidden],
+    #mobile-sheet-body #st-ephemeris-plate .ephemeris-ledger-grid.is-skykey-hidden,
+    #mobile-sheet-body #st-ephemeris-plate .ephemeris-ledger-grid[hidden],
+    #mobile-sheet-body #st-key-plate.is-skykey-hidden,
+    #mobile-sheet-body #st-key-plate[hidden],
+    #mobile-sheet-body #st-key-plate .st-symbols-grid.is-skykey-hidden,
+    #mobile-sheet-body #st-key-plate .st-symbols-grid[hidden],
+    #mobile-sheet-body .st-constellations-pane.is-skykey-hidden,
+    #mobile-sheet-body .st-constellations-pane[hidden] {
+      display: none !important;
     }
     .st-key-clear-btn {
       appearance: none;
@@ -1345,7 +1364,11 @@ function ensureStearnsMarginsWs3Styles() {
         border-top: none;
       }
       #mobile-sheet-body .st-con-picker-controls {
-        margin-bottom: 5px;
+        margin-bottom: 6px;
+      }
+      #mobile-sheet-body .st-con-list {
+        max-height: none;
+        overflow-y: visible;
       }
     }
   `;
@@ -2410,9 +2433,13 @@ export function createStearnsMargins({
         currentSelectedSet.delete(id);
       }
     }
-    renderSymbolsLegend();
-    renderEphemerisGrid();
-    syncEphemerisRowActiveStates();
+    if (!isElementParkedHiddenOnMobile(symbolsGridEl)) {
+      renderSymbolsLegend();
+    }
+    if (!isElementParkedHiddenOnMobile(ephemerisGridEl)) {
+      renderEphemerisGrid();
+      syncEphemerisRowActiveStates();
+    }
   }
 
   function hasActiveReadingContext() {
@@ -3108,7 +3135,7 @@ export function createStearnsMargins({
               rxWrapEl.style.minHeight = "";
               rxWrapEl.removeAttribute("data-deferred-rx");
             }
-          }, 0);
+          }, 45);
         });
       }
       if (readingFooterEl) readingFooterEl.hidden = false;
@@ -3483,7 +3510,7 @@ export function createStearnsMargins({
               rxWrapEl.style.minHeight = "";
               rxWrapEl.removeAttribute("data-deferred-rx");
             }
-          }, 0);
+          }, 45);
         });
       }
 
@@ -4840,32 +4867,138 @@ export function createStearnsMargins({
 
   let skyKeySubTab = "planets"; // "planets" | "constellations"
 
-  function syncSkyKeySubTabDom() {
+  function setSkyKeyHiddenState(el, shouldHide) {
+    if (!el) return;
+    el.hidden = Boolean(shouldHide);
+    el.classList?.toggle?.("is-skykey-hidden", Boolean(shouldHide));
+  }
+
+  function resolveSkyKeyDomRefs() {
     const activeEphemPlateEl = ephemerisPlateEl
-      || ephemerisGridEl?.closest("#st-ephemeris-plate")
-      || null;
-    if (!activeEphemPlateEl) return;
+      || ephemerisGridEl?.closest?.("#st-ephemeris-plate")
+      || (typeof document !== "undefined" ? document.getElementById("st-ephemeris-plate") : null);
+    const keyPlateEl = symbolsGridEl?.closest?.("#st-key-plate")
+      || (typeof document !== "undefined" ? document.getElementById("st-key-plate") : null);
+    const isSharedMobileSlot = Boolean(
+      activeEphemPlateEl && (
+        activeEphemPlateEl.closest?.("#mobile-sheet-slot, #mobile-sheet")
+        || (keyPlateEl && activeEphemPlateEl.parentElement && activeEphemPlateEl.parentElement === keyPlateEl.parentElement)
+      )
+    );
+    return { activeEphemPlateEl, keyPlateEl, isSharedMobileSlot };
+  }
+
+  function resolveConstellationsHost({ activeEphemPlateEl, keyPlateEl, isSharedMobileSlot }) {
+    if (isSharedMobileSlot && keyPlateEl) {
+      return keyPlateEl.querySelector?.(".astro-nested-body") || keyPlateEl;
+    }
+    if (activeEphemPlateEl) return activeEphemPlateEl;
+    if (keyPlateEl) return keyPlateEl.querySelector?.(".astro-nested-body") || keyPlateEl;
+    return symbolsGridEl?.parentElement || null;
+  }
+
+  function mountConstellationsPickerInHost(refs) {
+    if (!conPickerRootEl) return;
+    const hostBody = resolveConstellationsHost(refs);
+    if (!hostBody || conPickerRootEl.parentElement === hostBody) return;
+    const tabBar = hostBody.querySelector?.("#st-skykey-subtabs");
+    if (tabBar && tabBar.parentElement === hostBody && typeof tabBar.insertAdjacentElement === "function") {
+      tabBar.insertAdjacentElement("afterend", conPickerRootEl);
+    } else {
+      const footerEl = hostBody.querySelector?.(".st-mini-footer");
+      if (footerEl && footerEl.parentElement === hostBody && typeof hostBody.insertBefore === "function") {
+        hostBody.insertBefore(conPickerRootEl, footerEl);
+      } else {
+        hostBody.appendChild?.(conPickerRootEl);
+      }
+    }
+  }
+
+  function syncSkyKeySubTabDom() {
+    const refs = resolveSkyKeyDomRefs();
+    const { activeEphemPlateEl, keyPlateEl, isSharedMobileSlot } = refs;
+    if (!activeEphemPlateEl && !keyPlateEl) return;
     const isCon = skyKeySubTab === "constellations";
-    activeEphemPlateEl.querySelectorAll("[data-skykey-tab]").forEach((b) => {
-      const on = b.dataset.skykeyTab === skyKeySubTab;
-      b.classList.toggle("is-active", on);
-      b.setAttribute("aria-selected", String(on));
-    });
-    if (ephemerisBalanceEl) ephemerisBalanceEl.hidden = isCon;
-    if (ephemerisGridEl) ephemerisGridEl.hidden = isCon;
-    const ephemLegendNote = activeEphemPlateEl.querySelector(".ephemeris-legend-note");
-    if (ephemLegendNote) ephemLegendNote.hidden = isCon;
-    const keyPlateEl = symbolsGridEl?.closest("#st-key-plate") || null;
-    if (keyPlateEl) keyPlateEl.hidden = isCon;
-    if (conPickerRootEl) conPickerRootEl.hidden = !isCon;
+
+    if (activeEphemPlateEl) {
+      activeEphemPlateEl.querySelectorAll?.("[data-skykey-tab]")?.forEach((b) => {
+        const on = b.dataset.skykeyTab === skyKeySubTab;
+        b.classList?.toggle?.("is-active", on);
+        b.setAttribute?.("aria-selected", String(on));
+      });
+    }
+    if (typeof document !== "undefined") {
+      document.querySelectorAll?.("#mobile-sheet-head-controls [data-skykey-tab]")?.forEach((b) => {
+        const on = b.dataset.skykeyTab === skyKeySubTab;
+        b.classList?.toggle?.("is-active", on);
+        b.setAttribute?.("aria-selected", String(on));
+      });
+    }
+
+    if (conPickerRootEl) {
+      mountConstellationsPickerInHost(refs);
+    }
+
+    const ephemLegendNote = activeEphemPlateEl?.querySelector?.(".ephemeris-legend-note") || null;
+    const keyColorLegend = keyPlateEl?.querySelector?.("#st-key-color-legend") || null;
+    const keyMiniFooter = keyPlateEl?.querySelector?.(".st-mini-footer") || null;
+
+    if (isSharedMobileSlot) {
+      // Mobile sheet mounts #st-ephemeris-plate AND #st-key-plate as siblings inside #mobile-sheet-slot:
+      // - "planets": ONLY #st-ephemeris-plate (Planets table) is visible; #st-key-plate & constellations are hidden.
+      // - "constellations": #st-ephemeris-plate is COMPLETELY hidden; #st-key-plate displays ONLY the Constellations picker!
+      if (activeEphemPlateEl) {
+        if (activeEphemPlateEl.dataset) activeEphemPlateEl.dataset.skykeyTab = skyKeySubTab;
+        setSkyKeyHiddenState(activeEphemPlateEl, isCon);
+      }
+      setSkyKeyHiddenState(ephemerisBalanceEl, isCon);
+      setSkyKeyHiddenState(ephemerisGridEl, isCon);
+      setSkyKeyHiddenState(ephemLegendNote, isCon);
+
+      if (keyPlateEl) {
+        if (keyPlateEl.dataset) keyPlateEl.dataset.skykeyTab = skyKeySubTab;
+        setSkyKeyHiddenState(keyPlateEl, !isCon);
+        const keyDetails = keyPlateEl.querySelector?.("#st-key-details");
+        if (keyDetails && isCon) keyDetails.open = true;
+      }
+      // Inside mobile #st-key-plate, hide the duplicate planet symbols grid & footer when viewing Constellations
+      setSkyKeyHiddenState(symbolsGridEl, isCon);
+      setSkyKeyHiddenState(keyColorLegend, isCon);
+      setSkyKeyHiddenState(keyMiniFooter, isCon);
+      setSkyKeyHiddenState(conPickerRootEl, !isCon);
+    } else {
+      // Desktop: keep #st-ephemeris-plate visible (so #st-skykey-subtabs stays clickable in right margin),
+      // while strictly toggling Planets table vs Constellations picker inside it.
+      if (activeEphemPlateEl) {
+        if (activeEphemPlateEl.dataset) activeEphemPlateEl.dataset.skykeyTab = skyKeySubTab;
+        setSkyKeyHiddenState(activeEphemPlateEl, false);
+      }
+      setSkyKeyHiddenState(ephemerisBalanceEl, isCon);
+      setSkyKeyHiddenState(ephemerisGridEl, isCon);
+      setSkyKeyHiddenState(ephemLegendNote, isCon);
+      setSkyKeyHiddenState(conPickerRootEl, !isCon);
+
+      // Keep desktop left-margin #st-key-plate intact when returning from mobile viewport
+      if (keyPlateEl) {
+        setSkyKeyHiddenState(keyPlateEl, false);
+      }
+      setSkyKeyHiddenState(symbolsGridEl, false);
+      setSkyKeyHiddenState(keyColorLegend, false);
+      setSkyKeyHiddenState(keyMiniFooter, false);
+    }
   }
 
   function setSkyKeySubTab(nextTab) {
     const normalized = nextTab === "constellations" ? "constellations" : "planets";
     const changed = skyKeySubTab !== normalized;
     skyKeySubTab = normalized;
-    if (skyKeySubTab === "constellations") renderConstellationsPicker();
+    if (skyKeySubTab === "constellations") {
+      renderConstellationsPicker();
+    }
     syncSkyKeySubTabDom();
+    if (skyKeySubTab === "planets" && currentSkyState) {
+      renderEphemerisGrid();
+    }
     notifySheetLayoutChanged();
     if (changed) onSkyKeySubTabChange?.(skyKeySubTab);
     return skyKeySubTab;
@@ -5081,25 +5214,50 @@ export function createStearnsMargins({
     Leo: "Leo", Vir: "Virgo", Lib: "Libra", Sco: "Scorpio",
     Sgr: "Sagittarius", Cap: "Capricorn", Aqr: "Aquarius", Psc: "Pisces",
   });
-  let conPickerFilter = "visible"; // "visible" | "zodiac" | "all"
+  const ZODIAC_IAU_ORDER = Object.freeze([
+    "Ari", "Tau", "Gem", "Cnc", "Leo", "Vir", "Lib", "Sco", "Sgr", "Cap", "Aqr", "Psc",
+  ]);
+  let conPickerFilter = "all"; // "zodiac" | "all" | "visible"
   let conPickerQuery = "";
   let conPickerRootEl = null;
   let conPickerMetaEl = null;
   let conPickerListEl = null;
 
+  function syncConstellationFilterButtons() {
+    if (!conPickerRootEl) return;
+    conPickerRootEl.querySelectorAll?.("[data-con-filter]")?.forEach((b) => {
+      const on = b.dataset.conFilter === conPickerFilter;
+      b.classList?.toggle?.("is-active", on);
+      b.setAttribute?.("aria-selected", String(on));
+    });
+  }
+
+  function setConstellationFilter(nextFilter) {
+    const normalized = (nextFilter === "zodiac" || nextFilter === "visible" || nextFilter === "all")
+      ? nextFilter
+      : "all";
+    conPickerFilter = normalized;
+    syncConstellationFilterButtons();
+    renderConstellationsPickerList();
+    return conPickerFilter;
+  }
+
+  function getConstellationFilter() {
+    return conPickerFilter;
+  }
+
   function renderConstellationsPicker() {
-    const activeEphemPlateEl = ephemerisPlateEl
-      || ephemerisGridEl?.closest("#st-ephemeris-plate")
-      || null;
-    const hostBody = activeEphemPlateEl || symbolsGridEl?.parentElement;
+    const refs = resolveSkyKeyDomRefs();
+    const hostBody = resolveConstellationsHost(refs);
     if (!hostBody) return;
 
-    if (!conPickerRootEl || !hostBody.contains(conPickerRootEl)) {
-      conPickerRootEl = hostBody.querySelector("#st-constellations-picker");
+    if (!conPickerRootEl) {
+      conPickerRootEl = hostBody.querySelector?.("#st-constellations-picker")
+        || (typeof document !== "undefined" ? document.getElementById("st-constellations-picker") : null);
       if (!conPickerRootEl) {
         conPickerRootEl = document.createElement("div");
         conPickerRootEl.id = "st-constellations-picker";
-        conPickerRootEl.className = "st-con-picker";
+        conPickerRootEl.className = "st-con-picker st-constellations-pane";
         conPickerRootEl.innerHTML = `
           <div class="st-con-picker-head">
             <span class="st-con-picker-title">CONSTELLATIONS</span>
@@ -5107,36 +5265,22 @@ export function createStearnsMargins({
           </div>
           <div class="st-con-picker-controls">
             <div class="st-con-filter-tabs" role="tablist" aria-label="Filter constellations">
-              <button type="button" class="st-con-filter-btn is-active" data-con-filter="visible" role="tab" aria-selected="true">Visible</button>
-              <button type="button" class="st-con-filter-btn" data-con-filter="zodiac" role="tab" aria-selected="false">Zodiac</button>
-              <button type="button" class="st-con-filter-btn" data-con-filter="all" role="tab" aria-selected="false">All 88</button>
+              <button type="button" class="st-con-filter-btn" data-con-filter="zodiac" role="tab" aria-selected="false">12 Zodiac</button>
+              <button type="button" class="st-con-filter-btn is-active" data-con-filter="all" role="tab" aria-selected="true">All 88</button>
+              <button type="button" class="st-con-filter-btn" data-con-filter="visible" role="tab" aria-selected="false">Visible</button>
             </div>
-            <input type="search" class="st-con-search" id="st-con-search-input" placeholder="Find constellation…" aria-label="Search constellations" autocomplete="off" />
+            <input type="search" class="st-con-search" id="st-con-search-input" placeholder="Find constellation\u2026" aria-label="Search constellations" autocomplete="off" />
           </div>
-          <div class="st-con-list" id="st-con-list" role="list"></div>
+          <div class="st-con-list st-con-picker-list" id="st-con-picker-list" role="list"></div>
         `;
-        const tabBar = hostBody.querySelector("#st-skykey-subtabs");
-        if (tabBar && tabBar.parentElement === hostBody) {
-          tabBar.insertAdjacentElement("afterend", conPickerRootEl);
-        } else {
-          const footerEl = hostBody.querySelector(".st-mini-footer");
-          if (footerEl) hostBody.insertBefore(conPickerRootEl, footerEl);
-          else hostBody.appendChild(conPickerRootEl);
-        }
 
-        conPickerRootEl.querySelectorAll("[data-con-filter]").forEach((fBtn) => {
+        conPickerRootEl.querySelectorAll?.("[data-con-filter]")?.forEach((fBtn) => {
           fBtn.addEventListener("click", () => {
-            conPickerFilter = fBtn.dataset.conFilter || "visible";
-            conPickerRootEl.querySelectorAll("[data-con-filter]").forEach((b) => {
-              const on = b.dataset.conFilter === conPickerFilter;
-              b.classList.toggle("is-active", on);
-              b.setAttribute("aria-selected", String(on));
-            });
-            renderConstellationsPickerList();
+            setConstellationFilter(fBtn.dataset.conFilter || "all");
           });
         });
 
-        const searchEl = conPickerRootEl.querySelector("#st-con-search-input");
+        const searchEl = conPickerRootEl.querySelector?.("#st-con-search-input");
         if (searchEl) {
           searchEl.addEventListener("input", () => {
             conPickerQuery = String(searchEl.value || "").trim().toLowerCase();
@@ -5144,10 +5288,14 @@ export function createStearnsMargins({
           });
         }
       }
-      conPickerMetaEl = conPickerRootEl.querySelector("#st-con-picker-meta");
-      conPickerListEl = conPickerRootEl.querySelector("#st-con-list");
+      conPickerMetaEl = conPickerRootEl.querySelector?.("#st-con-picker-meta") || null;
+      conPickerListEl = conPickerRootEl.querySelector?.("#st-con-picker-list")
+        || conPickerRootEl.querySelector?.("#st-con-list")
+        || null;
     }
 
+    mountConstellationsPickerInHost(refs);
+    syncConstellationFilterButtons();
     renderConstellationsPickerList();
     syncSkyKeySubTabDom();
   }
@@ -5158,7 +5306,7 @@ export function createStearnsMargins({
       ? currentCatalogs.meta.constellations
       : [];
     if (!allCons.length) {
-      conPickerListEl.innerHTML = `<div class="st-con-empty">Loading constellations…</div>`;
+      conPickerListEl.innerHTML = `<div class="st-con-empty">Loading constellations\u2026</div>`;
       return;
     }
 
@@ -5185,7 +5333,9 @@ export function createStearnsMargins({
     }
 
     if (conPickerMetaEl) {
-      conPickerMetaEl.textContent = `${visibleCount} visible now`;
+      conPickerMetaEl.textContent = conPickerFilter === "zodiac"
+        ? "12 Zodiac"
+        : `${visibleCount} above horizon`;
     }
 
     let list = enriched;
@@ -5195,16 +5345,20 @@ export function createStearnsMargins({
         c.iauCode.toLowerCase().includes(conPickerQuery) ||
         (c.zodiacSignName && c.zodiacSignName.toLowerCase().includes(conPickerQuery))
       ));
-    } else if (conPickerFilter === "visible") {
-      list = list.filter((c) => c.isAbove);
     } else if (conPickerFilter === "zodiac") {
       list = list.filter((c) => c.isZodiac);
+    } else if (conPickerFilter === "visible") {
+      list = list.filter((c) => c.isAbove);
     }
 
-    list.sort((a, b) => {
-      if (a.isAbove !== b.isAbove) return a.isAbove ? -1 : 1;
-      return a.name.localeCompare(b.name);
-    });
+    if (conPickerFilter === "zodiac" && !conPickerQuery) {
+      list.sort((a, b) => ZODIAC_IAU_ORDER.indexOf(a.iauCode) - ZODIAC_IAU_ORDER.indexOf(b.iauCode));
+    } else {
+      list.sort((a, b) => {
+        if (a.isAbove !== b.isAbove) return a.isAbove ? -1 : 1;
+        return a.name.localeCompare(b.name);
+      });
+    }
 
     conPickerListEl.textContent = "";
     if (!list.length) {
@@ -5225,19 +5379,20 @@ export function createStearnsMargins({
       btn.setAttribute("role", "listitem");
       btn.className = `st-con-chip${isLit ? " is-active" : ""}${!c.isAbove ? " is-below" : ""}${isCompA ? " is-compass-a" : ""}${isCompB ? " is-compass-b" : ""}`;
       btn.dataset.constellationEntity = String(c.entityIndex);
+      btn.dataset.constellationCode = c.iauCode;
       btn.setAttribute("aria-pressed", String(isLit));
       btn.title = compassActive
         ? `Measure ${c.name} (${c.iauCode}) with Brass Compass`
-        : `${c.name} (${c.iauCode}) — ${c.isAbove ? "Above horizon right now" : "Below horizon right now"}`;
+        : `${c.name} (${c.iauCode}) \u2014 ${c.isAbove ? "Above horizon right now" : "Below horizon right now"}`;
 
       const badge = isCompA
         ? `<span class="ephem-compass-badge">A</span>`
         : (isCompB ? `<span class="ephem-compass-badge">B</span>` : "");
-      const pipHtml = `<span class="st-con-chip-pip${c.isAbove ? " is-up" : ""}" aria-hidden="true"></span>`;
+      const statusText = c.isAbove ? "Up" : "Below";
 
       btn.innerHTML = `
         <span class="st-con-chip-name">${escHtml(c.name)}${badge}</span>
-        ${pipHtml}
+        <span class="st-con-chip-status">${statusText}</span>
       `;
 
       btn.addEventListener("click", () => {
@@ -5726,7 +5881,7 @@ export function createStearnsMargins({
           if (activeReadingContext && makeReadingContextKey(activeReadingContext, { isGlobalAspect: effectiveGlobal }) === nextKey) {
             runSkyAspectSync();
           }
-        }, isFullMobileSheetAspect ? 40 : 0);
+        }, 45);
       });
     } else {
       const validIds = (entityIds || []).filter((x) => x != null);
@@ -6395,9 +6550,34 @@ export function createStearnsMargins({
     const allAngles = resolveAllNatalAngles(currentNatalChart, currentCatalogs);
     const allPlanets = resolveNatalPlanetsAndNodes(currentNatalChart, currentCatalogs);
     const elem = describeElementBalance(currentNatalChart);
+    const natalPts = getNatalWheelPoints();
+    const ascLonDeg = toFiniteNumberOrNull(
+      natalPts.find((p) => p.bodyKey === "Ascendant")?.lonDeg
+      ?? currentNatalChart?.risingSign?.eclLonDeg
+      ?? currentNatalChart?.ascendant?.eclLonDeg
+    );
+    const sunPt = natalPts.find((p) => p.bodyKey === "Sun" || p.name === "Sun" || p.bodyName === "Sun")
+      || allAngles.find((a) => a.bodyName === "Sun")
+      || null;
+    const sunLonDeg = toFiniteNumberOrNull(
+      sunPt?.lonDeg ?? sunPt?.eclLonDeg ?? currentNatalChart?.sun?.eclLonDeg ?? ascLonDeg
+    );
+    const zoomWheelSvg = sunLonDeg !== null
+      ? svgAspectGeometryWheel({
+          transitBody: "Sun",
+          transitLonDeg: sunLonDeg,
+          transitSign: sunPt?.sign?.name || sunPt?.signName || allAngles.find((a) => a.bodyName === "Sun")?.sign?.name || "",
+          natalLonDeg: null,
+          isRetrograde: false,
+          allNatalPoints: natalPts,
+          ascLonDeg,
+          size: 224,
+        })
+      : "";
 
     zoomNatalMirrorEl.innerHTML = `
       <p class="zoom-subtitle">${escHtml(formatBirthStamp(currentBirthDateStr, currentBirthLocationLabel))}</p>
+      ${zoomWheelSvg ? `<div class="reading-wheel-wrap zoom-natal-wheel-wrap">${zoomWheelSvg}</div>` : ""}
       <p class="natal-elem-summary">${escHtml(elem.summary)}</p>
       <div class="zoom-natal-grid">
         ${allAngles.map((a) => `
@@ -7158,6 +7338,10 @@ export function createStearnsMargins({
     setReadingHorizon,
     getSkyKeySubTab,
     setSkyKeySubTab,
+    syncSkyKeySubTabDom,
+    getConstellationFilter,
+    setConstellationFilter,
+    renderConstellationsPicker,
     getTimelineSpan,
     setTimelineSpan,
     syncPanelLiveClocks,

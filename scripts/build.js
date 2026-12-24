@@ -217,6 +217,14 @@ function sanitizeDistHeavensIndex() {
     .replace(/up to 10 saved birth charts\s*&amp;\s*10% lifetime store savings\?/gi, 'up to 10 saved birth charts &amp; all 6 Leda lessons?')
     .replace(/\s*,\s*and 10% lifetime store savings/gi, ', and all 6 Leda lessons')
     .replace(/FOLIO10 \(10% lifetime off\)/gi, 'Promo code (optional)')
+    .replace(/\s*<span class="coming-soon-pill">[\s\S]*?<\/span>/gi, '')
+    .replace(/<button\s+id="btn-(?:top-guide|mobile-guide|launch-guided-tour|msheet-guide)"([^>]*)>/gi, (full, attrs) => {
+      const cleaned = attrs
+        .replace(/\bis-coming-soon-disabled\b/g, '')
+        .replace(/\s+disabled\b/gi, '')
+        .replace(/\s+aria-disabled="true"/gi, '');
+      return `<button id="${full.match(/id="([^"]+)"/i)[1]}"${cleaned} hidden>`;
+    })
     .replace(/(id="btn-(?:upgrade|birth-gate)-apple"[\s\S]*?)<span>Apple<\/span>/g, '$1<span>Continue with Apple</span>');
 
   fs.writeFileSync(indexPath, html, 'utf8');

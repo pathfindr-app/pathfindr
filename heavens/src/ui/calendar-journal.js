@@ -22,6 +22,168 @@ import {
 import { toFiniteNumberOrNull } from "../ephemeris/compass-engine.js";
 
 export const CALENDAR_JOURNAL_STORAGE_KEY = "pathfindr.heavens.calendarJournal.v1";
+export const SAVED_MOMENTS_STORAGE_KEY = "pathfindr.heavens.savedMoments.v1";
+export const SAVED_MOMENTS_LEGACY_KEY = "pathfindr_heavens_saved_moments_v1";
+export const DOUBLE_TAP_WINDOW_MS = 320;
+
+/**
+ * Curated theme-harmonious mark color palette.
+ * Each swatch provides both its luminous dark-chalkboard hex and a WCAG-AA
+ * high-contrast archival mineral ink hex for `body.is-sun` light paper.
+ */
+export const CALENDAR_MARK_COLORS = Object.freeze([
+  Object.freeze({ id: "gold",    label: "Gold",    hex: "#e8c77a", sunHex: "#8a5a08" }),
+  Object.freeze({ id: "cyan",    label: "Cyan",    hex: "#6fd8e6", sunHex: "#0c6278" }),
+  Object.freeze({ id: "rose",    label: "Rose",    hex: "#e49bb6", sunHex: "#963458" }),
+  Object.freeze({ id: "emerald", label: "Emerald", hex: "#6fd1a4", sunHex: "#176b48" }),
+  Object.freeze({ id: "violet",  label: "Violet",  hex: "#b39ddb", sunHex: "#553887" }),
+  Object.freeze({ id: "ember",   label: "Ember",   hex: "#e59872", sunHex: "#9e481e" }),
+  Object.freeze({ id: "ivory",   label: "Ivory",   hex: "#f2e6cc", sunHex: "#3b2c15" }),
+]);
+
+const MARK_COLOR_BY_HEX = new Map(CALENDAR_MARK_COLORS.map((c) => [c.hex.toLowerCase(), c]));
+const MARK_COLOR_BY_ID = new Map(CALENDAR_MARK_COLORS.map((c) => [c.id.toLowerCase(), c]));
+
+export function normalizeMarkColor(rawColor) {
+  if (typeof rawColor !== "string") return null;
+  const cleaned = rawColor.trim().toLowerCase();
+  if (!cleaned) return null;
+  const byId = MARK_COLOR_BY_ID.get(cleaned);
+  if (byId) return byId.hex;
+  const byHex = MARK_COLOR_BY_HEX.get(cleaned);
+  if (byHex) return byHex.hex;
+  if (/^#[0-9a-f]{6}$/.test(cleaned)) return cleaned;
+  return null;
+}
+
+function darkenHexForLightPaper(hex) {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+  if (!m) return "#3b2c15";
+  const r = parseInt(m[1], 16);
+  const g = parseInt(m[2], 16);
+  const b = parseInt(m[3], 16);
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  if (lum <= 0.42) return hex;
+  const factor = 0.48;
+  const dr = Math.max(0, Math.round(r * factor));
+  const dg = Math.max(0, Math.round(g * factor));
+  const db = Math.max(0, Math.round(b * factor));
+  return `#${dr.toString(16).padStart(2, "0")}${dg.toString(16).padStart(2, "0")}${db.toString(16).padStart(2, "0")}`;
+}
+
+export function resolveMarkColorTokens(rawColor) {
+  const hex = normalizeMarkColor(rawColor);
+  if (!hex) return null;
+  const preset = MARK_COLOR_BY_HEX.get(hex.toLowerCase());
+  if (preset) return preset;
+  return {
+    id: hex,
+    label: hex,
+    hex,
+    sunHex: darkenHexForLightPaper(hex),
+  };
+}
+
+function buildMarkColorStyleAttr(rawColor) {
+  const tokens = resolveMarkColorTokens(rawColor);
+  if (!tokens) return "";
+  return ` style="--cj-mark-dark:${tokens.hex};--cj-mark-sun:${tokens.sunHex};"`;
+}
+
+function extractMomentDateStr(moment) {
+  if (!moment || typeof moment !== "object") return null;
+  if (typeof moment.dateStr === "string") {
+    const d = moment.dateStr.trim().slice(0, 10);
+    if (parseDateStrParts(d)) return d;
+  }
+  if (typeof moment.timestampIso === "string") {
+    const d = moment.timestampIso.trim().slice(0, 10);
+    if (parseDateStrParts(d)) return d;
+  }
+  if (typeof moment.savedAtIso === "string") {
+    const d = moment.savedAtIso.trim().slice(0, 10);
+    if (parseDateStrParts(d)) return d;
+  }
+  return null;
+}
+
+function formatMomentTimeLabel(moment) {
+  if (!moment || typeof moment !== "object") return "";
+  if (typeof moment.timeLabel === "string" && moment.timeLabel.trim()) {
+    return moment.timeLabel.trim().slice(0, 24);
+  }
+  if (typeof moment.timeStr === "string" && /^\d{2}:\d{2}/.test(moment.timeStr.trim())) {
+    const parts = moment.timeStr.trim().split(":");
+    const hh = Number(parts[0]);
+    const mm = Number(parts[1]);
+    if (Number.isInteger(hh) && Number.isInteger(mm) && hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
+      const suffix = hh >= 12 ? "PM" : "AM";
+      const h12 = hh % 12 || 12;
+      return `${h12}:${String(mm).padStart(2, "0")} ${suffix}`;
+    }
+    return moment.timeStr.trim().slice(0, 5);
+  }
+  const iso = typeof moment.timestampIso === "string" && moment.timestampIso.trim()
+    ? moment.timestampIso.trim()
+    : (typeof moment.savedAtIso === "string" ? moment.savedAtIso.trim() : "");
+  if (iso) {
+    const parsed = new Date(iso);
+    if (Number.isFinite(parsed.getTime())) {
+      try {
+        const opts = { hour: "numeric", minute: "2-digit" };
+        if (typeof moment.ianaTz === "string" && moment.ianaTz.trim()) {
+          opts.timeZone = moment.ianaTz.trim();
+        }
+        return new Intl.DateTimeFormat("en-US", opts).format(parsed);
+      } catch {
+        return iso.slice(11, 16);
+      }
+    }
+  }
+  return "";
+}
+
+function resolveMomentZoom(moment) {
+  if (!moment || typeof moment !== "object") return null;
+  const candidates = [moment.zoom, moment.cameraZoom, moment.viewZoom, moment.scale];
+  for (const raw of candidates) {
+    const n = toFiniteNumberOrNull(raw);
+    if (n !== null && n > 0) return n;
+  }
+  return null;
+}
+
+export function getSavedMomentsForDateFromStorage(dateStr, storage = resolveDefaultStorage()) {
+  if (!parseDateStrParts(dateStr)) return [];
+  if (!storage || typeof storage.getItem !== "function") return [];
+  const keys = [SAVED_MOMENTS_STORAGE_KEY, SAVED_MOMENTS_LEGACY_KEY];
+  const seenIds = new Set();
+  const matches = [];
+  for (const key of keys) {
+    try {
+      const rawText = storage.getItem(key);
+      if (!rawText) continue;
+      const parsed = JSON.parse(rawText);
+      if (!Array.isArray(parsed)) continue;
+      for (const item of parsed) {
+        if (!item || typeof item !== "object") continue;
+        const itemDate = extractMomentDateStr(item);
+        if (itemDate !== dateStr) continue;
+        const dedupeKey = typeof item.id === "string" && item.id.trim()
+          ? item.id.trim()
+          : `${itemDate}|${item.title || item.label || ""}|${item.timeStr || item.timestampIso || item.savedAtIso || ""}`;
+        if (seenIds.has(dedupeKey)) continue;
+        seenIds.add(dedupeKey);
+        matches.push(item);
+      }
+    } catch {
+      // Ignore malformed storage entries safely
+    }
+  }
+  return matches.sort((a, b) =>
+    String(b.savedAtIso || b.timestampIso || "").localeCompare(String(a.savedAtIso || a.timestampIso || ""))
+  );
+}
 
 /**
  * Clean, grounded geometric & astronomical default legend symbols.
@@ -146,11 +308,13 @@ function sanitizeStore(raw) {
   for (const def of DEFAULT_CALENDAR_LEGEND) {
     const override = rawById.get(def.id);
     const label = sanitizeLabel(override?.label, 28) || def.label;
+    const color = normalizeMarkColor(override?.color);
     nextLegend.push({
       id: def.id,
       glyph: def.glyph,
       label,
       custom: false,
+      ...(color ? { color } : {}),
     });
     seenIds.add(def.id);
   }
@@ -164,11 +328,13 @@ function sanitizeStore(raw) {
     const glyph = sanitizeGlyph(item.glyph);
     const label = sanitizeLabel(item.label, 28);
     if (!glyph || !label) continue;
+    const color = normalizeMarkColor(item.color);
     nextLegend.push({
       id: cleanId,
       glyph,
       label,
       custom: true,
+      ...(color ? { color } : {}),
     });
     seenIds.add(cleanId);
     if (nextLegend.length >= 24) break;
@@ -299,7 +465,7 @@ export function deleteDayJournalNote(store, dateStr) {
   return clean;
 }
 
-export function addCustomLegendSymbol(store, { glyph, label } = {}) {
+export function addCustomLegendSymbol(store, { glyph, label, color = null } = {}) {
   const clean = sanitizeStore(store);
   const g = sanitizeGlyph(glyph);
   const lbl = sanitizeLabel(label, 28);
@@ -309,10 +475,25 @@ export function addCustomLegendSymbol(store, { glyph, label } = {}) {
   if (clean.legend.length >= 24) {
     return { ok: false, error: "Legend limit reached (24 symbols). Remove one to add another.", store: clean, item: null };
   }
+  const cleanColor = normalizeMarkColor(color);
   const id = `custom_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`.slice(0, 40);
-  const item = { id, glyph: g, label: lbl, custom: true };
+  const item = { id, glyph: g, label: lbl, custom: true, ...(cleanColor ? { color: cleanColor } : {}) };
   clean.legend.push(item);
   return { ok: true, error: null, store: clean, item };
+}
+
+export function setLegendSymbolColor(store, symbolId, color) {
+  const clean = sanitizeStore(store);
+  const cleanId = String(symbolId || "").trim().slice(0, 40);
+  const item = clean.legend.find((entry) => entry.id === cleanId);
+  if (!item) return clean;
+  const cleanColor = normalizeMarkColor(color);
+  if (cleanColor) {
+    item.color = cleanColor;
+  } else {
+    delete item.color;
+  }
+  return clean;
 }
 
 export function removeCustomLegendSymbol(store, symbolId) {
@@ -436,9 +617,12 @@ export function createCalendarJournalController(deps = {}) {
     year: initParts.year,
     month: initParts.month, // 1..12
     selectedDateStr: initialObs.todayDateStr,
+    marksOpen: false,
+    colorPickerForId: null,
     customFormOpen: false,
     customGlyphDraft: "",
     customLabelDraft: "",
+    customColorDraft: CALENDAR_MARK_COLORS[0].hex,
     editingSymbolId: null,
     editingSymbolDraft: "",
     armedRemoveSymbolId: null,
@@ -446,6 +630,32 @@ export function createCalendarJournalController(deps = {}) {
     statusMessage: "",
     customFormError: "",
   };
+
+  const getNowMs = () => {
+    if (typeof deps.nowMs === "function") return Number(deps.nowMs()) || 0;
+    if (typeof performance !== "undefined" && typeof performance.now === "function") {
+      return performance.now();
+    }
+    return Date.now();
+  };
+
+  let lastDayTapDate = null;
+  let lastDayTapAtMs = -Infinity;
+  let pointerTrack = null;
+  let renderedDayMoments = [];
+
+  function resolveSavedMomentsForDate(dateStr) {
+    if (!parseDateStrParts(dateStr)) return [];
+    if (typeof deps.getSavedMomentsForDate === "function") {
+      try {
+        const list = deps.getSavedMomentsForDate(dateStr);
+        return Array.isArray(list) ? list : [];
+      } catch {
+        return [];
+      }
+    }
+    return getSavedMomentsForDateFromStorage(dateStr, storage);
+  }
 
   function resolveActiveThemeId(explicitTheme = null) {
     if (typeof explicitTheme === "string" && explicitTheme.trim()) {
@@ -550,13 +760,20 @@ export function createCalendarJournalController(deps = {}) {
       count: allEntries.length,
       html: `<ul class="cj-history-list">
         ${allEntries.map(([dKey, e]) => {
-          const glyphs = (e.marks || []).map((id) => legendById.get(id)?.glyph || "").filter(Boolean).join(" ");
+          const markSpans = (e.marks || [])
+            .map((id) => legendById.get(id))
+            .filter(Boolean)
+            .map((item) => {
+              const colorStyle = buildMarkColorStyleAttr(item.color);
+              return `<span class="cj-history-glyph${colorStyle ? " cj-mark-colored" : ""}"${colorStyle}>${escapeHtml(item.glyph)}</span>`;
+            })
+            .join(" ");
           const label = (e.title || e.body || "").trim().slice(0, 64) || "Marked day";
           return `
             <li class="cj-history-row${dKey === selDate ? " is-active" : ""}">
               <button type="button" class="cj-history-btn" data-cj-jump-journal="${dKey}">
                 <span class="cj-history-date">${escapeHtml(dKey)}</span>
-                ${glyphs ? `<span class="cj-history-glyphs">${escapeHtml(glyphs)}</span>` : ""}
+                ${markSpans ? `<span class="cj-history-glyphs">${markSpans}</span>` : ""}
                 <span class="cj-history-text">${escapeHtml(label)}</span>
               </button>
             </li>
@@ -655,38 +872,73 @@ export function createCalendarJournalController(deps = {}) {
       </nav>
     `;
 
-    // Legend stamp items (supports toggling, inline renaming, and 2-tap safe removal for custom symbols)
+    // Legend stamp items (supports toggling, per-mark custom colors, inline renaming, and 2-tap safe removal)
+    const activeDayMarks = (dayEntry.marks || []).map((id) => legendById.get(id)).filter(Boolean);
+
     const legendItemsHtml = store.legend.map((item) => {
       const active = dayEntry.marks.includes(item.id);
       const isEditing = ui.editingSymbolId === item.id;
       const isRemoveArmed = ui.armedRemoveSymbolId === item.id;
+      const isColorOpen = ui.colorPickerForId === item.id;
+      const colorTokens = resolveMarkColorTokens(item.color);
+      const colorStyle = buildMarkColorStyleAttr(item.color);
+      const swatchStyle = buildMarkColorStyleAttr(item.color || CALENDAR_MARK_COLORS[0].hex);
+
       if (isEditing) {
         return `
           <form class="cj-legend-rename-form" data-cj-rename-form="${escapeHtml(item.id)}" novalidate>
-            <span class="cj-legend-glyph" aria-hidden="true">${escapeHtml(item.glyph)}</span>
+            <span class="cj-legend-glyph${colorStyle ? " cj-mark-colored" : ""}"${colorStyle} aria-hidden="true">${escapeHtml(item.glyph)}</span>
             <input type="text" class="cj-input cj-input--rename" name="renameLabel" maxlength="28" value="${escapeHtml(ui.editingSymbolDraft ?? item.label)}" aria-label="Rename ${escapeHtml(item.label)}" />
             <button type="submit" class="cj-text-link cj-text-link--accent">Save</button>
             <button type="button" class="cj-text-link" data-cj-action="cancel-rename">&times;</button>
           </form>
         `;
       }
+
+      const colorPickerRowHtml = isColorOpen
+        ? `
+          <div class="cj-color-row" role="group" aria-label="Choose color for ${escapeHtml(item.label)}" data-cj-color-row="${escapeHtml(item.id)}">
+            ${CALENDAR_MARK_COLORS.map((swatch) => {
+              const isSelectedColor = (colorTokens?.hex || "").toLowerCase() === swatch.hex.toLowerCase();
+              return `
+                <button type="button" class="cj-color-swatch${isSelectedColor ? " is-selected" : ""}" data-cj-color-target="${escapeHtml(item.id)}" data-cj-set-color="${swatch.hex}" style="--cj-mark-dark:${swatch.hex};--cj-mark-sun:${swatch.sunHex};" aria-label="${escapeHtml(swatch.label)}" aria-pressed="${isSelectedColor}" title="${escapeHtml(swatch.label)}"></button>
+              `;
+            }).join("")}
+          </div>
+        `
+        : "";
+
       return `
-        <span class="cj-legend-slot${active ? " is-active" : ""}">
+        <span class="cj-legend-slot${active ? " is-active" : ""}${colorStyle ? " cj-mark-colored" : ""}"${colorStyle}>
           <button type="button" class="cj-legend-btn${active ? " is-active" : ""}" data-cj-mark="${escapeHtml(item.id)}" aria-pressed="${active}" title="${escapeHtml(item.label)}">
-            <span class="cj-legend-glyph" aria-hidden="true">${escapeHtml(item.glyph)}</span>
+            <span class="cj-legend-glyph${colorStyle ? " cj-mark-colored" : ""}"${colorStyle} aria-hidden="true">${escapeHtml(item.glyph)}</span>
             <span class="cj-legend-label">${escapeHtml(item.label)}</span>
+          </button>
+          <button type="button" class="cj-legend-color-btn${isColorOpen ? " is-open" : ""}" data-cj-pick-color-for="${escapeHtml(item.id)}"${swatchStyle} aria-expanded="${isColorOpen}" aria-label="Color for ${escapeHtml(item.label)}" title="Choose mark color">
+            <span class="cj-legend-color-chip" aria-hidden="true"></span>
           </button>
           <button type="button" class="cj-legend-edit" data-cj-rename-symbol="${escapeHtml(item.id)}" aria-label="Rename ${escapeHtml(item.label)}" title="Rename label">&#x270E;</button>
           ${item.custom ? `<button type="button" class="cj-legend-remove${isRemoveArmed ? " is-armed" : ""}" data-cj-remove-symbol="${escapeHtml(item.id)}" aria-label="${isRemoveArmed ? `Confirm remove ${escapeHtml(item.label)}` : `Remove custom symbol ${escapeHtml(item.label)}`}" title="${isRemoveArmed ? "Tap again to confirm removal" : "Remove custom symbol"}">${isRemoveArmed ? "Confirm" : "&times;"}</button>` : ""}
         </span>
+        ${colorPickerRowHtml}
       `;
     }).join("");
 
+    const customColorHex = normalizeMarkColor(ui.customColorDraft) || CALENDAR_MARK_COLORS[0].hex;
     const customSymbolFormHtml = ui.customFormOpen
       ? `
         <form class="cj-custom-form" data-cj-custom-form="true" novalidate>
           <div class="cj-quick-glyphs" role="group" aria-label="Quick symbol presets">
             ${QUICK_CUSTOM_GLYPHS.map((g) => `<button type="button" class="cj-quick-glyph-btn" data-cj-pick-glyph="${escapeHtml(g)}" title="Use ${escapeHtml(g)}">${escapeHtml(g)}</button>`).join("")}
+          </div>
+          <div class="cj-color-row cj-color-row--custom" role="group" aria-label="Custom symbol color">
+            <span class="cj-color-row-label">Color</span>
+            ${CALENDAR_MARK_COLORS.map((swatch) => {
+              const isSelectedColor = customColorHex.toLowerCase() === swatch.hex.toLowerCase();
+              return `
+                <button type="button" class="cj-color-swatch${isSelectedColor ? " is-selected" : ""}" data-cj-pick-custom-color="${swatch.hex}" style="--cj-mark-dark:${swatch.hex};--cj-mark-sun:${swatch.sunHex};" aria-label="${escapeHtml(swatch.label)}" aria-pressed="${isSelectedColor}" title="${escapeHtml(swatch.label)}"></button>
+              `;
+            }).join("")}
           </div>
           <input type="text" class="cj-input cj-input--glyph" name="glyph" maxlength="12" value="${escapeHtml(ui.customGlyphDraft)}" placeholder="\u2727" aria-label="Custom symbol character" required />
           <input type="text" class="cj-input cj-input--label" name="label" maxlength="28" value="${escapeHtml(ui.customLabelDraft)}" placeholder="Symbol meaning\u2026" aria-label="Custom symbol label" required />
@@ -696,6 +948,40 @@ export function createCalendarJournalController(deps = {}) {
         </form>
       `
       : "";
+
+    const dayMarkBadgesHtml = activeDayMarks.length > 0
+      ? `<div class="cj-day-mark-badges" aria-label="Marks stamped on this day">
+          ${activeDayMarks.map((item) => {
+            const colorStyle = buildMarkColorStyleAttr(item.color);
+            return `<span class="cj-day-mark-badge${colorStyle ? " cj-mark-colored" : ""}" data-cj-day-badge="${escapeHtml(item.id)}"${colorStyle} title="${escapeHtml(item.label)}"><span class="cj-day-mark-badge-glyph" aria-hidden="true">${escapeHtml(item.glyph)}</span><span class="cj-day-mark-badge-label">${escapeHtml(item.label)}</span></span>`;
+          }).join("")}
+        </div>`
+      : "";
+
+    const marksPanelId = `cj-marks-panel-${surface}`;
+    const marksDrawerBlockHtml = `
+      <div class="cj-marks-section">
+        <div class="cj-marks-bar">
+          <button type="button" class="cj-marks-toggle-btn${ui.marksOpen ? " is-open" : ""}" data-cj-action="toggle-marks" aria-expanded="${ui.marksOpen}" aria-controls="${marksPanelId}">
+            <span>Marks${activeDayMarks.length ? ` (${activeDayMarks.length})` : ""}</span>
+            <span class="cj-marks-chevron" aria-hidden="true">${ui.marksOpen ? "\u25B4" : "\u25BE"}</span>
+          </button>
+          ${dayMarkBadgesHtml}
+        </div>
+        ${ui.marksOpen
+          ? `
+            <div id="${marksPanelId}" class="cj-legend-block cj-marks-panel" data-cj-marks-panel="true">
+              <div class="cj-subhead">
+                <span>DAY MARKS</span>
+                <button type="button" class="cj-text-link" data-cj-action="toggle-custom-form">${ui.customFormOpen ? "Close" : "+ Custom Symbol"}</button>
+              </div>
+              <div class="cj-legend-grid" role="group" aria-label="Symbol legend">${legendItemsHtml}</div>
+              ${customSymbolFormHtml}
+            </div>
+          `
+          : ""}
+      </div>
+    `;
 
     const chartLinksHtml = `
       <div class="cj-chart-links">
@@ -731,7 +1017,10 @@ export function createCalendarJournalController(deps = {}) {
         const extraMarkCount = Math.max(0, validMarks.length - 3);
         const markGlyphs = validMarks
           .slice(0, 3)
-          .map((item) => `<span class="cj-cell-mark" title="${escapeHtml(item.label)}">${escapeHtml(item.glyph)}</span>`)
+          .map((item) => {
+            const colorStyle = buildMarkColorStyleAttr(item.color);
+            return `<span class="cj-cell-mark${colorStyle ? " cj-mark-colored" : ""}"${colorStyle} title="${escapeHtml(item.label)}">${escapeHtml(item.glyph)}</span>`;
+          })
           .join("");
         const overflowTag = extraMarkCount > 0 ? `<span class="cj-cell-more" title="${extraMarkCount} more marks">+${extraMarkCount}</span>` : "";
 
@@ -741,7 +1030,7 @@ export function createCalendarJournalController(deps = {}) {
         if (validMarks.length) ariaParts.push(`${validMarks.length} marks`);
 
         cells.push(`
-          <button type="button" class="cj-cell${isToday ? " is-today" : ""}${isSelected ? " is-selected" : ""}${isSkyDate ? " is-sky-date" : ""}${hasNote ? " has-note" : ""}" data-cj-date="${cellDateStr}" aria-pressed="${isSelected}" aria-label="${escapeHtml(ariaParts.join(", "))}">
+          <button type="button" class="cj-cell${isToday ? " is-today" : ""}${isSelected ? " is-selected" : ""}${isSkyDate ? " is-sky-date" : ""}${hasNote ? " has-note" : ""}" data-cj-date="${cellDateStr}" aria-pressed="${isSelected}" aria-label="${escapeHtml(ariaParts.join(", "))}" title="Tap to preview \u00B7 Double-tap to open journal">
             <span class="cj-cell-top">
               <span class="cj-cell-num">${dayNum}</span>
               ${phaseEv ? `<span class="cj-cell-phase" title="${escapeHtml(phaseEv.label)}${phaseEv.localTimeLabel ? ` \u00B7 ${escapeHtml(phaseEv.localTimeLabel)}` : ""}">${renderMajorPhaseSvg(phaseEv.phaseKey, 10)}</span>` : ""}
@@ -795,14 +1084,7 @@ export function createCalendarJournalController(deps = {}) {
 
           ${chartLinksHtml}
 
-          <div class="cj-legend-block">
-            <div class="cj-subhead">
-              <span>MARK DAY</span>
-              <button type="button" class="cj-text-link" data-cj-action="toggle-custom-form">${ui.customFormOpen ? "Close" : "+ Custom Symbol"}</button>
-            </div>
-            <div class="cj-legend-grid" role="group" aria-label="Symbol legend">${legendItemsHtml}</div>
-            ${customSymbolFormHtml}
-          </div>
+          ${marksDrawerBlockHtml}
 
           <div class="cj-note-preview">
             <div class="cj-subhead">
@@ -818,10 +1100,48 @@ export function createCalendarJournalController(deps = {}) {
         </section>
       `;
     } else {
-      // Journal View — Editor FIRST above Day Marks so writing is immediately visible above the fold on mobile!
+      // Journal View — Clean writing editor FIRST, dedicated collapsible Marks drawer, and Saved Skies for This Day!
       const historyModel = buildHistoryHtml(selDate, legendById);
       const hasCurrentNote = Boolean(dayEntry.title || (dayEntry.body && dayEntry.body.trim()));
       const deleteArmed = ui.deleteNoteArmedFor === selDate;
+      const dayMoments = resolveSavedMomentsForDate(selDate);
+      renderedDayMoments = dayMoments;
+      const canSaveCurrentSky = typeof deps.onSaveCurrentSky === "function";
+
+      const savedSkiesHtml = (dayMoments.length > 0 || canSaveCurrentSky)
+        ? `
+          <section class="cj-saved-skies" data-cj-saved-skies="true" aria-label="Saved skies for this day">
+            <div class="cj-subhead">
+              <span>SAVED SKIES FOR THIS DAY</span>
+              ${canSaveCurrentSky ? `<button type="button" class="cj-text-link cj-text-link--accent" data-cj-action="save-current-sky">Save Current Sky</button>` : ""}
+            </div>
+            ${dayMoments.length > 0
+              ? `<ul class="cj-saved-skies-list">
+                  ${dayMoments.map((moment, idx) => {
+                    const mLabel = String(moment.label || moment.title || moment.locationLabel || "Saved Sky").trim().slice(0, 72);
+                    const mTime = formatMomentTimeLabel(moment);
+                    const zoomVal = resolveMomentZoom(moment);
+                    const zoomBadge = zoomVal !== null && zoomVal > 1.05
+                      ? `<span class="cj-saved-sky-zoom" data-cj-zoom-badge="true">${(Math.round(zoomVal * 10) / 10).toFixed(1)}&times;</span>`
+                      : "";
+                    return `
+                      <li class="cj-saved-sky-row">
+                        <button type="button" class="cj-saved-sky-btn" data-cj-restore-moment="${idx}">
+                          <span class="cj-saved-sky-main">
+                            <span class="cj-saved-sky-label">${escapeHtml(mLabel)}</span>
+                            ${mTime ? `<span class="cj-saved-sky-time">${escapeHtml(mTime)}</span>` : ""}
+                            ${zoomBadge}
+                          </span>
+                          <span class="cj-saved-sky-action" aria-hidden="true">Restore &rarr;</span>
+                        </button>
+                      </li>
+                    `;
+                  }).join("")}
+                </ul>`
+              : `<p class="cj-note-empty">No saved skies for this date yet.</p>`}
+          </section>
+        `
+        : "";
 
       bodyHtml = `
         <div class="cj-month-nav cj-day-nav">
@@ -845,14 +1165,9 @@ export function createCalendarJournalController(deps = {}) {
           </div>
         </div>
 
-        <div class="cj-legend-block cj-legend-block--compact">
-          <div class="cj-subhead">
-            <span>DAY MARKS</span>
-            <button type="button" class="cj-text-link" data-cj-action="toggle-custom-form">${ui.customFormOpen ? "Close" : "+ Custom Symbol"}</button>
-          </div>
-          <div class="cj-legend-grid" role="group" aria-label="Symbol legend">${legendItemsHtml}</div>
-          ${customSymbolFormHtml}
-        </div>
+        ${marksDrawerBlockHtml}
+
+        ${savedSkiesHtml}
 
         <section class="cj-history" aria-label="Saved journal and marked dates">
           <div class="cj-subhead"><span>RECENT LOG</span><span data-cj-history-count="true">${historyModel.count}</span></div>
@@ -903,6 +1218,7 @@ export function createCalendarJournalController(deps = {}) {
     ui.deleteNoteArmedFor = null;
     ui.armedRemoveSymbolId = null;
     ui.editingSymbolId = null;
+    ui.colorPickerForId = null;
     if (syncMonth) {
       ui.year = p.year;
       ui.month = p.month;
@@ -931,13 +1247,134 @@ export function createCalendarJournalController(deps = {}) {
     renderAll({ resetScroll: false });
   }
 
+  function openDayJournal(dateStr, { surface = null, focusBody = false } = {}) {
+    const p = parseDateStrParts(dateStr);
+    if (!p) return;
+    flushPendingEditorSave();
+    ui.selectedDateStr = dateStr;
+    ui.year = p.year;
+    ui.month = p.month;
+    ui.view = "journal";
+    ui.marksOpen = false;
+    ui.colorPickerForId = null;
+    ui.deleteNoteArmedFor = null;
+    ui.armedRemoveSymbolId = null;
+    ui.editingSymbolId = null;
+    ui.colorPickerForId = null;
+    ui.statusMessage = "";
+    renderAll({ resetScroll: true });
+    if (focusBody) {
+      const host = surface === "mobile"
+        ? mobileContainerEl
+        : (surface === "desktop" ? desktopDrawerEl : (isDesktopEffectivelyVisible() ? desktopDrawerEl : mobileContainerEl));
+      host?.querySelector?.('[data-cj-field="body"]')?.focus?.();
+    }
+  }
+
+  function setMarksOpen(open) {
+    flushPendingEditorSave();
+    ui.marksOpen = Boolean(open);
+    if (!ui.marksOpen) {
+      ui.colorPickerForId = null;
+      ui.customFormOpen = false;
+      ui.editingSymbolId = null;
+      ui.armedRemoveSymbolId = null;
+    }
+    renderAll({ resetScroll: false });
+    return ui.marksOpen;
+  }
+
+  function toggleMarks() {
+    return setMarksOpen(!ui.marksOpen);
+  }
+
+  function refreshSavedMoments() {
+    if (ui.view === "journal") {
+      renderAll({ resetScroll: false });
+    }
+  }
+
   function bindHostEvents(containerEl, surface) {
     if (!containerEl || containerEl.dataset.cjBound === "1") return;
     containerEl.dataset.cjBound = "1";
 
+    const getFastBtnKey = (el) => {
+      if (!el?.dataset) return "";
+      if (el.dataset.cjAction === "toggle-marks") return "act:toggle-marks";
+      if (el.dataset.cjAction === "save-current-sky") return "act:save-current-sky";
+      if (el.dataset.cjRestoreMoment !== undefined) return `restore:${el.dataset.cjRestoreMoment}`;
+      if (el.dataset.cjPickColorFor) return `pick:${el.dataset.cjPickColorFor}`;
+      if (el.dataset.cjSetColor) return `set:${el.dataset.cjColorTarget || ""}:${el.dataset.cjSetColor}`;
+      if (el.dataset.cjMark) return `mark:${el.dataset.cjMark}`;
+      return "";
+    };
+    let fastBtnTap = null;
+    containerEl.addEventListener("pointerdown", (e) => {
+      const fastBtn = e.target?.closest?.('[data-cj-action="toggle-marks"], [data-cj-action="save-current-sky"], [data-cj-restore-moment], [data-cj-pick-color-for], [data-cj-set-color], [data-cj-mark]');
+      if (fastBtn && containerEl.contains(fastBtn)) {
+        fastBtnTap = {
+          btn: fastBtn,
+          key: getFastBtnKey(fastBtn),
+          pointerId: e.pointerId,
+          x: typeof e.clientX === "number" ? e.clientX : 0,
+          y: typeof e.clientY === "number" ? e.clientY : 0,
+        };
+      } else {
+        fastBtnTap = null;
+      }
+      const dayBtn = e.target?.closest?.("[data-cj-date]");
+      if (!dayBtn || !containerEl.contains(dayBtn)) {
+        pointerTrack = null;
+        return;
+      }
+      pointerTrack = {
+        dateStr: dayBtn.dataset.cjDate,
+        x: typeof e.clientX === "number" ? e.clientX : 0,
+        y: typeof e.clientY === "number" ? e.clientY : 0,
+        moved: false,
+      };
+    });
+
+    containerEl.addEventListener("pointerup", (e) => {
+      if (!fastBtnTap || e.pointerId !== fastBtnTap.pointerId) return;
+      const tap = fastBtnTap;
+      fastBtnTap = null;
+      const x = typeof e.clientX === "number" ? e.clientX : tap.x;
+      const y = typeof e.clientY === "number" ? e.clientY : tap.y;
+      if (Math.hypot(x - tap.x, y - tap.y) > 12) return;
+      const btn = tap.btn;
+      if (!btn || !btn.isConnected || !containerEl.contains(btn)) return;
+      containerEl._cjSuppressNextClickAt = getNowMs();
+      containerEl._cjSuppressNextClickKey = tap.key;
+      btn.click();
+    });
+
+    containerEl.addEventListener("pointermove", (e) => {
+      if (!pointerTrack || pointerTrack.moved) return;
+      const x = typeof e.clientX === "number" ? e.clientX : pointerTrack.x;
+      const y = typeof e.clientY === "number" ? e.clientY : pointerTrack.y;
+      if (Math.hypot(x - pointerTrack.x, y - pointerTrack.y) > 10) {
+        pointerTrack.moved = true;
+      }
+    });
+
     containerEl.addEventListener("click", (e) => {
       const target = e.target?.closest?.("button");
       if (!target || !containerEl.contains(target)) return;
+      // Deduplicate trailing synthetic browser click by logical button key (survives renderAll DOM replacement!)
+      const targetKey = getFastBtnKey(target);
+      if (
+        e.isTrusted
+        && targetKey
+        && containerEl._cjSuppressNextClickKey === targetKey
+        && (getNowMs() - (containerEl._cjSuppressNextClickAt || 0)) < 650
+      ) {
+        containerEl._cjSuppressNextClickKey = "";
+        return;
+      }
+      if (e.isTrusted) {
+        containerEl._cjSuppressNextClickKey = "";
+      }
 
       if (target.dataset.cjAction === "close-desktop") {
         closeDesktop();
@@ -949,11 +1386,16 @@ export function createCalendarJournalController(deps = {}) {
         ui.deleteNoteArmedFor = null;
         ui.armedRemoveSymbolId = null;
         ui.editingSymbolId = null;
+        ui.colorPickerForId = null;
         ui.statusMessage = "";
+        lastDayTapDate = null;
+        lastDayTapAtMs = -Infinity;
         renderAll({ resetScroll: true });
         return;
       }
       if (target.dataset.cjMonthStep) {
+        lastDayTapDate = null;
+        lastDayTapAtMs = -Infinity;
         stepMonth(target.dataset.cjMonthStep === "-1" ? -1 : 1);
         return;
       }
@@ -964,13 +1406,41 @@ export function createCalendarJournalController(deps = {}) {
         return;
       }
       if (target.dataset.cjDate) {
-        selectDate(target.dataset.cjDate, { syncMonth: true });
+        const tappedDate = target.dataset.cjDate;
+        const wasDragged = Boolean(pointerTrack && pointerTrack.moved);
+        pointerTrack = null;
+        const now = getNowMs();
+        const delta = now - lastDayTapAtMs;
+        const isDayCell = Boolean(target.classList?.contains?.("cj-cell") || target.dataset.cjDate);
+        const isDoubleTap = !wasDragged
+          && isDayCell
+          && lastDayTapDate === tappedDate
+          && delta >= 0
+          && delta <= DOUBLE_TAP_WINDOW_MS;
+
+        if (isDoubleTap) {
+          lastDayTapDate = null;
+          lastDayTapAtMs = -Infinity;
+          openDayJournal(tappedDate, { surface, focusBody: surface === "desktop" });
+          return;
+        }
+        lastDayTapDate = tappedDate;
+        lastDayTapAtMs = now;
+        selectDate(tappedDate, { syncMonth: true });
         return;
       }
       if (target.dataset.cjJumpJournal) {
         flushPendingEditorSave(containerEl);
-        ui.view = "journal";
-        selectDate(target.dataset.cjJumpJournal, { syncMonth: true });
+        openDayJournal(target.dataset.cjJumpJournal, { surface, focusBody: false });
+        return;
+      }
+      if (target.dataset.cjRestoreMoment !== undefined) {
+        const idx = Number(target.dataset.cjRestoreMoment);
+        const moment = Number.isInteger(idx) ? renderedDayMoments[idx] : null;
+        if (moment) {
+          flushPendingEditorSave(containerEl);
+          deps.onRestoreSavedMoment?.(moment);
+        }
         return;
       }
       if (target.dataset.cjPickGlyph) {
@@ -978,6 +1448,33 @@ export function createCalendarJournalController(deps = {}) {
         const gInput = containerEl.querySelector('.cj-input--glyph');
         if (gInput) gInput.value = ui.customGlyphDraft;
         containerEl.querySelector('.cj-input--label')?.focus?.();
+        return;
+      }
+      if (target.dataset.cjPickCustomColor) {
+        const nextHex = normalizeMarkColor(target.dataset.cjPickCustomColor);
+        if (nextHex) {
+          ui.customColorDraft = nextHex;
+          renderAll({ resetScroll: false });
+        }
+        return;
+      }
+      if (target.dataset.cjPickColorFor) {
+        flushPendingEditorSave(containerEl);
+        const symId = target.dataset.cjPickColorFor;
+        ui.colorPickerForId = ui.colorPickerForId === symId ? null : symId;
+        ui.armedRemoveSymbolId = null;
+        renderAll({ resetScroll: false });
+        return;
+      }
+      if (target.dataset.cjSetColor && target.dataset.cjColorTarget) {
+        flushPendingEditorSave(containerEl);
+        const symId = target.dataset.cjColorTarget;
+        const colorHex = target.dataset.cjSetColor;
+        store = setLegendSymbolColor(store, symId, colorHex);
+        const ok = persist();
+        ui.colorPickerForId = null;
+        ui.statusMessage = ok ? "" : "Storage unavailable. Color kept for this session.";
+        renderAll({ resetScroll: false });
         return;
       }
       if (target.dataset.cjMark) {
@@ -996,6 +1493,7 @@ export function createCalendarJournalController(deps = {}) {
           ui.editingSymbolId = item.id;
           ui.editingSymbolDraft = item.label;
           ui.armedRemoveSymbolId = null;
+          ui.colorPickerForId = null;
           renderAll({ resetScroll: false });
           containerEl.querySelector('.cj-input--rename')?.focus?.();
         }
@@ -1010,6 +1508,7 @@ export function createCalendarJournalController(deps = {}) {
           return;
         }
         ui.armedRemoveSymbolId = null;
+        if (ui.colorPickerForId === symId) ui.colorPickerForId = null;
         store = removeCustomLegendSymbol(store, symId);
         const ok = persist();
         ui.statusMessage = ok ? "" : "Storage unavailable. Change kept for this session.";
@@ -1022,11 +1521,30 @@ export function createCalendarJournalController(deps = {}) {
         flushPendingEditorSave(containerEl);
         const obs = getObserver();
         selectDate(obs.todayDateStr, { syncMonth: true });
+      } else if (action === "toggle-marks") {
+        flushPendingEditorSave(containerEl);
+        ui.marksOpen = !ui.marksOpen;
+        if (!ui.marksOpen) {
+          ui.colorPickerForId = null;
+          ui.customFormOpen = false;
+          ui.editingSymbolId = null;
+          ui.armedRemoveSymbolId = null;
+        }
+        renderAll({ resetScroll: false });
+      } else if (action === "save-current-sky") {
+        flushPendingEditorSave(containerEl);
+        const res = deps.onSaveCurrentSky?.({ dateStr: ui.selectedDateStr, surface });
+        if (res && typeof res.then === "function") {
+          res.then(() => renderAll({ resetScroll: false })).catch(() => {});
+        } else {
+          renderAll({ resetScroll: false });
+        }
       } else if (action === "toggle-custom-form") {
         flushPendingEditorSave(containerEl);
         ui.customFormOpen = !ui.customFormOpen;
         ui.customFormError = "";
         ui.armedRemoveSymbolId = null;
+        ui.colorPickerForId = null;
         renderAll({ resetScroll: false });
         if (ui.customFormOpen) {
           containerEl.querySelector('.cj-input--glyph')?.focus?.();
@@ -1045,12 +1563,7 @@ export function createCalendarJournalController(deps = {}) {
         renderAll({ resetScroll: false });
       } else if (action === "open-journal-note") {
         flushPendingEditorSave(containerEl);
-        ui.view = "journal";
-        ui.deleteNoteArmedFor = null;
-        renderAll({ resetScroll: true });
-        if (surface === "desktop") {
-          containerEl.querySelector('[data-cj-field="body"]')?.focus?.();
-        }
+        openDayJournal(ui.selectedDateStr, { surface, focusBody: surface === "desktop" });
       } else if (action === "open-sky-reading") {
         flushPendingEditorSave(containerEl);
         deps.onSelectSkyDate?.(ui.selectedDateStr, { openReading: true, surface });
@@ -1077,6 +1590,15 @@ export function createCalendarJournalController(deps = {}) {
 
     containerEl.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
+      if (ui.colorPickerForId) {
+        e.preventDefault();
+        e.stopPropagation();
+        const targetId = ui.colorPickerForId;
+        ui.colorPickerForId = null;
+        renderAll({ resetScroll: false });
+        containerEl.querySelector(`[data-cj-pick-color-for="${targetId}"]`)?.focus?.();
+        return;
+      }
       if (ui.editingSymbolId) {
         e.preventDefault();
         e.stopPropagation();
@@ -1125,7 +1647,11 @@ export function createCalendarJournalController(deps = {}) {
       const labelVal = form.querySelector('[name="label"]')?.value || "";
       ui.customGlyphDraft = glyphVal;
       ui.customLabelDraft = labelVal;
-      const res = addCustomLegendSymbol(store, { glyph: glyphVal, label: labelVal });
+      const res = addCustomLegendSymbol(store, {
+        glyph: glyphVal,
+        label: labelVal,
+        color: ui.customColorDraft,
+      });
       if (!res.ok) {
         ui.customFormError = res.error || "Enter a symbol and label.";
         renderAll({ resetScroll: false });
@@ -1329,6 +1855,7 @@ export function createCalendarJournalController(deps = {}) {
     ui.deleteNoteArmedFor = null;
     ui.armedRemoveSymbolId = null;
     ui.editingSymbolId = null;
+    ui.colorPickerForId = null;
     ui.statusMessage = "";
     renderAll({ resetScroll: false });
   }
@@ -1339,6 +1866,7 @@ export function createCalendarJournalController(deps = {}) {
     ui.deleteNoteArmedFor = null;
     ui.armedRemoveSymbolId = null;
     ui.editingSymbolId = null;
+    ui.colorPickerForId = null;
     ui.statusMessage = "";
     renderAll({ resetScroll });
     const obs = getObserver();
@@ -1369,8 +1897,12 @@ export function createCalendarJournalController(deps = {}) {
     isDesktopOpen: () => isDesktopEffectivelyVisible(),
     renderMobile,
     selectDate,
+    openDayJournal,
     setView,
     getView: () => ui.view,
+    setMarksOpen,
+    toggleMarks,
+    refreshSavedMoments,
     jumpToday,
     syncObserverChange,
     syncTheme,

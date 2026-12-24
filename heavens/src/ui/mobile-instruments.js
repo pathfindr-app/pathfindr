@@ -28,8 +28,8 @@ import {
   DESKTOP_THEME_CATALOG,
   computeTraversedConstellations,
   renderCompassCrossSectionSvg,
-  loadSavedMoments,
-  saveSkyMoment,
+  loadSavedMoments as desktopLoadSavedMoments,
+  saveSkyMoment as desktopSaveSkyMoment,
   deleteSavedMoment,
 } from "./desktop-instruments.js";
 
@@ -48,14 +48,86 @@ import {
 import { svgSkyVeilGlyph, svgUiGlyph } from "./esoteric-glyphs.js";
 import { getDigitalDisplayPrice, isNativeIOS } from "./entitlements.js";
 
+function sanitizeSkyLayersSnapshot(rawLayers) {
+  if (!rawLayers || typeof rawLayers !== "object") return null;
+  const artOp = toFiniteNumberOrNull(rawLayers.constellationArtOpacity);
+  return {
+    constellationNames: typeof rawLayers.constellationNames === "boolean" ? rawLayers.constellationNames : true,
+    constellationArt: typeof rawLayers.constellationArt === "boolean" ? rawLayers.constellationArt : true,
+    constellationArtOpacity: artOp !== null ? Math.max(0, Math.min(1, Math.round(artOp * 1000) / 1000)) : 1.0,
+    stars: typeof rawLayers.stars === "boolean" ? rawLayers.stars : true,
+    deepSky: Boolean(rawLayers.deepSky),
+  };
+}
+
+function enrichSavedMomentCamera(baseRecord, rawSource) {
+  if (!baseRecord || typeof baseRecord !== "object") return baseRecord;
+  const src = rawSource && typeof rawSource === "object" ? rawSource : baseRecord;
+  const rawZoom = toFiniteNumberOrNull(src.zenithZoom !== undefined ? src.zenithZoom : src.zoom);
+  const zenithZoom = rawZoom !== null ? Math.max(0.88, Math.min(10.0, Math.round(rawZoom * 1000) / 1000)) : null;
+  const rawPanX = toFiniteNumberOrNull(src.panX);
+  const rawPanY = toFiniteNumberOrNull(src.panY);
+  const rawBearing = toFiniteNumberOrNull(src.bearingDeg !== undefined ? src.bearingDeg : src.compassBearingDeg);
+  const bearingDeg = rawBearing !== null ? Math.round((((rawBearing % 360) + 360) % 360) * 100) / 100 : null;
+  const skyLayers = sanitizeSkyLayersSnapshot(src.skyLayers);
+  const out = { ...baseRecord };
+  if (zenithZoom !== null) {
+    out.zenithZoom = zenithZoom;
+    out.zoom = zenithZoom;
+  }
+  if (rawPanX !== null) out.panX = Math.round(rawPanX * 10000) / 10000;
+  if (rawPanY !== null) out.panY = Math.round(rawPanY * 10000) / 10000;
+  if (bearingDeg !== null) out.bearingDeg = bearingDeg;
+  if (skyLayers) out.skyLayers = skyLayers;
+  if (typeof src.showLivePlanets === "boolean") out.showLivePlanets = src.showLivePlanets;
+  if (typeof src.showNatalGold === "boolean") out.showNatalGold = src.showNatalGold;
+  if (typeof src.showAspects === "boolean") out.showAspects = src.showAspects;
+  return out;
+}
+
+export function loadSavedMoments(storage = resolveDefaultStorage()) {
+  const baseList = desktopLoadSavedMoments(storage);
+  if (!storage || typeof storage.getItem !== "function" || baseList.length === 0) {
+    return baseList;
+  }
+  try {
+    const rawText = storage.getItem(SAVED_MOMENTS_KEY);
+    const parsed = rawText ? JSON.parse(rawText) : null;
+    if (!Array.isArray(parsed)) return baseList;
+    const rawById = new Map();
+    for (const item of parsed) {
+      if (item && typeof item === "object" && typeof item.id === "string") {
+        rawById.set(item.id.trim(), item);
+      }
+    }
+    return baseList.map((rec) => enrichSavedMomentCamera(rec, rawById.get(rec.id)));
+  } catch {
+    return baseList;
+  }
+}
+
+export function saveSkyMoment(momentInput, storage = resolveDefaultStorage()) {
+  const existing = loadSavedMoments(storage);
+  const baseRes = desktopSaveSkyMoment(momentInput, storage);
+  if (!baseRes?.moment) return { moment: null, moments: existing };
+  const enrichedMoment = enrichSavedMomentCamera(baseRes.moment, momentInput);
+  const next = [enrichedMoment, ...existing.filter((m) => m.id !== enrichedMoment.id)].slice(0, 40);
+  if (storage && typeof storage.setItem === "function") {
+    try {
+      storage.setItem(SAVED_MOMENTS_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota errors gracefully
+    }
+  }
+  return { moment: enrichedMoment, moments: next };
+}
+
 export {
   SAVED_MOMENTS_KEY,
   HERO_THEME_IDS,
   DESKTOP_THEME_CATALOG,
   computeTraversedConstellations,
   renderCompassCrossSectionSvg,
-  loadSavedMoments,
-  saveSkyMoment,
   deleteSavedMoment,
 };
 
@@ -725,6 +797,14 @@ export function createMobileInstruments(deps = {}) {
     compassActive: false,
     presetId: "ASA_SMITH_1850",
     skyVeil: "veiled",
+    skyLayers: {
+      constellationNames: true,
+      constellationArt: true,
+      constellationArtOpacity: 1.0,
+      stars: true,
+      deepSky: false,
+    },
+    mapTextScale: 1.14,
     showLivePlanets: true,
     showNatalGold: true,
     showAspects: false,
@@ -964,10 +1044,10 @@ export function createMobileInstruments(deps = {}) {
       const nestTop = expanded
         ? (isShort ? 84 : 96)
         : (isShort ? 54 : 63);
-      const nestWidth = Math.min(vw - 20, 326);
+      const nestWidth = Math.min(vw - 20, 338);
       const desiredLeft = clamp(vw * 0.5 - nestWidth * 0.5, 10, vw - nestWidth - 10);
-      // Always guarantee enough vertical room so Veil, Layers, Plate & Text rows never clip even when a bottom sheet is open
-      const maxNestH = Math.max(132, Math.min(260, Math.floor(vh - hubCy - nestTop - 28)));
+      // Always guarantee enough vertical room so Layer toggles, Art Fade, Map Text slider, Views & Store link stay reachable
+      const maxNestH = Math.max(196, Math.min(350, Math.floor(vh - hubCy - nestTop - 24)));
       outerNest.style.setProperty("--m-nest-x", `${(desiredLeft - hubCx).toFixed(1)}px`);
       outerNest.style.setProperty("--m-nest-y", `${nestTop}px`);
       outerNest.style.setProperty("--m-nest-w", `${nestWidth}px`);
@@ -994,6 +1074,21 @@ export function createMobileInstruments(deps = {}) {
     }
     if (next.skyVeil !== undefined) {
       uiState.skyVeil = normalizeVeilId(next.skyVeil);
+    }
+    if (next.skyLayers && typeof next.skyLayers === "object") {
+      const sl = next.skyLayers;
+      const artOp = toFiniteNumberOrNull(sl.constellationArtOpacity);
+      uiState.skyLayers = {
+        constellationNames: typeof sl.constellationNames === "boolean" ? sl.constellationNames : uiState.skyLayers.constellationNames,
+        constellationArt: typeof sl.constellationArt === "boolean" ? sl.constellationArt : uiState.skyLayers.constellationArt,
+        constellationArtOpacity: artOp !== null ? clamp(artOp, 0, 1) : uiState.skyLayers.constellationArtOpacity,
+        stars: typeof sl.stars === "boolean" ? sl.stars : uiState.skyLayers.stars,
+        deepSky: typeof sl.deepSky === "boolean" ? sl.deepSky : uiState.skyLayers.deepSky,
+      };
+    }
+    if (next.mapTextScale !== undefined) {
+      const mts = toFiniteNumberOrNull(next.mapTextScale);
+      if (mts !== null) uiState.mapTextScale = clamp(mts, 0.85, 1.65);
     }
     if (typeof next.showLivePlanets === "boolean") {
       uiState.showLivePlanets = next.showLivePlanets;
@@ -1057,6 +1152,35 @@ export function createMobileInstruments(deps = {}) {
         btn.classList.toggle("is-active", isActive);
         btn.setAttribute("aria-pressed", isActive ? "true" : "false");
       });
+
+      const sl = uiState.skyLayers || {};
+      els.viewOrbStage.querySelectorAll("[data-m-sky-layer]").forEach((btn) => {
+        const k = btn.dataset.mSkyLayer;
+        const on = k === "constellationNames"
+          ? sl.constellationNames !== false
+          : k === "constellationArt"
+            ? sl.constellationArt !== false
+            : k === "stars"
+              ? sl.stars !== false
+              : Boolean(sl.deepSky);
+        btn.classList.toggle("is-active", on);
+        btn.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      const artPct = Math.round(clamp(toFiniteNumberOrNull(sl.constellationArtOpacity) ?? 1, 0, 1) * 100);
+      const artSlider = els.viewOrbStage.querySelector("[data-m-art-opacity-slider]");
+      if (artSlider && Number(artSlider.value) !== artPct) {
+        artSlider.value = String(artPct);
+      }
+      const artReadout = els.viewOrbStage.querySelector("[data-m-art-opacity-readout]");
+      if (artReadout) artReadout.textContent = `${artPct}%`;
+
+      const mapPct = Math.round(clamp(toFiniteNumberOrNull(uiState.mapTextScale) ?? 1.14, 0.85, 1.65) * 100);
+      const mapSlider = els.viewOrbStage.querySelector("[data-m-map-text-slider]");
+      if (mapSlider && Number(mapSlider.value) !== mapPct) {
+        mapSlider.value = String(mapPct);
+      }
+      const mapReadout = els.viewOrbStage.querySelector("[data-map-text-readout]");
+      if (mapReadout) mapReadout.textContent = `${mapPct}%`;
 
       els.viewOrbStage.querySelectorAll("[data-m-orb-layer]").forEach((btn) => {
         const k = btn.dataset.mOrbLayer;
@@ -1232,17 +1356,30 @@ export function createMobileInstruments(deps = {}) {
       stage.appendChild(node);
     }
 
-    // Outer Orbiting Nest: Nested Free-Preview Theme Notice + Sky Veil + Sky Layers + 3D Foil / Tarot
+    // Outer Orbiting Nest: Clean Layer Toggles, Art Fade & Map Text Sliders, Views, Themes note, & Merch Store Link
     const outerNest = document.createElement("div");
     outerNest.className = "m-orb-outer-nest";
-    outerNest.addEventListener("click", (e) => e.stopPropagation());
+    const stopNestEvt = (e) => e.stopPropagation();
+    outerNest.addEventListener("pointerdown", stopNestEvt);
+    outerNest.addEventListener("touchstart", stopNestEvt, { passive: true });
+    outerNest.addEventListener("click", stopNestEvt);
+    outerNest.addEventListener("input", stopNestEvt);
+    outerNest.addEventListener("change", stopNestEvt);
+
+    const folioShortPrice = getDigitalDisplayPrice("heavens_full_folio").shortPrice;
+    const isIosNative = isNativeIOS();
+
+    if (!isIosNative) {
+      const themesSub = document.createElement("div");
+      themesSub.className = "m-orb-themes-sub";
+      themesSub.innerHTML = `<span class="m-orb-nest-kicker">Themes</span><span class="m-orb-themes-hint">More coming soon</span>`;
+      outerNest.appendChild(themesSub);
+    }
 
     const themeLockNote = document.createElement("div");
     themeLockNote.className = "m-orb-theme-lock-note";
     themeLockNote.dataset.mOrbThemeLockNote = "true";
     themeLockNote.hidden = !uiState.themesLocked;
-    const folioShortPrice = getDigitalDisplayPrice("heavens_full_folio").shortPrice;
-    const isIosNative = isNativeIOS();
     const lockCtaLabel = isIosNative
       ? (folioShortPrice ? `Pathfindr Pass (${escapeHtml(folioShortPrice)})` : "Pathfindr Pass")
       : `Early Access (${escapeHtml(folioShortPrice)})`;
@@ -1273,32 +1410,71 @@ export function createMobileInstruments(deps = {}) {
       return row;
     };
 
+    const SKY_LAYER_ITEMS = [
+      { key: "constellationNames", label: "Names", title: "Show or hide constellation names" },
+      { key: "constellationArt", label: "Art", title: "Show or hide constellation artwork" },
+      { key: "stars", label: "Stars", title: "Show or hide starfield" },
+      { key: "deepSky", label: "Deep Sky", title: "Show or hide galaxies, nebulae & clusters" },
+    ];
     outerNest.appendChild(
-      buildRow("Veil", ORBITAL_VEIL_ITEMS, (item) => {
+      buildRow("Sky", SKY_LAYER_ITEMS, (item) => {
         const b = document.createElement("button");
         b.type = "button";
         b.className = "m-orb-nest-btn";
-        b.dataset.mOrbVeil = item.canonical;
-        b.setAttribute("aria-pressed", "false");
+        b.dataset.mSkyLayer = item.key;
+        b.setAttribute("aria-pressed", item.key === "deepSky" ? "false" : "true");
         b.title = item.title;
         b.textContent = item.label;
-        b.addEventListener("click", () => {
-          const prevVeil = uiState.skyVeil;
-          const accepted = typeof deps.onSelectVeil === "function"
-            ? deps.onSelectVeil(item.canonical)
-            : true;
+        b.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const sl = uiState.skyLayers;
+          const prevOn = Boolean(sl[item.key]);
+          const nextOn = !prevOn;
+          sl[item.key] = nextOn;
+          let accepted = true;
+          if (item.key === "constellationNames") accepted = deps.onSetConstellationNamesVisible?.(nextOn);
+          else if (item.key === "constellationArt") accepted = deps.onSetConstellationArtVisible?.(nextOn);
+          else if (item.key === "stars") accepted = deps.onSetStarsVisible?.(nextOn);
+          else if (item.key === "deepSky") accepted = deps.onSetDeepSkyEnabled?.(nextOn);
           if (accepted === false) {
-            const activeVeil = normalizeVeilId(stateBus?.getState?.()?.veil || prevVeil);
-            uiState.skyVeil = activeVeil;
-            syncViewState({ skyVeil: activeVeil });
-          } else {
-            uiState.skyVeil = normalizeVeilId(item.canonical);
-            syncViewState({ skyVeil: item.canonical });
+            sl[item.key] = prevOn;
           }
+          syncViewState({ skyLayers: sl });
         });
         return b;
       })
     );
+
+    // Constellation Art Fade / Opacity Range Slider (0..100%)
+    const artFadeRow = document.createElement("div");
+    artFadeRow.className = "m-orb-nest-row m-orb-slider-row";
+    const initArtPct = Math.round(clamp(toFiniteNumberOrNull(uiState.skyLayers?.constellationArtOpacity) ?? 1, 0, 1) * 100);
+    artFadeRow.innerHTML = `
+      <span class="m-orb-nest-kicker">Art Fade</span>
+      <div class="m-orb-range-wrap">
+        <input type="range" class="m-orb-range-slider" min="0" max="100" step="1" value="${initArtPct}" data-m-art-opacity-slider="true" aria-label="Constellation Art opacity" />
+        <span class="m-orb-text-pct" data-m-art-opacity-readout="true">${initArtPct}%</span>
+      </div>
+    `;
+    const artSliderEl = artFadeRow.querySelector("[data-m-art-opacity-slider]");
+    if (artSliderEl) {
+      const handleArtSlide = (e) => {
+        e.stopPropagation();
+        const raw = toFiniteNumberOrNull(artSliderEl.value);
+        if (raw === null) return;
+        const alpha01 = clamp(raw / 100, 0, 1);
+        uiState.skyLayers.constellationArtOpacity = alpha01;
+        uiState.skyLayers.constellationArt = alpha01 > 0.004;
+        deps.onSetConstellationArtOpacity?.(alpha01);
+        syncViewState({ skyLayers: uiState.skyLayers });
+      };
+      artSliderEl.addEventListener("pointerdown", stopNestEvt);
+      artSliderEl.addEventListener("touchstart", stopNestEvt, { passive: true });
+      artSliderEl.addEventListener("click", stopNestEvt);
+      artSliderEl.addEventListener("input", handleArtSlide);
+      artSliderEl.addEventListener("change", handleArtSlide);
+    }
+    outerNest.appendChild(artFadeRow);
 
     outerNest.appendChild(
       buildRow("Layers", ORBITAL_LAYER_ITEMS, (item) => {
@@ -1309,7 +1485,8 @@ export function createMobileInstruments(deps = {}) {
         b.setAttribute("aria-pressed", "true");
         b.title = item.title;
         b.innerHTML = `<span class="m-orb-nest-glyph" aria-hidden="true">${item.glyph}</span><span>${escapeHtml(item.label)}</span>`;
-        b.addEventListener("click", () => {
+        b.addEventListener("click", (e) => {
+          e.stopPropagation();
           const nextOn = item.key === "tonight"
             ? !uiState.showLivePlanets
             : item.key === "birth"
@@ -1326,6 +1503,36 @@ export function createMobileInstruments(deps = {}) {
       })
     );
 
+    // Map Text Size Range Slider (85..165%, persisted in pathfindr_map_text_scale)
+    const mapTextRow = document.createElement("div");
+    mapTextRow.className = "m-orb-nest-row m-orb-slider-row m-orb-map-text-row";
+    const initMapPct = Math.round(clamp(toFiniteNumberOrNull(uiState.mapTextScale) ?? 1.14, 0.85, 1.65) * 100);
+    mapTextRow.innerHTML = `
+      <span class="m-orb-nest-kicker">Map Text Size</span>
+      <div class="m-orb-range-wrap">
+        <input type="range" class="m-orb-range-slider" min="85" max="165" step="2" value="${initMapPct}" data-m-map-text-slider="true" aria-label="Map Text Size" />
+        <span class="m-orb-text-pct" data-map-text-readout="true">${initMapPct}%</span>
+      </div>
+    `;
+    const mapSliderEl = mapTextRow.querySelector("[data-m-map-text-slider]");
+    if (mapSliderEl) {
+      const handleMapSlide = (e) => {
+        e.stopPropagation();
+        const raw = toFiniteNumberOrNull(mapSliderEl.value);
+        if (raw === null) return;
+        const scale = clamp(raw / 100, 0.85, 1.65);
+        uiState.mapTextScale = scale;
+        deps.onChangeMapTextScale?.(scale);
+        syncViewState({ mapTextScale: scale });
+      };
+      mapSliderEl.addEventListener("pointerdown", stopNestEvt);
+      mapSliderEl.addEventListener("touchstart", stopNestEvt, { passive: true });
+      mapSliderEl.addEventListener("click", stopNestEvt);
+      mapSliderEl.addEventListener("input", handleMapSlide);
+      mapSliderEl.addEventListener("change", handleMapSlide);
+    }
+    outerNest.appendChild(mapTextRow);
+
     outerNest.appendChild(
       buildRow("Views", ORBITAL_VIEW_ITEMS, (item) => {
         const b = document.createElement("button");
@@ -1335,7 +1542,8 @@ export function createMobileInstruments(deps = {}) {
         b.setAttribute("aria-pressed", "false");
         b.title = item.title;
         b.textContent = item.label;
-        b.addEventListener("click", () => {
+        b.addEventListener("click", (e) => {
+          e.stopPropagation();
           const targetView = uiState.appView === item.id ? "sky" : item.id;
           uiState.appView = targetView;
           syncViewState({ appView: targetView });
@@ -1414,6 +1622,24 @@ export function createMobileInstruments(deps = {}) {
       orbTextRuler.addEventListener("pointercancel", endOrbScrub);
     }
     outerNest.appendChild(textRow);
+
+    // Prominent Physical Print & Merch Store Link (accessible for BOTH guests and signed-in users; Apple 3.1.3(e) compliant)
+    const storeRow = document.createElement("button");
+    storeRow.type = "button";
+    storeRow.className = "m-orb-store-link";
+    storeRow.dataset.mOrbAction = "open-print-store";
+    storeRow.innerHTML = `
+      <span class="m-orb-store-lead">
+        <span class="m-orb-store-title">Print &amp; Merch Store &rarr;</span>
+        <span class="m-orb-store-sub">Wall art, heavyweight tees &amp; tarot cards</span>
+      </span>
+    `;
+    storeRow.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeOrbitalView();
+      deps.onOpenPrintStore?.();
+    });
+    outerNest.appendChild(storeRow);
 
     stage.appendChild(outerNest);
     containerEl.appendChild(stage);
@@ -2406,6 +2632,8 @@ export function createMobileInstruments(deps = {}) {
     if (els.horizonResetBtn) {
       els.horizonResetBtn.hidden = !showReset;
       if (showReset) {
+        // Rotate esoteric circular compass needle live to twisted True North bearing
+        els.horizonResetBtn.style.setProperty("--north-needle-deg", `${geom.bearingDeg.toFixed(1)}deg`);
         // Let CSS safe-area positioning dock cleanly in portrait and landscape
         els.horizonResetBtn.style.top = "";
         els.horizonResetBtn.style.left = "";
@@ -2434,7 +2662,22 @@ export function createMobileInstruments(deps = {}) {
     resetBtn.hidden = true;
     resetBtn.setAttribute("aria-label", "Reset North up");
     resetBtn.title = "Snap North Horizon back to top";
-    resetBtn.innerHTML = `<span>N</span><span aria-hidden="true">&#x21BB;</span>`;
+    resetBtn.innerHTML = `
+      <svg class="m-north-rose-svg" viewBox="0 0 36 36" width="36" height="36" aria-hidden="true" focusable="false">
+        <circle cx="18" cy="18" r="15.2" fill="none" stroke="currentColor" stroke-width="0.9" opacity="0.58" />
+        <circle cx="18" cy="18" r="12.2" fill="none" stroke="currentColor" stroke-width="0.55" opacity="0.32" />
+        <line x1="18" y1="2.8" x2="18" y2="5.4" stroke="currentColor" stroke-width="1.05" opacity="0.72" />
+        <line x1="18" y1="30.6" x2="18" y2="33.2" stroke="currentColor" stroke-width="0.9" opacity="0.52" />
+        <line x1="2.8" y1="18" x2="5.4" y2="18" stroke="currentColor" stroke-width="0.9" opacity="0.52" />
+        <line x1="30.6" y1="18" x2="33.2" y2="18" stroke="currentColor" stroke-width="0.9" opacity="0.52" />
+        <g class="m-north-needle-group">
+          <polygon points="18,6.6 20.1,18 18,16.1 15.9,18" fill="currentColor" opacity="0.96" />
+          <polygon points="18,29.4 19.8,18 18,19.8 16.2,18" fill="none" stroke="currentColor" stroke-width="0.75" opacity="0.55" />
+          <circle cx="18" cy="18" r="1.45" fill="currentColor" opacity="0.92" />
+        </g>
+        <text class="m-north-rose-letter" x="18" y="13.2" text-anchor="middle" fill="currentColor" font-size="6.4" font-family="EB Garamond, Georgia, serif" letter-spacing="0.06em">N</text>
+      </svg>
+    `.trim();
     resetBtn.addEventListener("pointerdown", (e) => {
       e.stopPropagation();
     });
@@ -2507,6 +2750,7 @@ export function createMobileInstruments(deps = {}) {
       item.querySelector("[data-m-act='delete']")?.addEventListener("click", () => {
         deleteSavedMoment(m.id, storage);
         renderSavedMomentsList();
+        deps.onSavedMomentsChanged?.();
       });
 
       els.momentsList.appendChild(item);
@@ -2516,6 +2760,7 @@ export function createMobileInstruments(deps = {}) {
   function openSavedMoments() {
     closeAllPopovers("moments");
     uiState.momentsOpen = true;
+    document.body?.classList?.add("has-mobile-moments");
     if (els.momentsDrawer) {
       els.momentsDrawer.hidden = false;
       els.momentsDrawer.classList.add("is-open");
@@ -2532,6 +2777,7 @@ export function createMobileInstruments(deps = {}) {
   function closeSavedMoments() {
     const wasOpen = uiState.momentsOpen;
     uiState.momentsOpen = false;
+    document.body?.classList?.remove("has-mobile-moments");
     if (els.momentsDrawer) {
       els.momentsDrawer.classList.remove("is-open");
       els.momentsDrawer.hidden = true;
@@ -2549,7 +2795,9 @@ export function createMobileInstruments(deps = {}) {
     const latDeg = toFiniteNumberOrNull(snap.latDeg);
     const lonDeg = toFiniteNumberOrNull(snap.lonDeg);
     const bearingDeg = toFiniteNumberOrNull(snap.bearingDeg ?? snap.compassBearingDeg);
-    const zoom = toFiniteNumberOrNull(snap.zoom ?? snap.zenithZoom);
+    const zenithZoom = toFiniteNumberOrNull(snap.zenithZoom ?? snap.zoom);
+    const panX = toFiniteNumberOrNull(snap.panX);
+    const panY = toFiniteNumberOrNull(snap.panY);
 
     saveSkyMoment(
       {
@@ -2565,6 +2813,7 @@ export function createMobileInstruments(deps = {}) {
         ianaTz: snap.ianaTz || null,
         presetId: snap.presetId || uiState.presetId,
         skyVeil: snap.skyVeil || uiState.skyVeil,
+        skyLayers: snap.skyLayers || uiState.skyLayers || null,
         focusedConstellations: Array.isArray(snap.focusedConstellations) ? snap.focusedConstellations : [],
         printTier: snap.printTier || null,
         isPaused: Boolean(snap.isPaused),
@@ -2572,7 +2821,10 @@ export function createMobileInstruments(deps = {}) {
         showNatalGold: typeof snap.showNatalGold === "boolean" ? snap.showNatalGold : uiState.showNatalGold,
         showAspects: typeof snap.showAspects === "boolean" ? snap.showAspects : uiState.showAspects,
         bearingDeg,
-        zoom,
+        zenithZoom,
+        zoom: zenithZoom,
+        panX,
+        panY,
         summary: snap.summary || "",
       },
       storage
@@ -2580,6 +2832,7 @@ export function createMobileInstruments(deps = {}) {
 
     if (els.momentsTitleInput) els.momentsTitleInput.value = "";
     renderSavedMomentsList();
+    deps.onSavedMomentsChanged?.();
   }
 
   function mountSavedMoments({ triggerEl, drawerEl } = {}) {
@@ -2756,6 +3009,13 @@ export function createMobileInstruments(deps = {}) {
     }
 
     if (popoverEl) {
+      const isIosNative = isNativeIOS();
+      const guideMenuItemHtml = isIosNative
+        ? ""
+        : `<button type="button" class="m-log-item is-coming-soon-disabled" role="menuitem" data-m-log-action="guide" disabled aria-disabled="true">
+          <span class="m-log-item-lead"><span class="m-log-glyph" aria-hidden="true">&#x25B8;</span><span>Voiced Guide</span></span>
+          <span class="m-log-item-state m-coming-soon-tag">Coming soon</span>
+        </button>`;
       popoverEl.classList.add("mobile-log-popover");
       popoverEl.hidden = true;
       popoverEl.setAttribute("role", "menu");
@@ -2768,9 +3028,7 @@ export function createMobileInstruments(deps = {}) {
           <span class="m-log-item-state">Account</span>
         </button>
         <div class="m-log-rule" aria-hidden="true"></div>
-        <button type="button" class="m-log-item" role="menuitem" data-m-log-action="guide">
-          <span class="m-log-item-lead"><span class="m-log-glyph" aria-hidden="true">&#x25B8;</span><span>Voiced Guide</span></span>
-        </button>
+        ${guideMenuItemHtml}
         <button type="button" class="m-log-item" role="menuitem" data-m-log-action="tour">
           <span class="m-log-item-lead"><span class="m-log-glyph" aria-hidden="true">&#x2726;</span><span>Replay Tour</span></span>
         </button>
@@ -2796,6 +3054,9 @@ export function createMobileInstruments(deps = {}) {
           </div>
         </div>
         <div class="m-log-rule" aria-hidden="true"></div>
+        <button type="button" class="m-log-item m-log-item--store" role="menuitem" data-m-log-action="print-store">
+          <span class="m-log-item-lead"><span class="m-log-glyph" aria-hidden="true">&#x2727;</span><span>Print &amp; Merch Store &rarr;</span></span>
+        </button>
         <button type="button" class="m-log-item" role="menuitem" data-m-log-action="manage-charts">
           <span class="m-log-item-lead"><span class="m-log-glyph" aria-hidden="true">&#x2609;</span><span>Manage Saved Charts</span></span>
         </button>
@@ -2816,7 +3077,7 @@ export function createMobileInstruments(deps = {}) {
           return;
         }
         const btn = e.target?.closest?.("[data-m-log-action]");
-        if (!btn) return;
+        if (!btn || btn.disabled || btn.getAttribute("aria-disabled") === "true") return;
         const action = btn.dataset.mLogAction;
         if (action === "sound") {
           if (typeof deps.onToggleSound === "function") {
@@ -2832,6 +3093,7 @@ export function createMobileInstruments(deps = {}) {
         else if (action === "tour") deps.onReplayTour?.();
         else if (action === "search") deps.onToggleSearch?.();
         else if (action === "location") deps.onOpenLocationPicker?.();
+        else if (action === "print-store") deps.onOpenPrintStore?.();
         else if (action === "sources") {
           if (!sourcesDrawerMounted) mountSourcesDrawer();
           openSourcesDrawer();
@@ -3601,17 +3863,25 @@ export function createMobileInstruments(deps = {}) {
       };
       addTrackedListener(sheetBodyEl, "scroll", handleSheetBodyScroll, { passive: true });
       let layoutCueRaf = 0;
+      let layoutCueTimer = null;
       const scheduleRefreshScrollCue = () => {
-        if (layoutCueRaf) return;
+        if (layoutCueRaf || layoutCueTimer) return;
         layoutCueRaf = requestAnimationFrame(() => {
           layoutCueRaf = 0;
-          refreshScrollCue();
+          layoutCueTimer = setTimeout(() => {
+            layoutCueTimer = null;
+            refreshScrollCue();
+          }, 48);
         });
       };
       cleanupFns.push(() => {
         if (layoutCueRaf) {
           cancelAnimationFrame(layoutCueRaf);
           layoutCueRaf = 0;
+        }
+        if (layoutCueTimer) {
+          clearTimeout(layoutCueTimer);
+          layoutCueTimer = null;
         }
       });
       addTrackedListener(sheetBodyEl, "toggle", scheduleRefreshScrollCue, { capture: true });
@@ -4728,6 +4998,7 @@ export function createMobileInstruments(deps = {}) {
     closeOrbitalView,
     openSavedMoments,
     closeSavedMoments,
+    refreshSavedMoments: renderSavedMomentsList,
     openLogMenu,
     closeLogMenu,
     openSourcesDrawer,

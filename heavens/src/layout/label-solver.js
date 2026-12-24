@@ -72,18 +72,18 @@ export function clampMapTextScale(scale, fallback = MAP_TEXT_SCALE_DEFAULT) {
  * Normalize Sky Detail Mode keys while preserving full backward compatibility:
  *   - `"stars"` -> `"stars"` (Stars + planets + readable labels)
  *   - `"veiled"` -> `"veiled"` (12 Zodiac + active transit/planet constellations highlighted)
- *   - `"deep"` | `"deep_sky"` | `"deepsky"` | `"galaxies"` | `"figures"` -> `"deep"` (Deep Sky / Galaxies)
- *   - `"full"` (or omitted) -> `"full"` (Full classical atlas)
+ *   - `"deep"` | `"deep_sky"` | `"deepsky"` | `"galaxies"` -> `"deep"` (Deep Sky / Galaxies)
+ *   - `"full"` | `"figures"` (or omitted) -> `"full"` (Full classical atlas, Deep Sky OFF unless explicitly enabled)
  */
 export function normalizeSkyDetailMode(mode) {
   if (typeof mode !== "string") return "full";
   const key = mode.trim().toLowerCase();
   if (key === "stars") return "stars";
   if (key === "veiled") return "veiled";
-  if (key === "deep" || key === "deep_sky" || key === "deepsky" || key === "galaxies" || key === "figures") {
+  if (key === "deep" || key === "deep_sky" || key === "deepsky" || key === "galaxies") {
     return "deep";
   }
-  if (key === "full") return "full";
+  if (key === "full" || key === "figures") return "full";
   return "full";
 }
 

@@ -268,6 +268,10 @@ body.is-studio-render #desktop-calendar-journal-drawer {
 .cj-nav-arrow,
 .cj-cell,
 .cj-legend-btn,
+.cj-legend-color-btn,
+.cj-color-swatch,
+.cj-marks-toggle-btn,
+.cj-saved-sky-btn,
 .cj-action-link,
 .cj-text-link,
 .cj-close-btn {
@@ -680,7 +684,275 @@ body.is-studio-render #desktop-calendar-journal-drawer {
 }
 
 .cj-legend-slot.is-active {
+  border-bottom-color: var(--cj-mark-ink, var(--cj-accent));
+}
+
+.cj-mark-colored {
+  --cj-mark-ink: var(--cj-mark-dark, var(--cj-accent));
+  color: var(--cj-mark-ink);
+}
+
+body.is-sun .cj-mark-colored {
+  --cj-mark-ink: var(--cj-mark-sun, var(--cj-accent));
+}
+
+/* Dedicated Marks Toggle Bar & Active Day Mark Badges (Unboxed Hairline) */
+.cj-marks-section {
+  border-bottom: 1px solid var(--cj-hair);
+}
+
+.cj-marks-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 8px 0;
+}
+
+.cj-marks-toggle-btn {
+  appearance: none;
+  border: none;
+  border-bottom: 1px solid var(--cj-hair-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--cj-accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 12px 6px 2px;
+  margin-top: 6px;
+  gap: 5px;
+  padding: 3px 0;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: calc(12px * var(--heavens-text-scale, 1));
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 140ms ease, border-color 140ms ease;
+}
+
+.cj-marks-toggle-btn:hover,
+.cj-marks-toggle-btn:focus-visible {
+  color: var(--cj-ink);
   border-bottom-color: var(--cj-accent);
+  outline: none;
+}
+
+.cj-marks-chevron {
+  font-size: 10px;
+  opacity: 0.85;
+}
+
+.cj-day-mark-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.cj-day-mark-badge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: calc(12.5px * var(--heavens-text-scale, 1));
+  color: var(--cj-mark-ink, var(--cj-accent));
+  border-bottom: 1px solid color-mix(in srgb, var(--cj-mark-ink, var(--cj-accent)) 45%, transparent);
+  padding-bottom: 1px;
+}
+
+.cj-day-mark-badge-glyph {
+  font-size: 12px;
+  line-height: 1;
+}
+
+.cj-day-mark-badge-label {
+  color: var(--cj-ink-soft);
+}
+
+.cj-marks-panel {
+  border-top: 1px solid var(--cj-hair);
+  border-bottom: none;
+  padding: 9px 0 10px;
+}
+
+.cj-legend-color-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 6px;
+  min-width: 36px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  --cj-swatch-ink: var(--cj-mark-dark, var(--cj-accent));
+}
+
+body.is-sun .cj-legend-color-btn {
+  --cj-swatch-ink: var(--cj-mark-sun, var(--cj-accent));
+}
+
+.cj-legend-color-chip {
+  width: 9px;
+  height: 9px;
+  display: inline-block;
+  border-radius: 0;
+  background: var(--cj-swatch-ink);
+  border: 1px solid color-mix(in srgb, var(--cj-ink) 38%, transparent);
+}
+
+.cj-legend-color-btn.is-open .cj-legend-color-chip,
+.cj-legend-color-btn:hover .cj-legend-color-chip,
+.cj-legend-color-btn:focus-visible .cj-legend-color-chip {
+  outline: 1px solid var(--cj-ink);
+  outline-offset: 2px;
+}
+
+.cj-color-row {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0 7px;
+  border-bottom: 1px solid var(--cj-hair);
+}
+
+.cj-color-row--custom {
+  width: 100%;
+  border-bottom: none;
+  padding: 2px 0 4px;
+}
+
+.cj-color-row-label {
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cj-ink-dim);
+  margin-right: 2px;
+}
+
+.cj-color-swatch {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 0;
+  border: 1px solid color-mix(in srgb, var(--cj-ink) 36%, transparent);
+  background: var(--cj-mark-dark, var(--cj-accent));
+  cursor: pointer;
+  transition: transform 110ms ease, outline-color 110ms ease;
+}
+
+body.is-sun .cj-color-swatch {
+  background: var(--cj-mark-sun, var(--cj-accent));
+}
+
+.cj-color-swatch:hover,
+.cj-color-swatch:focus-visible {
+  transform: scale(1.12);
+  outline: 1px solid var(--cj-ink);
+  outline-offset: 2px;
+}
+
+.cj-color-swatch.is-selected {
+  outline: 1.5px solid var(--cj-ink);
+  outline-offset: 2px;
+}
+
+/* Saved Skies for This Day (Journal Entry Integration) */
+.cj-saved-skies {
+  padding: 10px 0 6px;
+  border-bottom: 1px solid var(--cj-hair);
+}
+
+.cj-saved-skies [data-cj-action="save-current-sky"] {
+  min-height: 44px;
+  padding: 6px 8px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.cj-saved-skies-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cj-saved-sky-row {
+  border-top: 1px solid var(--cj-hair);
+}
+
+.cj-saved-sky-row:first-child {
+  border-top: none;
+}
+
+.cj-saved-sky-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  color: var(--cj-ink);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: calc(13.5px * var(--heavens-text-scale, 1));
+  cursor: pointer;
+  transition: color 120ms ease;
+}
+
+.cj-saved-sky-btn:hover,
+.cj-saved-sky-btn:focus-visible {
+  color: var(--cj-accent);
+  outline: none;
+}
+
+.cj-saved-sky-main {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.cj-saved-sky-label {
+  color: inherit;
+  font-weight: 500;
+}
+
+.cj-saved-sky-time {
+  font-size: 11.5px;
+  color: var(--cj-ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.cj-saved-sky-zoom {
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--cj-accent);
+  border: 1px solid var(--cj-hair-strong);
+  border-radius: 0;
+  padding: 0 4px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.cj-saved-sky-action {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cj-accent);
+  flex-shrink: 0;
 }
 
 .cj-legend-btn {
@@ -708,7 +980,7 @@ body.is-studio-render #desktop-calendar-journal-drawer {
 }
 
 .cj-legend-btn.is-active {
-  color: var(--cj-accent);
+  color: var(--cj-mark-ink, var(--cj-accent));
 }
 
 .cj-legend-glyph {

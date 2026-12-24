@@ -26,6 +26,9 @@ import {
   WELCOME_FEATURE_PILLARS,
   WELCOME_INTRO_AUDIO_URL,
   clearLocalBirthProfile,
+  computeTourMobileMapFrame,
+  createOnboardingTourController,
+  formatTourThemesCue,
   isValidBirthDateStr,
   isWebKitAutoplayBlockedError,
   loadLocalBirthProfile,
@@ -33,6 +36,7 @@ import {
   normalizeBirthProfile,
   normalizeBirthTimeStr,
   resolveTourStartPlan,
+  resolveTourStepBody,
   saveLocalBirthProfile,
   saveOnboardingState,
   shouldAutoLaunchOnboarding,
@@ -1156,4 +1160,185 @@ test("renderCircularStarMapSvg, renderCircularSkyIntroMarkup & mountCircularSkyI
   fallbackBtn.click();
   assert.equal(continuedWithoutLoc, true);
   introCtrl.destroy();
+});
+
+// ---------------------------------------------------------------------------
+// 10. Guided Tour Mobile Circular Sky Map Scaling & Upgraded Choreography
+// ---------------------------------------------------------------------------
+test("computeTourMobileMapFrame scales the circular sky map cleanly above bottom cards, below top cards, and yields to open bottom sheets", () => {
+  // Desktop always returns null (never shrinks desktop circle)
+  assert.equal(
+    computeTourMobileMapFrame({
+      isMobile: false,
+      anchor: "bottom",
+      cardRect: { top: 520, bottom: 720 },
+      topSafePx: 108,
+      dockTop: 770,
+    }),
+    null,
+  );
+
+  // Missing or zero-height cardRect returns null
+  assert.equal(computeTourMobileMapFrame({ isMobile: true, anchor: "top", cardRect: null }), null);
+  assert.equal(
+    computeTourMobileMapFrame({ isMobile: true, anchor: "top", cardRect: { top: 120, bottom: 120 } }),
+    null,
+  );
+
+  // Bottom-anchored tour card scales circle into clear window ABOVE card
+  assert.deepEqual(
+    computeTourMobileMapFrame({
+      isMobile: true,
+      anchor: "bottom",
+      cardRect: { top: 530, bottom: 760 },
+      topSafePx: 112,
+      dockTop: 772,
+    }),
+    { topSafePx: 112, bottomEdgePx: 522 },
+  );
+
+  // Bottom-anchored tall card clamps aperture minimum to topSafePx + 124
+  assert.deepEqual(
+    computeTourMobileMapFrame({
+      isMobile: true,
+      anchor: "bottom",
+      cardRect: { top: 180, bottom: 760 },
+      topSafePx: 112,
+      dockTop: 772,
+    }),
+    { topSafePx: 112, bottomEdgePx: 236 },
+  );
+
+  // Top-anchored tour card (e.g., Welcome Pre-Flight or Step 6 before Compass opens) scales circle BELOW card
+  assert.deepEqual(
+    computeTourMobileMapFrame({
+      isMobile: true,
+      anchor: "top",
+      cardRect: { top: 108, bottom: 318 },
+      topSafePx: 108,
+      dockTop: 770,
+      sheetOpen: false,
+    }),
+    { topSafePx: 326, bottomEdgePx: 762 },
+  );
+
+  // Top-anchored card yields to an open portrait bottom sheet already driving the dynamic frame
+  assert.equal(
+    computeTourMobileMapFrame({
+      isMobile: true,
+      anchor: "top",
+      cardRect: { top: 108, bottom: 162 },
+      topSafePx: 108,
+      dockTop: 770,
+      sheetOpen: true,
+      isRightDockedSheet: false,
+    }),
+    null,
+  );
+
+  // Top-anchored card with open mobile compass stage clears BOTH top card and bottom compass stage
+  assert.deepEqual(
+    computeTourMobileMapFrame({
+      isMobile: true,
+      anchor: "top",
+      cardRect: { top: 108, bottom: 162 },
+      topSafePx: 108,
+      dockTop: 770,
+      sheetOpen: false,
+      compassStageOpen: true,
+      compassStageRect: { top: 610, bottom: 764 },
+    }),
+    { topSafePx: 170, bottomEdgePx: 602 },
+  );
+
+  // Controller close() ALWAYS invokes onTourMapFrame(null) to restore full resting circle
+  const frameCalls = [];
+  const ctrl = createOnboardingTourController({
+    onTourMapFrame: (frame) => frameCalls.push(frame),
+  });
+  ctrl.close();
+  assert.deepEqual(frameCalls, [null], "close() must always emit onTourMapFrame(null)");
+  ctrl.destroy();
+});
+
+test("Guided Tour upgraded choreography hooks, concise narration, Save-Your-Sky Journal tie-in, and Apple Guideline 2.1/2.2 native iOS gating", () => {
+  const onboardingSrc = fs.readFileSync(path.resolve(__dirname, "../src/ui/onboarding-tour.js"), "utf8");
+  const cssSrc = fs.readFileSync(path.resolve(__dirname, "../onboarding-tour.css"), "utf8");
+
+  // 1. Apple Guideline 2.1/2.2: zero 'Coming Soon' leaks on native iOS; web keeps 'more coming soon'
+  const webCue = formatTourThemesCue({ nativeIOS: false });
+  const iosCue = formatTourThemesCue({ nativeIOS: true });
+  assert.match(webCue, /more coming soon/i);
+  assert.equal(webCue.includes("\u2014"), false);
+  assert.equal(/coming\s+soon/i.test(iosCue), false, "Native iOS themes cue must never contain 'coming soon'");
+  assert.match(iosCue, /ten sky themes/i);
+
+  for (const steps of [DESKTOP_BASIC_INTRO_STEPS, MOBILE_BASIC_INTRO_STEPS]) {
+    for (const step of steps) {
+      const iosResolved = resolveTourStepBody(step, {
+        mobile: step.platform === "mobile",
+        nativeIOS: true,
+      });
+      assert.equal(/coming\s+soon/i.test(iosResolved), false, `Native iOS step ${step.platform}/${step.id} must never show 'coming soon'`);
+      assert.equal(/\bfolio\b/i.test(iosResolved), false, `Native iOS step ${step.platform}/${step.id} must never show 'folio'`);
+      assert.equal(/\bsomehow\b/i.test(iosResolved), false, `Native iOS step ${step.platform}/${step.id} must never show 'somehow'`);
+      assert.equal(/1850\s*(?:to|[-–—])\s*2050/i.test(iosResolved), false, `Native iOS step ${step.platform}/${step.id} must not use '1850 to 2050'`);
+      assert.equal(iosResolved.includes("\u2014"), false, `Native iOS step ${step.platform}/${step.id} must not use em dashes`);
+      assert.equal(/\bnot just\b|\bseamlessly\b/i.test(iosResolved), false, `Step ${step.platform}/${step.id} must avoid AI-slop phrasing`);
+    }
+
+    // Step 1: Living Sky + View toggles + Pinch/Zoom/Spin/North
+    const s1 = steps.find((s) => s.id === "your-sky");
+    assert.match(s1.body, /View/i);
+    assert.match(s1.body, /cyan/i);
+    assert.match(s1.body, /gold/i);
+    assert.match(s1.body, /North/i);
+
+    // Step 6: Compass + View Layers + Map Text Size + Themes + Natal Wheel + 3D Tarot + Merch
+    const s6 = steps.find((s) => s.id === "compass-explore");
+    assert.match(s6.body, /two targets/i);
+    assert.match(s6.body, /Stars/i);
+    assert.match(s6.body, /Veiled/i);
+    assert.match(s6.body, /Deep Sky/i);
+    assert.match(s6.body, /Map Text Size/i);
+    assert.match(s6.body, /Natal Wheel/i);
+    assert.match(s6.body, /3D Tarot/i);
+    assert.match(s6.body, /merch store/i);
+    assert.match(s6.body, /wall art, tees, and tarot cards/i);
+    assert.match(s6.body, /more coming soon/i);
+    assert.equal(/coming\s+soon/i.test(s6.iosBody), false, "Step 6 iosBody must omit 'coming soon'");
+    assert.match(s6.iosBody, /ten sky themes/i);
+
+    // Step 7: Journal + Save Your Sky + Double-Tap Tie-In
+    const s7 = steps.find((s) => s.id === "calendar-journal");
+    assert.match(s7.body, /Any sky you save/i);
+    assert.match(s7.body, /zoom and view/i);
+    assert.match(s7.body, /Double-tap any day to jump right in/i);
+  }
+
+  // 2. All Wave 2 host choreography callback hooks wired cleanly in onboarding-tour.js
+  for (const hookName of [
+    "onTourMapFrame",
+    "onOpenViewMenu",
+    "onCloseViewMenu",
+    "onToggleViewLayer",
+    "onPreviewThemes",
+    "onRestoreTheme",
+    "onDemoTarotCamera",
+    "onRestoreSkyView",
+    "onDemoZoomSpinReset",
+  ]) {
+    assert.ok(onboardingSrc.includes(`${hookName} = null`), `createOnboardingTourController must accept ${hookName}`);
+  }
+
+  // 3. Layer keys + cues + 3D Tarot ~2.5s linger + dual toggle glow CSS
+  for (const layerKey of ['"planets"', '"natal"', '"stars"', '"veiled"', '"deepSky"']) {
+    assert.ok(onboardingSrc.includes(`toggleTourViewLayer(${layerKey}`), `Tour choreography must demonstrate layer ${layerKey}`);
+  }
+  assert.ok(onboardingSrc.includes("Slide here to increase map text size"), "Tour must spotlight Map Text Size slider copy");
+  assert.ok(onboardingSrc.includes("Take any of these designs into our merch store"), "Tour must showcase merch store line");
+  assert.ok(onboardingSrc.includes("Zoom in, spin the sky around, and tap North to snap right back."), "Tour must showcase pinch/zoom/spin/North copy");
+  assert.ok(onboardingSrc.includes("waitMs: 2600"), "3D/Tarot merch beat must linger ~2.5s before restoring sky view");
+  assert.ok(cssSrc.includes(".ob-tour-toggle-glow"), "CSS must style simultaneous View toggle glow");
+  assert.ok(cssSrc.includes("body.is-onboarding-tour-paused .ob-tour-toggle-glow"), "Pause must freeze View toggle glow too");
 });

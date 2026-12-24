@@ -980,11 +980,111 @@ test("Wave 2 Mobile Layout & Full SSOT Integration: Engine Team 1 wiring, drag s
   assert.match(css, /#mobile-dock-sacred-border\.mobile-dock-sacred-border/, "mobile-ui.css must style subtle sacred geometry bottom dock border");
   assert.doesNotMatch(appSrc, /m-head-beams-btn|m-head-rx-btn/, "Redundant Aspects Beams/Rx top-bar buttons must be removed");
 
-  // 4. Service Worker precache & ux26 sync
+  // 4. Service Worker precache & ux30 sync
   assert.ok(sw.includes('"./src/data/deep-sky-catalog.js"'), "sw.js PRECACHE_URLS must include deep-sky-catalog.js");
-  assert.ok(sw.includes('const CACHE_NAME = "heavens-v20261224-perf-ux26";'), "sw.js CACHE_NAME must be bumped to ux26");
-  for (const token of ["mobile-ui.css?v=20261224ux24", "onboarding-tour.css?v=20261224ux24", "calendar-journal.css?v=20261224ux25", "src/app.js?v=20261224ux26"]) {
+  assert.ok(sw.includes('const CACHE_NAME = "heavens-v20261224-perf-ux30";'), "sw.js CACHE_NAME must be bumped to ux30");
+  for (const token of [
+    "mobile-ui.css?v=20261224ux28",
+    "onboarding-tour.css?v=20261224ux27",
+    "calendar-journal.css?v=20261224ux30",
+    "src/app.js?v=20261224ux30",
+    "icon-192.png?v=compass2",
+    "apple-touch-icon.png?v=compass2",
+  ]) {
     assert.ok(html.includes(token), `index.html missing ${token}`);
     assert.ok(sw.includes(token), `sw.js missing ${token}`);
+  }
+});
+
+test("Wave 2 ux27 SSOT Integration: View sliders/toggles & store CTA, Compass non-conflict, Hitchcock immersion pull-up, esoteric North glyph, exact Saved Moments camera + Journal, Sky Key separation, Stargazer unlock sound & Tour callbacks", () => {
+  const appSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/app.js"), "utf8");
+  const mobSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/ui/mobile-instruments.js"), "utf8");
+  const html = fs.readFileSync(path.join(HEAVENS_ROOT, "index.html"), "utf8");
+  const css = fs.readFileSync(path.join(HEAVENS_ROOT, "mobile-ui.css"), "utf8");
+
+  // 1. View Menu Redesign: Layer toggles, Art Fade & Map Text Size sliders, Themes ordering & Store CTA
+  assert.match(mobSrc, /data-m-art-opacity-slider/, "mobile-instruments.js must render Constellation Art opacity slider");
+  assert.match(mobSrc, /data-m-map-text-slider/, "mobile-instruments.js must render Map Text Size range slider");
+  assert.match(mobSrc, /m-orb-store-link[\s\S]*?Print &amp; Merch Store/, "View orb must include prominent Print & Merch Store CTA");
+  assert.match(html, /data-m-art-opacity-slider/, "#mobile-views-pane must include Constellation Art opacity slider");
+  assert.match(html, /data-m-map-text-slider/, "#mobile-views-pane must include Map Text Size range slider");
+  assert.match(html, /id="btn-msheet-print-banner"[\s\S]*?Print &amp; Merch Store/, "#mobile-views-pane must include Print & Merch Store CTA");
+
+  // 2. Compass + View non-conflict & tap Compass while angle is drawn
+  assert.doesNotMatch(
+    appSrc,
+    /onDrawerStateChange:\s*\([^)]*\)\s*=>\s*\{[\s\S]{0,140}setCompassMeasureActive\(false/,
+    "Opening View Orb / drawers must NOT close an active Brass Compass"
+  );
+  assert.match(
+    appSrc,
+    /if \(compassState\.active && compassState\.pointA && compassState\.pointB\)\s*\{[\s\S]*?compassState\.armedSlot = "A";/,
+    "Tapping top Compass while an angle is drawn must re-arm slot A instead of kicking the user out"
+  );
+
+  // 3. Extended Sheet Pull-Up (Hitchcock / full-bleed immersion zoom + dissolve)
+  assert.match(appSrc, /const maxImmersiveH = Math\.max\(maxExpandedH \+ 40, Math\.floor\(vh - dockH - topSafePx - 8\)\);/, "snapshotMobileSheetMetrics must compute maxImmersiveH");
+  assert.match(appSrc, /immersionT = Math\.min\(1, overFrac \/ 0\.58\);/, "syncMobileDynamicMapScale must compute immersionT");
+  assert.match(appSrc, /dissolveT = overFrac > 0\.52 \? Math\.min\(1, \(overFrac - 0\.52\) \/ 0\.48\) : 0;/, "syncMobileDynamicMapScale must compute dissolveT");
+  assert.match(appSrc, /const dynFrame = \{ topSafePx: metrics\.topSafePx, bottomEdgePx: botEdgePx, immersionT, dissolveT \};/, "syncMobileDynamicMapScale must forward immersionT and dissolveT to engine");
+
+  // 4. Esoteric circular compass-rose inline SVG North reset glyph
+  assert.match(mobSrc, /class="m-north-rose-svg"/, "North reset button must render esoteric circular compass-rose SVG");
+  assert.match(mobSrc, /setProperty\("--north-needle-deg"/, "syncApertureCollar must rotate North needle live via --north-needle-deg");
+  assert.match(css, /\.m-north-needle-group[\s\S]*?rotate\(var\(--north-needle-deg/, "mobile-ui.css must rotate .m-north-needle-group using --north-needle-deg");
+
+  // 5. Saved Moments exact camera preservation (round-trip) + Journal integration
+  const mem = createMemoryStorage();
+  const res = saveSkyMoment({
+    title: "Orion Zenith",
+    mode: "local",
+    presetId: "GILDED_OBSIDIAN",
+    locationLabel: "Maui, Hawaiʻi",
+    latDeg: 20.7984,
+    lonDeg: -156.3319,
+    zenithZoom: 2.35,
+    panX: 0.142,
+    panY: -0.088,
+    bearingDeg: 47.5,
+    skyLayers: {
+      constellationNames: true,
+      constellationArt: true,
+      constellationArtOpacity: 0.62,
+      stars: true,
+      deepSky: false,
+    },
+  }, mem);
+  assert.equal(res.moment.zenithZoom, 2.35);
+  assert.equal(res.moment.panX, 0.142);
+  assert.equal(res.moment.panY, -0.088);
+  assert.equal(res.moment.bearingDeg, 47.5);
+  assert.equal(res.moment.skyLayers.constellationArtOpacity, 0.62);
+  assert.equal(res.moment.skyLayers.deepSky, false);
+  const reloaded = loadSavedMoments(mem);
+  assert.equal(reloaded[0].zenithZoom, 2.35);
+  assert.equal(reloaded[0].panX, 0.142);
+  assert.equal(reloaded[0].bearingDeg, 47.5);
+  assert.equal(reloaded[0].skyLayers.constellationArtOpacity, 0.62);
+  assert.match(appSrc, /onRestoreSavedMoment:\s*\(m\)\s*=>/, "app.js must wire onRestoreSavedMoment into Calendar & Journal");
+  assert.match(appSrc, /onSaveCurrentSky:\s*\(opts\)\s*=>/, "app.js must wire onSaveCurrentSky into Calendar & Journal");
+
+  // 6. Sky Key separation, Stargazer unlock sound & grayed-out Voice Guide
+  assert.match(appSrc, /panelId === "skykey"[\s\S]*?stearnsMargins\.syncSkyKeySubTabDom\?\.\(\);/, "openMobileSheet('skykey') must call stearnsMargins.syncSkyKeySubTabDom()");
+  assert.match(appSrc, /soundEngine\.play\("stargazerUnlock"\)/, "app.js must play stargazerUnlock on locked -> unlocked entitlement transition");
+  assert.match(html, /id="btn-msheet-guide"[^>]*is-coming-soon-disabled[^>]*disabled/, "Web Voice Guide button must be grayed out and disabled");
+
+  // 7. All 9 Team C Guided Tour callbacks wired in app.js
+  for (const cb of [
+    "onTourMapFrame",
+    "onOpenViewMenu",
+    "onCloseViewMenu",
+    "onToggleViewLayer",
+    "onPreviewThemes",
+    "onRestoreTheme",
+    "onDemoTarotCamera",
+    "onRestoreSkyView",
+    "onDemoZoomSpinReset",
+  ]) {
+    assert.match(appSrc, new RegExp(`${cb}:\\s*\\(`), `app.js must wire ${cb} into createOnboardingTourController`);
   }
 });

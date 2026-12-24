@@ -29,6 +29,33 @@ export const PLANET_FREQUENCIES = Object.freeze({
   pluto: 246.94,
 });
 
+export const STARGAZER_UNLOCK_SPEC = Object.freeze({
+  cueName: "stargazerUnlock",
+  grainCount: 16,
+  busGain: 0.09,
+  tailSec: 1.12,
+});
+
+const STARGAZER_UNLOCK_GRAINS = Object.freeze([
+  // 16 staggered windowed micro-grains across a warm celestial Dmaj9 / open-fifth cloud
+  Object.freeze({ delay: 0.000, freq: 293.66, attack: 0.055, hold: 0.025, release: 0.24, peak: 0.42, detune: -4, filterFreq: 1950 }),
+  Object.freeze({ delay: 0.032, freq: 440.00, attack: 0.050, hold: 0.020, release: 0.26, peak: 0.46, detune:  3, filterFreq: 2250 }),
+  Object.freeze({ delay: 0.068, freq: 659.25, attack: 0.060, hold: 0.024, release: 0.28, peak: 0.44, detune: -6, filterFreq: 2600 }),
+  Object.freeze({ delay: 0.104, freq: 587.33, attack: 0.052, hold: 0.022, release: 0.29, peak: 0.40, detune:  5, filterFreq: 2800 }),
+  Object.freeze({ delay: 0.138, freq: 739.99, attack: 0.062, hold: 0.025, release: 0.32, peak: 0.38, detune: -3, filterFreq: 3100 }),
+  Object.freeze({ delay: 0.176, freq: 880.00, attack: 0.058, hold: 0.022, release: 0.34, peak: 0.36, detune:  7, filterFreq: 3400 }),
+  Object.freeze({ delay: 0.214, freq: 440.00, attack: 0.066, hold: 0.028, release: 0.35, peak: 0.38, detune: -5, filterFreq: 2500 }),
+  Object.freeze({ delay: 0.248, freq: 1174.66, attack: 0.054, hold: 0.020, release: 0.32, peak: 0.26, detune:  4, filterFreq: 3900 }),
+  Object.freeze({ delay: 0.286, freq: 659.25, attack: 0.070, hold: 0.026, release: 0.36, peak: 0.36, detune:  6, filterFreq: 3200 }),
+  Object.freeze({ delay: 0.322, freq: 1318.51, attack: 0.058, hold: 0.018, release: 0.33, peak: 0.22, detune: -7, filterFreq: 4200 }),
+  Object.freeze({ delay: 0.360, freq: 739.99, attack: 0.074, hold: 0.026, release: 0.38, peak: 0.30, detune:  5, filterFreq: 3500 }),
+  Object.freeze({ delay: 0.402, freq: 880.00, attack: 0.072, hold: 0.024, release: 0.39, peak: 0.28, detune: -4, filterFreq: 3700 }),
+  Object.freeze({ delay: 0.444, freq: 587.33, attack: 0.080, hold: 0.028, release: 0.41, peak: 0.30, detune:  3, filterFreq: 2900 }),
+  Object.freeze({ delay: 0.488, freq: 1174.66, attack: 0.076, hold: 0.022, release: 0.40, peak: 0.20, detune: -6, filterFreq: 4000 }),
+  Object.freeze({ delay: 0.534, freq: 659.25, attack: 0.084, hold: 0.024, release: 0.42, peak: 0.24, detune:  4, filterFreq: 3100 }),
+  Object.freeze({ delay: 0.580, freq: 880.00, attack: 0.090, hold: 0.024, release: 0.42, peak: 0.18, detune: -3, filterFreq: 3300 }),
+]);
+
 const EPS = 0.0001;
 const DEFAULT_MASTER_GAIN = 0.18;
 const DEFAULT_THROTTLE_MS = 55;
@@ -666,6 +693,86 @@ function renderCue(ctx, bus, noiseBuffer, cueName, opts = {}) {
         release: 0.125,
         peak: 0.042,
       });
+      return true;
+    }
+
+    case "stargazerUnlock": {
+      // Subtle, warm, organic granular-synthesis shimmer (~1.12s tail, gentle 0.09 cue bus gain)
+      const shimmerBus = ctx.createGain();
+      shimmerBus.gain.setValueAtTime(STARGAZER_UNLOCK_SPEC.busGain, t);
+      shimmerBus.connect(bus);
+
+      // 1. 16 staggered windowed micro-grains across a celestial Dmaj9 / open-fifth harmonic cloud
+      for (let i = 0; i < STARGAZER_UNLOCK_GRAINS.length; i += 1) {
+        const g = STARGAZER_UNLOCK_GRAINS[i];
+        scheduleTone(ctx, shimmerBus, {
+          freq: g.freq,
+          type: "sine",
+          start: t + g.delay,
+          attack: g.attack,
+          hold: g.hold,
+          release: g.release,
+          peak: g.peak,
+          detune: g.detune,
+          filterType: "lowpass",
+          filterFreq: g.filterFreq,
+          filterEndFreq: Math.max(1200, g.filterFreq * 0.72),
+          filterQ: 0.65,
+        });
+      }
+
+      // 2. Warm celestial major-9th / fifth harmonic bed sustaining softly through the 1.1s tail
+      const bedVoices = [
+        { freq: 293.66, delay: 0.00, attack: 0.11, release: 0.96, peak: 0.48, detune: -2 }, // D4 root
+        { freq: 440.00, delay: 0.03, attack: 0.12, release: 0.94, peak: 0.40, detune:  2 }, // A4 fifth
+        { freq: 659.25, delay: 0.07, attack: 0.14, release: 0.90, peak: 0.28, detune: -3 }, // E5 major 9th
+      ];
+      for (const v of bedVoices) {
+        scheduleTone(ctx, shimmerBus, {
+          freq: v.freq,
+          type: "sine",
+          start: t + v.delay,
+          attack: v.attack,
+          release: v.release,
+          peak: v.peak,
+          detune: v.detune,
+          filterType: "lowpass",
+          filterFreq: 2600,
+          filterEndFreq: 1650,
+          filterQ: 0.55,
+        });
+      }
+
+      // 3. Soft filtered air shimmer woven through the granular cloud
+      scheduleNoise(ctx, shimmerBus, noiseBuffer, {
+        start: t + 0.02,
+        attack: 0.16,
+        release: 0.92,
+        peak: 0.34,
+        filterType: "bandpass",
+        filterFreq: 1450,
+        filterEndFreq: 4100,
+        filterQ: 2.1,
+      });
+
+      // 4. Final whisper-soft fifth harmonic whose completion cleanly disconnects shimmerBus (zero leaked timers)
+      const tailOsc = ctx.createOscillator();
+      const tailGain = ctx.createGain();
+      const tailStart = t + 0.08;
+      const tailPeakAt = tailStart + 0.14;
+      const tailEnd = t + STARGAZER_UNLOCK_SPEC.tailSec;
+      tailOsc.type = "sine";
+      tailOsc.frequency.setValueAtTime(880.0, tailStart);
+      tailOsc.detune.setValueAtTime(3.5, tailStart);
+      tailGain.gain.setValueAtTime(EPS, tailStart);
+      tailGain.gain.linearRampToValueAtTime(0.16, tailPeakAt);
+      tailGain.gain.exponentialRampToValueAtTime(EPS, tailEnd);
+      tailGain.gain.linearRampToValueAtTime(0, tailEnd + 0.008);
+      tailOsc.connect(tailGain);
+      tailGain.connect(shimmerBus);
+      tailOsc.onended = () => safeDisconnect([tailOsc, tailGain, shimmerBus]);
+      tailOsc.start(tailStart);
+      tailOsc.stop(tailEnd + 0.016);
       return true;
     }
 

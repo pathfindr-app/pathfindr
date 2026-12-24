@@ -3889,8 +3889,26 @@ body.is-onboarding-tour-open .ob-tour-demo-pulse {
   animation: none !important;
 }
 
-body.is-onboarding-tour-paused .ob-tour-demo-pulse {
+body.is-onboarding-tour-paused .ob-tour-demo-pulse,
+body.is-onboarding-tour-paused .ob-tour-toggle-glow {
   animation-play-state: paused !important;
+}
+
+/* Simultaneous dual-toggle highlight for View menu Planets & Natal toggles */
+body.is-onboarding-tour-open .ob-tour-toggle-glow {
+  outline: 1.5px solid var(--ink-gold-bright) !important;
+  outline-offset: 2px !important;
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--ink-gold-bright) 24%, transparent),
+    0 0 18px color-mix(in srgb, var(--ink-gold) 56%, transparent) !important;
+  animation: obSpotGlow 1.7s ease-in-out infinite !important;
+}
+
+body.is-sun.is-onboarding-tour-open .ob-tour-toggle-glow {
+  outline-color: #8c520a !important;
+  box-shadow:
+    0 0 0 3px rgba(140, 82, 10, 0.22),
+    0 0 16px rgba(140, 82, 10, 0.42) !important;
 }
 
 /* Unmistakable luminous glowing brass spotlight ring */
@@ -3960,8 +3978,9 @@ body.is-onboarding-tour-paused .ob-tour-demo-pulse {
   font-family: "EB Garamond", Georgia, serif;
   font-size: 12.5px;
   letter-spacing: 0.04em;
-  line-height: 1.15;
-  white-space: nowrap;
+  line-height: 1.24;
+  max-width: min(324px, calc(100vw - 24px));
+  white-space: normal;
   box-shadow:
     0 6px 20px rgba(0, 0, 0, 0.58),
     0 0 14px color-mix(in srgb, var(--ink-gold) 28%, transparent);
@@ -4085,6 +4104,19 @@ body.is-onboarding-tour-paused .ob-tour-demo-pulse {
   background: var(--ink-gold-bright);
   box-shadow: 0 0 8px var(--ink-gold-bright);
   animation: obDragHoriz 1.55s ease-in-out infinite;
+}
+
+.ob-cue-glyph--pinch {
+  gap: 3px;
+  min-width: 24px;
+  height: 16px;
+}
+
+.ob-cue-glyph--merch {
+  font-size: 12px;
+  line-height: 1;
+  width: 16px;
+  height: 16px;
 }
 
 /* Two-phase slim dissolving Tour Bar */

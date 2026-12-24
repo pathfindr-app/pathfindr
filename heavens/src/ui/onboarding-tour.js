@@ -41,6 +41,7 @@ import {
   isWebKitAudioUnlocked,
   unlockWebKitAudioSync,
 } from "./sound-engine.js";
+import { isNativeIOS } from "./entitlements.js";
 
 // ===========================================================================
 // 1. STORAGE KEYS & PURE LOCAL-ONLY HELPERS (Node-testable without DOM)
@@ -876,7 +877,7 @@ export const DESKTOP_BASIC_INTRO_STEPS = Object.freeze([
     navGlyph: "reading",
     kicker: "01 \u00b7 LIVING SKY",
     title: "Today\u2019s Sky & Birth Sky",
-    body: "Switch between Today and Birth up top. Cyan markers track planets overhead now; gold diamonds mark your birth sky. Click any star, planet, or constellation.",
+    body: "Switch between Today and Birth up top. Open View to toggle cyan live planets and gold birth planets. Zoom in, spin the sky around, and tap North to snap right back.",
     desktopSelectors: ["#fs-control-bar .fs-pill-group", "#fs-control-bar"],
     desktopSecondarySelectors: ["#desktop-veil-toolbar"],
     desktopPreferSide: "left",
@@ -964,7 +965,8 @@ export const DESKTOP_BASIC_INTRO_STEPS = Object.freeze([
     navGlyph: "journal",
     kicker: "06 \u00b7 COMPASS & THEMES",
     title: "Compass, Themes & View",
-    body: "Click the Compass icon up top, then select any two targets to measure the exact angle between them live on the map. Themes and View sit beside it.",
+    body: "Tap Compass to measure any two targets live. Open View for Stars, Veiled, Deep Sky, Map Text Size, and themes, with more coming soon. Switch into Natal Wheel or 3D Tarot, and take any design into our merch store for wall art, tees, and tarot cards.",
+    iosBody: "Tap Compass to measure any two targets live. Open View for Stars, Veiled, Deep Sky, Map Text Size, and ten sky themes included. Switch into Natal Wheel or 3D Tarot, and take any design into our merch store for wall art, tees, and tarot cards.",
     desktopSelectors: ["#compass-drawer", "#desktop-compass-orb"],
     desktopSecondarySelectors: ["#desktop-theme-dropdown", "#view-orb-instrument"],
     desktopSecondaryUnion: true,
@@ -982,7 +984,7 @@ export const DESKTOP_BASIC_INTRO_STEPS = Object.freeze([
     navGlyph: null,
     kicker: "07 \u00b7 CALENDAR & JOURNAL",
     title: "Calendar & Journal",
-    body: "Open Calendar & Journal up top for moon phases, sunrise, and sunset. Mark days, jump to any sky, and keep private notes on your device.",
+    body: "Open Calendar & Journal for moon phases, sunrise, and sunset. Any sky you save, including your exact zoom and view, lives on that day in your Journal. Double-tap any day to jump right in, with private notes saved on your device.",
     desktopSelectors: ["#desktop-calendar-journal-drawer", "#desktop-calendar-trigger"],
     desktopSecondarySelectors: [],
     desktopPreferSide: "left",
@@ -1003,7 +1005,7 @@ export const MOBILE_BASIC_INTRO_STEPS = Object.freeze([
     navGlyph: "reading",
     kicker: "01 \u00b7 LIVING SKY",
     title: "Today\u2019s Sky & Birth Sky",
-    body: "Switch between Today and Birth up top. Cyan markers track planets overhead now; gold diamonds mark your birth sky. Pinch to zoom, or tap any star or planet.",
+    body: "Switch between Today and Birth up top. Open View to toggle cyan live planets and gold birth planets. Zoom in, spin the sky around, and tap North to snap right back.",
     mobileSelectors: ["#mobile-crown .mobile-mode-nav", "#mobile-crown"],
     mobileSecondarySelectors: [],
     mobileOpensPanel: null,
@@ -1093,7 +1095,8 @@ export const MOBILE_BASIC_INTRO_STEPS = Object.freeze([
     navGlyph: "journal",
     kicker: "06 \u00b7 COMPASS & SIGHT",
     title: "Compass, View & Sky Sight",
-    body: "Tap the Compass icon up top, then select any two targets to measure the exact angle between them live on the map. Themes, View, and Sky Sight sit beside it.",
+    body: "Tap Compass to measure any two targets live. Open View for Stars, Veiled, Deep Sky, Map Text Size, and themes, with more coming soon. Switch into Natal Wheel or 3D Tarot, and take any design into our merch store for wall art, tees, and tarot cards.",
+    iosBody: "Tap Compass to measure any two targets live. Open View for Stars, Veiled, Deep Sky, Map Text Size, and ten sky themes included. Switch into Natal Wheel or 3D Tarot, and take any design into our merch store for wall art, tees, and tarot cards.",
     mobileSelectors: ["#btn-mobile-compass-orb", "#mobile-view-orb", "#btn-mobile-skysight-orb"],
     mobilePrimaryUnion: false,
     mobileSecondarySelectors: [],
@@ -1112,7 +1115,7 @@ export const MOBILE_BASIC_INTRO_STEPS = Object.freeze([
     navGlyph: null,
     kicker: "07 \u00b7 CALENDAR & JOURNAL",
     title: "Calendar & Journal",
-    body: "Tap Journal below to open the Calendar for moon phases, sunrise, and sunset. Mark days, jump to any sky, and keep private notes on your device.",
+    body: "Tap Journal for the Calendar, moon phases, sunrise, and sunset. Any sky you save, including your exact zoom and view, lives on that day in your Journal. Double-tap any day to jump right in, with private notes saved on your device.",
     mobileSelectors: ["#mobile-sheet", '#mobile-glyph-dock [data-dock-panel="journal"]', "#mobile-glyph-dock"],
     mobileSecondarySelectors: [],
     mobileOpensPanel: "journal",
@@ -1125,6 +1128,79 @@ export const MOBILE_BASIC_INTRO_STEPS = Object.freeze([
 
 export function getBasicIntroSteps(isMobile = false) {
   return isMobile ? MOBILE_BASIC_INTRO_STEPS : DESKTOP_BASIC_INTRO_STEPS;
+}
+
+/**
+ * Pure Apple Guideline 2.1/2.2 helper for tour themes cue copy.
+ * Native iOS never surfaces "coming soon" copy.
+ */
+export function formatTourThemesCue({ nativeIOS = isNativeIOS() } = {}) {
+  return nativeIOS
+    ? "Tap through ten sky themes here"
+    : "Tap through themes here, more coming soon";
+}
+
+/**
+ * Pure step body resolver honoring platform + native iOS Guideline 2.1/2.2 gating.
+ */
+export function resolveTourStepBody(step, { mobile = false, nativeIOS = isNativeIOS() } = {}) {
+  if (!step) return "";
+  if (nativeIOS) {
+    if (mobile && step.iosMobileBody) return step.iosMobileBody;
+    if (!mobile && step.iosDesktopBody) return step.iosDesktopBody;
+    if (step.iosBody) return step.iosBody;
+  }
+  return mobile
+    ? (step.mobileBody || step.body || "")
+    : (step.desktopBody || step.body || "");
+}
+
+/**
+ * Pure mobile circular sky map dynamic frame calculator during the guided tour.
+ * Computes the exact unobstructed vertical window `{ topSafePx, bottomEdgePx }`
+ * above a bottom-anchored tour card or below a top-anchored tour card, or `null`
+ * when desktop or when an open mobile bottom sheet is already driving the frame.
+ */
+export function computeTourMobileMapFrame({
+  isMobile = false,
+  anchor = "top",
+  cardRect = null,
+  topSafePx = 54,
+  dockTop = 780,
+  sheetOpen = false,
+  isRightDockedSheet = false,
+  compassStageOpen = false,
+  compassStageRect = null,
+} = {}) {
+  if (!isMobile || !cardRect) return null;
+  const cardTop = toFiniteNumberOrNull(cardRect.top);
+  const cardBottom = toFiniteNumberOrNull(cardRect.bottom);
+  if (cardTop === null || cardBottom === null || cardBottom <= cardTop) {
+    return null;
+  }
+
+  if (anchor === "bottom") {
+    const safeTop = Math.max(54, Math.ceil(toFiniteNumberOrNull(topSafePx) ?? 54));
+    const bottomEdgePx = Math.max(safeTop + 124, Math.floor(cardTop - 8));
+    return { topSafePx: safeTop, bottomEdgePx };
+  }
+
+  // Top-anchored card: yield to open portrait bottom sheet so sheet dynamic framing stays authoritative
+  if (sheetOpen && !isRightDockedSheet) {
+    return null;
+  }
+
+  const nextTopSafe = Math.ceil(cardBottom + 8);
+  const safeDockTop = toFiniteNumberOrNull(dockTop) ?? 780;
+  const compassTop = compassStageOpen ? toFiniteNumberOrNull(compassStageRect?.top) : null;
+  if (compassTop !== null && compassTop > nextTopSafe + 80) {
+    const lowerLimit = Math.min(safeDockTop, compassTop);
+    const bottomEdgePx = Math.max(nextTopSafe + 124, Math.floor(lowerLimit - 8));
+    return { topSafePx: nextTopSafe, bottomEdgePx };
+  }
+
+  const bottomEdgePx = Math.max(Math.ceil(cardBottom + 140), Math.floor(safeDockTop - 8));
+  return { topSafePx: nextTopSafe, bottomEdgePx };
 }
 
 /**
@@ -1462,11 +1538,21 @@ export function createOnboardingTourController(options = {}) {
     onDemoCompass = null,
     getCompassDemoTargets = null,
     onOpenOrbitalView = null,
+    onOpenViewMenu = null,
+    onCloseViewMenu = null,
+    onToggleViewLayer = null,
+    onPreviewThemes = null,
+    onRestoreTheme = null,
+    onDemoTarotCamera = null,
+    onRestoreSkyView = null,
+    onDemoZoomSpinReset = null,
+    onTourMapFrame = null,
     onOpenSavedMoments = null,
     onOpenCalendarJournal = null,
     onCleanupTourDemos = null,
     onTourClose = null,
     soundEngine = null,
+    isNativeIOSFn = isNativeIOS,
     isMobileViewport = () =>
       typeof window !== "undefined" && typeof window.matchMedia === "function"
         ? window.matchMedia("(max-width: 1039px)").matches
@@ -1500,6 +1586,12 @@ export function createOnboardingTourController(options = {}) {
   let demoTimers = [];
   let stepDemoToken = 0;
   let tourAutoStartedPlay = false;
+  let tourOpenedViewMenu = false;
+  let tourPreviewedThemes = false;
+  let tourPreDemoPresetId = null;
+  let tourPreDemoVeil = null;
+  let tourActivatedViewDemo = false;
+  let lastTourMapFrame = null;
   let rafRepositionId = 0;
 
   // Dissolving 2-phase choreography state ("preflight" | "welcome-playing" | "intro" | "choreo")
@@ -4143,9 +4235,136 @@ export function createOnboardingTourController(options = {}) {
 
   function clearDemoPulseHighlights() {
     if (typeof document === "undefined") return;
-    document.querySelectorAll(".ob-tour-demo-pulse").forEach((el) => {
-      el.classList.remove("ob-tour-demo-pulse");
+    document.querySelectorAll(".ob-tour-demo-pulse, .ob-tour-toggle-glow").forEach((el) => {
+      el.classList.remove("ob-tour-demo-pulse", "ob-tour-toggle-glow");
     });
+  }
+
+  function addToggleGlowHighlights(selectors) {
+    if (typeof document === "undefined" || !Array.isArray(selectors)) return;
+    for (const sel of selectors) {
+      try {
+        document.querySelectorAll(sel).forEach((el) => {
+          if (isElementVisuallyRendered(el)) {
+            el.classList.add("ob-tour-toggle-glow");
+          }
+        });
+      } catch {
+        // Ignore invalid selector
+      }
+    }
+  }
+
+  function emitTourMapFrame(nextFrame, { force = false } = {}) {
+    const normalized = nextFrame
+      && Number.isFinite(nextFrame.topSafePx)
+      && Number.isFinite(nextFrame.bottomEdgePx)
+      ? {
+          topSafePx: Math.round(nextFrame.topSafePx),
+          bottomEdgePx: Math.round(nextFrame.bottomEdgePx),
+        }
+      : null;
+    const unchanged = !force && (
+      (lastTourMapFrame === null && normalized === null) ||
+      (lastTourMapFrame !== null &&
+        normalized !== null &&
+        lastTourMapFrame.topSafePx === normalized.topSafePx &&
+        lastTourMapFrame.bottomEdgePx === normalized.bottomEdgePx)
+    );
+    if (unchanged) return;
+    lastTourMapFrame = normalized;
+    if (typeof onTourMapFrame === "function") {
+      try {
+        onTourMapFrame(normalized);
+      } catch {
+        // Non-fatal
+      }
+    }
+  }
+
+  function openTourViewMenu() {
+    tourOpenedViewMenu = true;
+    if (typeof onOpenViewMenu === "function") {
+      try { onOpenViewMenu(); } catch { /* non-fatal */ }
+    } else if (typeof onOpenOrbitalView === "function") {
+      try { onOpenOrbitalView(true); } catch { /* non-fatal */ }
+    }
+  }
+
+  function closeTourViewMenu() {
+    if (!tourOpenedViewMenu && typeof onCloseViewMenu !== "function") {
+      try { onOpenOrbitalView?.(false); } catch { /* non-fatal */ }
+      return;
+    }
+    tourOpenedViewMenu = false;
+    if (typeof onCloseViewMenu === "function") {
+      try { onCloseViewMenu(); } catch { /* non-fatal */ }
+    } else if (typeof onOpenOrbitalView === "function") {
+      try { onOpenOrbitalView(false); } catch { /* non-fatal */ }
+    }
+  }
+
+  function toggleTourViewLayer(layerKey, on = true) {
+    if (typeof onToggleViewLayer === "function") {
+      try { onToggleViewLayer(layerKey, Boolean(on)); } catch { /* non-fatal */ }
+      return;
+    }
+    if (on && typeof onSetSkyVeil === "function") {
+      const veilMap = { stars: "stars", veiled: "veiled", deepSky: "deep" };
+      if (veilMap[layerKey]) {
+        try { onSetSkyVeil(veilMap[layerKey]); } catch { /* non-fatal */ }
+      }
+    }
+  }
+
+  function previewTourThemes(presetIds) {
+    if (!tourPreviewedThemes) {
+      tourPreDemoPresetId = readHostUiState().activePresetId || null;
+    }
+    tourPreviewedThemes = true;
+    if (typeof onPreviewThemes === "function") {
+      try { onPreviewThemes(presetIds); } catch { /* non-fatal */ }
+      return;
+    }
+    if (typeof onSelectPreset === "function" && Array.isArray(presetIds) && presetIds.length > 0) {
+      try { onSelectPreset(presetIds[0]); } catch { /* non-fatal */ }
+    }
+  }
+
+  function restoreTourTheme() {
+    if (!tourPreviewedThemes) return;
+    tourPreviewedThemes = false;
+    if (typeof onRestoreTheme === "function") {
+      try { onRestoreTheme(); } catch { /* non-fatal */ }
+    } else if (tourPreDemoPresetId && typeof onSelectPreset === "function") {
+      try { onSelectPreset(tourPreDemoPresetId); } catch { /* non-fatal */ }
+    }
+    tourPreDemoPresetId = null;
+  }
+
+  function demoTourTarotCamera() {
+    tourActivatedViewDemo = true;
+    if (typeof onDemoTarotCamera === "function") {
+      try { onDemoTarotCamera(); } catch { /* non-fatal */ }
+    } else if (typeof onSetAppView === "function") {
+      try { onSetAppView("relief3d"); } catch { /* non-fatal */ }
+    }
+  }
+
+  function restoreTourSkyView() {
+    if (!tourActivatedViewDemo) return;
+    tourActivatedViewDemo = false;
+    if (typeof onRestoreSkyView === "function") {
+      try { onRestoreSkyView(); } catch { /* non-fatal */ }
+    } else if (typeof onSetAppView === "function") {
+      try { onSetAppView("sky"); } catch { /* non-fatal */ }
+    }
+  }
+
+  function demoTourZoomSpinReset() {
+    if (typeof onDemoZoomSpinReset === "function") {
+      try { onDemoZoomSpinReset(); } catch { /* non-fatal */ }
+    }
   }
 
   function pulseElementsBriefly(selectors, durationMs = 1500) {
@@ -4248,6 +4467,9 @@ export function createOnboardingTourController(options = {}) {
     }
     syncTourVoiceUi();
     scheduleReposition();
+    settleTimers.push(setTimeout(() => {
+      if (activePhase === "tour") applySpotlightAndPosition();
+    }, 240));
   }
 
   function resolveTargetDescriptor(elOrSelOrPoint, { isOrb = false } = {}) {
@@ -4412,13 +4634,30 @@ export function createOnboardingTourController(options = {}) {
     };
   }
 
-  function cleanupTourDemos() {
+  function cleanupTourDemos({ keepMapFrame = false } = {}) {
     clearDemoTimers();
     clearChoreoVisuals();
     if (tourAutoStartedPlay) {
       setTourMotionPlaying(false);
     }
     tourAutoStartedPlay = false;
+
+    if (tourPreDemoVeil) {
+      const restoreVeil = tourPreDemoVeil;
+      tourPreDemoVeil = null;
+      const layerMap = { stars: "stars", veiled: "veiled", deep: "deepSky" };
+      if (layerMap[restoreVeil]) {
+        toggleTourViewLayer(layerMap[restoreVeil], true);
+      } else if (typeof onSetSkyVeil === "function") {
+        try { onSetSkyVeil(restoreVeil); } catch { /* non-fatal */ }
+      }
+    }
+    restoreTourTheme();
+    restoreTourSkyView();
+    closeTourViewMenu();
+    if (!keepMapFrame) {
+      emitTourMapFrame(null, { force: true });
+    }
 
     try { onOpenSavedMoments?.(false); } catch { /* non-fatal */ }
     try { onOpenCalendarJournal?.(false); } catch { /* non-fatal */ }
@@ -4469,6 +4708,22 @@ export function createOnboardingTourController(options = {}) {
         ${safeLabel ? `<span class="ob-cue-label">${safeLabel}</span>` : ""}
       `;
     }
+    if (kind === "pinch-spin") {
+      return `
+        <span class="ob-cue-glyph ob-cue-glyph--pinch" aria-hidden="true">
+          <span class="ob-cue-arrow-lt">&#x25C2;</span>
+          <i class="ob-cue-dot"></i>
+          <span class="ob-cue-arrow-rt">&#x25B8;</span>
+        </span>
+        ${safeLabel ? `<span class="ob-cue-label">${safeLabel}</span>` : ""}
+      `;
+    }
+    if (kind === "merch") {
+      return `
+        <span class="ob-cue-glyph ob-cue-glyph--merch" aria-hidden="true">&#x2726;</span>
+        ${safeLabel ? `<span class="ob-cue-label">${safeLabel}</span>` : ""}
+      `;
+    }
     return `
       <span class="ob-cue-glyph ob-cue-glyph--tap" aria-hidden="true">
         <i class="ob-cue-ring ob-cue-ring--1"></i>
@@ -4483,6 +4738,20 @@ export function createOnboardingTourController(options = {}) {
     clearDemoTimers();
     clearChoreoVisuals();
     if (!step) return;
+
+    // Cleanly restore any transient View / Theme / 3D Tarot state left from an interrupted step
+    restoreTourTheme();
+    restoreTourSkyView();
+    if (tourPreDemoVeil) {
+      const prevVeil = tourPreDemoVeil;
+      tourPreDemoVeil = null;
+      const layerMap = { stars: "stars", veiled: "veiled", deep: "deepSky" };
+      if (layerMap[prevVeil]) toggleTourViewLayer(layerMap[prevVeil], true);
+      else if (typeof onSetSkyVeil === "function") {
+        try { onSetSkyVeil(prevVeil); } catch { /* non-fatal */ }
+      }
+    }
+    closeTourViewMenu();
 
     const introHold = Number(step.introHoldMs) > 0 ? Number(step.introHoldMs) : 2500;
     const dissolveBeat = () => {
@@ -4512,38 +4781,103 @@ export function createOnboardingTourController(options = {}) {
       const modeGroupSel = isDesktop ? "#fs-control-bar .fs-pill-group" : "#mobile-crown .mobile-mode-nav";
       const birthTabSel = isDesktop ? '#fs-control-bar [data-fs-mode="birth"]' : '#mobile-crown [data-mobile-mode="birth"]';
       const todayTabSel = isDesktop ? '#fs-control-bar [data-fs-mode="local"]' : '#mobile-crown [data-mobile-mode="local"]';
+      const planetsToggleSel = isDesktop
+        ? '#view-orb-instrument [data-orb-layer="tonight"]'
+        : '#mobile-view-orb [data-m-orb-layer="tonight"]';
+      const natalToggleSel = isDesktop
+        ? '#view-orb-instrument [data-orb-layer="birth"]'
+        : '#mobile-view-orb [data-m-orb-layer="birth"]';
+      const viewOrbSel = isDesktop ? "#view-orb-instrument" : "#mobile-view-orb";
       setSpotTarget(modeGroupSel);
 
       runChoreoBeats([
         { waitMs: introHold, run: dissolveBeat },
         {
-          waitMs: 500,
+          waitMs: 450,
           run: () => {
             setSpotTarget(birthTabSel);
             setGestureCue({ kind: "tap", label: "Tap Birth Sky", target: birthTabSel });
           },
         },
         {
-          waitMs: 1600,
+          waitMs: 1300,
           run: () => {
             try { onSetSkyMode?.("birth"); } catch { /* non-fatal */ }
-            setGestureCue({ kind: "tap", label: "Gold = your birth sky", target: birthTabSel });
+            setGestureCue({ kind: "tap", label: "Gold = birth planets", target: birthTabSel });
             renderInteractiveTryControls(step);
           },
         },
         {
-          waitMs: 2600,
+          waitMs: 1700,
           run: () => {
+            try { onSetSkyMode?.("local"); } catch { /* non-fatal */ }
             setSpotTarget(todayTabSel);
-            setGestureCue({ kind: "tap", label: "Tap Today\u2019s Sky", target: todayTabSel });
+            setGestureCue({ kind: "tap", label: "Cyan = live planets", target: todayTabSel });
+            renderInteractiveTryControls(step);
           },
         },
         {
-          waitMs: 1400,
+          waitMs: 1300,
           run: () => {
-            try { onSetSkyMode?.("local"); } catch { /* non-fatal */ }
+            openTourViewMenu();
+            setSpotTarget(viewOrbSel, { isOrb: true });
+            setGestureCue({ kind: "tap", label: "Open View for planet toggles", target: viewOrbSel, isOrb: true });
+          },
+        },
+        {
+          waitMs: 700,
+          run: () => {
+            toggleTourViewLayer("planets", true);
+            toggleTourViewLayer("natal", true);
+            const planetsEl = findFirstVisibleTarget([planetsToggleSel, viewOrbSel]);
+            const natalEl = findFirstVisibleTarget([natalToggleSel]);
+            setSpotTarget(planetsEl);
+            if (natalEl) setSecondaryTarget(natalEl);
+            addToggleGlowHighlights([planetsToggleSel, natalToggleSel]);
+            setGestureCue({ kind: "tap", label: "Toggle live cyan & gold birth planets", target: planetsEl });
+          },
+        },
+        {
+          waitMs: 1700,
+          run: () => {
+            const natalEl = findFirstVisibleTarget([natalToggleSel, viewOrbSel]);
+            const planetsEl = findFirstVisibleTarget([planetsToggleSel]);
+            setSpotTarget(natalEl);
+            if (planetsEl) setSecondaryTarget(planetsEl);
+            addToggleGlowHighlights([planetsToggleSel, natalToggleSel]);
+            setGestureCue({ kind: "tap", label: "Highlight or hide birth planets", target: natalEl });
+          },
+        },
+        {
+          waitMs: 1500,
+          run: () => {
+            closeTourViewMenu();
+            clearDemoPulseHighlights();
+            setSecondaryTarget(null);
+            demoTourZoomSpinReset();
+            const skyEl = findFirstVisibleTarget(["#heavens-canvas", "#poster-viewport-slot"]);
+            setSpotTarget(null);
+            setGestureCue({
+              kind: "pinch-spin",
+              label: "Zoom in, spin the sky around, and tap North to snap right back.",
+              target: skyEl,
+              side: "inside-bottom",
+            });
+          },
+        },
+        {
+          waitMs: 2000,
+          run: () => {
+            const northBtn = findFirstVisibleTarget([".m-collar-north-reset", "#heavens-canvas"]);
+            setSpotTarget(northBtn, { isOrb: Boolean(northBtn?.classList?.contains("m-collar-north-reset")) });
+            setGestureCue({ kind: "tap", label: "Tap North to snap right back", target: northBtn });
+          },
+        },
+        {
+          waitMs: 1300,
+          run: () => {
             setSpotTarget(modeGroupSel);
-            setSecondaryTarget("#heavens-canvas");
+            setSecondaryTarget(null);
             setGestureCue(null);
             renderInteractiveTryControls(step);
           },
@@ -4934,6 +5268,20 @@ export function createOnboardingTourController(options = {}) {
         try { onDemoCompass(false); } catch { /* non-fatal */ }
       }
       const orbSel = isDesktop ? "#desktop-compass-orb" : "#btn-mobile-compass-orb";
+      const viewOrbSel = isDesktop ? "#view-orb-instrument" : "#mobile-view-orb";
+      const starsSel = isDesktop ? '#view-orb-instrument [data-orb-veil="stars"]' : '#mobile-view-orb [data-m-orb-veil="stars"]';
+      const veiledSel = isDesktop ? '#view-orb-instrument [data-orb-veil="veiled"]' : '#mobile-view-orb [data-m-orb-veil="veiled"]';
+      const deepSkySel = isDesktop ? '#view-orb-instrument [data-orb-veil="deep"]' : '#mobile-view-orb [data-m-orb-veil="deep"]';
+      const mapTextSel = isDesktop
+        ? "#view-orb-instrument .d-orb-row--text"
+        : "#mobile-view-orb .m-orb-map-text-row, #mobile-view-orb .m-orb-text-row";
+      const themeSwatchesSel = isDesktop
+        ? "#desktop-theme-dropdown, #view-orb-instrument"
+        : '#mobile-view-orb [data-m-orb-ring="primary"], #mobile-view-orb';
+      const wheelViewSel = isDesktop
+        ? '#view-orb-instrument [data-orb-view="wheel"], [data-app-view="wheel"], #natal-wheel-stage'
+        : '#mobile-view-orb [data-m-orb-view="wheel"], #natal-wheel-stage, #heavens-canvas';
+      const demoThemeIds = ["GILDED_OBSIDIAN", "ROSE_AMETHYST", "CELESTIAL_EMERALD"];
       setSpotTarget(orbSel, { isOrb: true });
 
       runChoreoBeats([
@@ -4946,7 +5294,7 @@ export function createOnboardingTourController(options = {}) {
           },
         },
         {
-          waitMs: 1300,
+          waitMs: 1100,
           run: () => {
             if (typeof onDemoCompass === "function") {
               try { onDemoCompass(true, { stage: "open" }); } catch { /* non-fatal */ }
@@ -4960,7 +5308,7 @@ export function createOnboardingTourController(options = {}) {
           },
         },
         {
-          waitMs: 900,
+          waitMs: 800,
           run: () => {
             const pA = resolveCompassDemoPointTarget("A");
             setSpotTarget(pA.target, { isOrb: pA.onSky });
@@ -4969,7 +5317,7 @@ export function createOnboardingTourController(options = {}) {
           },
         },
         {
-          waitMs: 1500,
+          waitMs: 1200,
           run: () => {
             if (typeof onDemoCompass === "function") {
               try { onDemoCompass(true, { stage: "pickA" }); } catch { /* non-fatal */ }
@@ -4981,7 +5329,7 @@ export function createOnboardingTourController(options = {}) {
           },
         },
         {
-          waitMs: 900,
+          waitMs: 800,
           run: () => {
             const pB = resolveCompassDemoPointTarget("B");
             setSpotTarget(pB.target, { isOrb: pB.onSky });
@@ -4990,7 +5338,7 @@ export function createOnboardingTourController(options = {}) {
           },
         },
         {
-          waitMs: 1500,
+          waitMs: 1200,
           run: () => {
             if (typeof onDemoCompass === "function") {
               try { onDemoCompass(true, { stage: "pickB" }); } catch { /* non-fatal */ }
@@ -5003,16 +5351,107 @@ export function createOnboardingTourController(options = {}) {
           },
         },
         {
-          waitMs: 2400,
+          waitMs: 1700,
           run: () => {
-            const themeOrb = findFirstVisibleTarget(
-              isDesktop
-                ? ["#view-orb-instrument", "#desktop-theme-dropdown"]
-                : ["#mobile-view-orb", "#btn-mobile-skysight-orb"]
-            );
-            setSpotTarget(themeOrb, { isOrb: true });
-            setSecondaryTarget(isDesktop ? "#compass-drawer" : "#mobile-compass-stage");
-            setGestureCue({ kind: "tap", label: isDesktop ? "Themes & View" : "Themes, View & Sky Sight", target: themeOrb, isOrb: true });
+            setTourCompassOpen(false);
+            tourPreDemoVeil = readHostUiState().skyVeilMode || "veiled";
+            openTourViewMenu();
+            const vTarget = findFirstVisibleTarget([viewOrbSel]);
+            setSpotTarget(vTarget, { isOrb: true });
+            setSecondaryTarget(null);
+            setGestureCue({ kind: "tap", label: "View \u00b7 Layers, Text & Themes", target: vTarget, isOrb: true });
+          },
+        },
+        {
+          waitMs: 750,
+          run: () => {
+            toggleTourViewLayer("stars", true);
+            const el = findFirstVisibleTarget([starsSel, viewOrbSel]);
+            setSpotTarget(el);
+            setGestureCue({ kind: "tap", label: "Stars \u00b7 pure starfield", target: el });
+          },
+        },
+        {
+          waitMs: 1100,
+          run: () => {
+            toggleTourViewLayer("veiled", true);
+            const el = findFirstVisibleTarget([veiledSel, viewOrbSel]);
+            setSpotTarget(el);
+            setGestureCue({ kind: "tap", label: "Veiled \u00b7 constellations behind stars", target: el });
+          },
+        },
+        {
+          waitMs: 1100,
+          run: () => {
+            toggleTourViewLayer("deepSky", true);
+            const el = findFirstVisibleTarget([deepSkySel, viewOrbSel]);
+            setSpotTarget(el);
+            setGestureCue({ kind: "tap", label: "Deep Sky \u00b7 full detailed view", target: el });
+          },
+        },
+        {
+          waitMs: 1550,
+          run: () => {
+            const restoreVeil = tourPreDemoVeil || "veiled";
+            tourPreDemoVeil = null;
+            const layerMap = { stars: "stars", veiled: "veiled", deep: "deepSky" };
+            if (layerMap[restoreVeil]) toggleTourViewLayer(layerMap[restoreVeil], true);
+            else if (typeof onSetSkyVeil === "function") {
+              try { onSetSkyVeil(restoreVeil); } catch { /* non-fatal */ }
+            }
+            const textRowEl = findFirstVisibleTarget([mapTextSel, viewOrbSel]);
+            setSpotTarget(textRowEl);
+            setGestureCue({ kind: "drag-horizontal", label: "Slide here to increase map text size", target: textRowEl });
+          },
+        },
+        {
+          waitMs: 1500,
+          run: () => {
+            previewTourThemes(demoThemeIds);
+            const swatchEl = findFirstVisibleTarget([themeSwatchesSel, viewOrbSel]);
+            setSpotTarget(swatchEl);
+            setGestureCue({
+              kind: "tap",
+              label: formatTourThemesCue({ nativeIOS: Boolean(isNativeIOSFn()) }),
+              target: swatchEl,
+            });
+          },
+        },
+        {
+          waitMs: 2100,
+          run: () => {
+            restoreTourTheme();
+            closeTourViewMenu();
+            tourActivatedViewDemo = true;
+            try { onSetAppView?.("wheel"); } catch { /* non-fatal */ }
+            const wheelEl = findFirstVisibleTarget([wheelViewSel, "#heavens-canvas"]);
+            setSpotTarget(null);
+            setSecondaryTarget(null);
+            setGestureCue({ kind: "tap", label: "Natal Wheel \u00b7 classic chart view", target: wheelEl, side: "inside-bottom" });
+          },
+        },
+        {
+          waitMs: 1700,
+          run: () => {
+            demoTourTarotCamera();
+            const skyEl = findFirstVisibleTarget(["#heavens-canvas", "#poster-viewport-slot"]);
+            setSpotTarget(null);
+            setSecondaryTarget(null);
+            setGestureCue({
+              kind: "merch",
+              label: "Take any of these designs into our merch store: wall art, tees, and tarot cards.",
+              target: skyEl,
+              side: "inside-bottom",
+            });
+          },
+        },
+        {
+          waitMs: 2600,
+          run: () => {
+            restoreTourSkyView();
+            setSpotTarget(findFirstVisibleTarget([viewOrbSel]), { isOrb: true });
+            setGestureCue(null);
+            renderInteractiveTryControls(step);
           },
         },
       ]);
@@ -5052,12 +5491,13 @@ export function createOnboardingTourController(options = {}) {
           waitMs: 1000,
           run: () => {
             const calTabs = findFirstVisibleTarget([
+              isDesktop ? "#desktop-calendar-journal-drawer .cj-grid" : "#mobile-calendar-journal-pane .cj-grid",
               isDesktop ? "#desktop-calendar-journal-drawer .cj-tabs" : "#mobile-calendar-journal-pane .cj-tabs",
               isDesktop ? "#desktop-calendar-journal-drawer" : "#mobile-calendar-journal-pane",
               "#mobile-sheet",
             ]);
             setSpotTarget(calTabs);
-            setGestureCue({ kind: "tap", label: "Moon phases, sunrise & sunset", target: calTabs, side: "above" });
+            setGestureCue({ kind: "tap", label: "Double-tap any day to jump right in", target: calTabs, side: "above" });
           },
         },
         {
@@ -5069,7 +5509,7 @@ export function createOnboardingTourController(options = {}) {
               isDesktop ? "#desktop-calendar-journal-drawer" : "#mobile-calendar-journal-pane",
             ]);
             setSpotTarget(noteArea);
-            setGestureCue({ kind: "tap", label: "Private on-device notes", target: noteArea, side: "inside-bottom-right" });
+            setGestureCue({ kind: "tap", label: "Saved skies & private on-device notes", target: noteArea, side: "inside-bottom-right" });
             renderInteractiveTryControls(step);
           },
         },
@@ -5580,9 +6020,10 @@ export function createOnboardingTourController(options = {}) {
     tourTitleEl.textContent = mobile
       ? (step.mobileTitle || step.title)
       : (step.desktopTitle || step.title);
-    const bodyText = mobile
-      ? (step.mobileBody || step.body)
-      : (step.desktopBody || step.body);
+    const bodyText = resolveTourStepBody(step, {
+      mobile,
+      nativeIOS: Boolean(isNativeIOSFn()),
+    });
     if (step.id === "birth-chart" && !isUsingSampleProfile()) {
       tourBodyEl.textContent = "Chart maps where every planet stood at your birth. Your chart is active and calculated privately on-device. Edit or add charts anytime.";
     } else {
@@ -6137,6 +6578,39 @@ export function createOnboardingTourController(options = {}) {
 
       tourCardEl.dataset.placement = anchor;
       const finalCardRect = tourCardEl.getBoundingClientRect();
+
+      // Scale circular sky map cleanly into the clear vertical window above/below the tour card
+      const edgeTimelineEl = document.getElementById("mobile-edge-timeline");
+      const edgeTimelineRect = edgeTimelineEl && isElementVisuallyRendered(edgeTimelineEl)
+        ? edgeTimelineEl.getBoundingClientRect()
+        : null;
+      const topReadoutEl = document.getElementById("mobile-chalk-top-readout");
+      const topReadoutRect = topReadoutEl && isElementVisuallyRendered(topReadoutEl)
+        ? topReadoutEl.getBoundingClientRect()
+        : null;
+      let topSafePx = Math.max(54, Math.ceil(effectiveSafeTop + 50), crownBottom + 6);
+      if (edgeTimelineRect && edgeTimelineRect.bottom > 80) {
+        topSafePx = Math.max(topSafePx, Math.ceil(edgeTimelineRect.bottom + 5));
+      }
+      if (topReadoutRect && topReadoutRect.height > 4) {
+        topSafePx = Math.max(topSafePx, Math.ceil(topReadoutRect.bottom + 5));
+      }
+      const compassStageRect = compassStageOpen && compassStageEl
+        ? compassStageEl.getBoundingClientRect()
+        : null;
+      const nextTourMapFrame = computeTourMobileMapFrame({
+        isMobile: true,
+        anchor,
+        cardRect: finalCardRect,
+        topSafePx,
+        dockTop: bottomChromeTop,
+        sheetOpen,
+        isRightDockedSheet,
+        compassStageOpen,
+        compassStageRect,
+      });
+      emitTourMapFrame(nextTourMapFrame);
+
       updateLeaderLine(finalCardRect, targetRect, vw, vh, { isPointBeacon: Boolean(rawPrimary?.isPoint) });
       positionGestureCue(activeGestureCue, vw, vh, finalCardRect, {
         left: safeLeft,
@@ -6148,7 +6622,8 @@ export function createOnboardingTourController(options = {}) {
       return;
     }
 
-    // Desktop: dock cleanly into open side margin clear of sky circle & drawers
+    // Desktop: restore full resting sky scale (never shrink desktop circle) & dock cleanly into open side margin
+    emitTourMapFrame(null);
     tourCardEl.classList.remove("is-mobile-anchor-top", "is-mobile-anchor-bottom");
     if (typeof document !== "undefined" && document.body) {
       document.body.classList.remove("is-onboarding-tour-rail-top");
@@ -6581,6 +7056,7 @@ export function createOnboardingTourController(options = {}) {
     } else {
       clearDemoTimers();
       clearChoreoVisuals();
+      emitTourMapFrame(null, { force: true });
     }
     hideModalOnly();
     if (tourRootEl) tourRootEl.hidden = true;

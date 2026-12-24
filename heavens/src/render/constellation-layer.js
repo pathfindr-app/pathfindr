@@ -290,6 +290,7 @@ uniform float uMetersPerPixel;
 uniform sampler2D uFocusTex;
 uniform float uFocusActive;
 uniform float uConstellationVeil;
+uniform float uArtOpacityMultiplier;
 uniform float uGuidedSpotlight;
 uniform float uZodiacEntityIds[12];
 uniform float uVeiledMode;
@@ -322,7 +323,7 @@ varying float vCoverage;
 ${FOIL_INK_SHADING_GLSL}
 
 void main() {
-  if (uConstellationVeil < 0.004 && uGuidedSpotlight < 0.5) discard;
+  if ((uConstellationVeil < 0.004 && uGuidedSpotlight < 0.5) || uArtOpacityMultiplier < 0.004) discard;
   float r = length(vDiscUV);
   if (r > uClipR + 0.004) discard;
   float clipMask = 1.0 - smoothstep(uClipR - 0.002, uClipR + 0.003, r);
@@ -357,15 +358,24 @@ void main() {
       if (effVeil < 0.008) discard;
     }
   } else if (uVeiledMode > 0.5 && uConstellationVeil > 0.004) {
-    float hiVeil = max(uConstellationVeil, 0.72);
-    float bgVeil = min(uConstellationVeil * 0.48, 0.14);
+    // C0-continuous modulation across [0..1]:
+    //   0.00 -> 0% hidden | 0.22 -> exact classic veiled (hi=0.72, bg=0.1056) | 1.00 -> 100% full art
+    float v = clamp(uConstellationVeil, 0.0, 1.0);
+    float hiVeil = (v <= 0.22)
+      ? (v / 0.22) * 0.72
+      : mix(0.72, 1.0, (v - 0.22) / 0.78);
+    float bgVeil = (v <= 0.22)
+      ? (v * 0.48)
+      : mix(0.22 * 0.48, 1.0, (v - 0.22) / 0.78);
     float baseModeVeil = isVeiledHi ? hiVeil : bgVeil;
-    effVeil = mix(baseModeVeil, max(baseModeVeil, 0.94), spotT);
+    effVeil = mix(baseModeVeil, max(baseModeVeil, 0.94 * smoothstep(0.0, 0.14, v)), spotT);
   } else {
     effVeil = (uConstellationVeil > 0.02)
       ? mix(uConstellationVeil, max(uConstellationVeil, 0.88), spotT)
       : uConstellationVeil;
   }
+  float finalVeil = effVeil * clamp(uArtOpacityMultiplier, 0.0, 1.0);
+  if (finalVeil < 0.004) discard;
   vec3 viewDir = normalize(cameraPosition - vWorldPos);
 
   FoilInkResult res = shadeFoilOrInk(
@@ -375,7 +385,7 @@ void main() {
     uBaseColor,
     uMetallic,
     uRoughness,
-    uOpacity * clipMask * effVeil * vCoverage * edgeAA,
+    uOpacity * clipMask * finalVeil * vCoverage * edgeAA,
     uInkGrainStrength,
     uMicroBumpStrength,
     uHdrBoost,
@@ -577,6 +587,7 @@ export function createConstellationLayer({
       uFocusTex: sharedUniforms.uFocusTex,
       uFocusActive: sharedUniforms.uFocusActive,
       uConstellationVeil: sharedUniforms.uConstellationVeil,
+      uArtOpacityMultiplier: { value: 1.0 },
       uGuidedSpotlight: sharedUniforms.uGuidedSpotlight,
       uZodiacEntityIds: sharedUniforms.uZodiacEntityIds,
       uVeiledMode: { value: 0.0 },
@@ -766,6 +777,20 @@ export function createConstellationLayer({
 
   let skyDetailMode = "full";
   let veiledHighlightIds = [];
+  let artOpacityMultiplier = 1.0;
+
+  function setArtOpacity(alpha01) {
+    const parsed = toFiniteNumberOrNull(alpha01);
+    if (parsed === null) return artOpacityMultiplier;
+    const clamped = Math.max(0.0, Math.min(1.0, parsed));
+    artOpacityMultiplier = clamped;
+    material.uniforms.uArtOpacityMultiplier.value = clamped;
+    return artOpacityMultiplier;
+  }
+
+  function getArtOpacity() {
+    return artOpacityMultiplier;
+  }
 
   function setVeiledHighlights(ids = []) {
     const arr = material.uniforms.uVeiledHighlightIds.value;
@@ -818,6 +843,8 @@ export function createConstellationLayer({
     getVeiledHighlights,
     setSkyDetailMode,
     getSkyDetailMode,
+    setArtOpacity,
+    getArtOpacity,
     pick,
     getEntityCentroid,
     getEntityJ2000Centroid,

@@ -9,13 +9,14 @@
  *   2. Real astronomical J2000 deep-sky catalog provenance (Law 1), strict astronomy
  *      domain separation (`eclLonDeg: null`, Law 3), and exact stereographic projection (`altDeg > 6°`).
  *   3. Proportional label bounding-box scaling & ZERO overlaps across `mapTextScale = 1.0, 1.35, 1.60`
- *      in ALL modes (`full`, `veiled`, `stars`, `deep`, and legacy `figures` -> `deep`),
+ *      in ALL modes (`full`, `veiled`, `stars`, `deep`, and legacy `figures` -> `full` with Deep Sky OFF),
  *      tested across BOTH Northern (Maui Dec 2026) and Southern (Sydney Jun 2026) skies.
  *   4. Crisp analytical leader lines anchored to exact target coordinates for displaced
  *      planets, stars, deep-sky objects, and constellations.
  *   5. Upgraded `veiled` mode highlighting 12 zodiac + active transit constellations (~1.18x boost,
  *      reduced clutter on minor constellations).
- *   6. Deep-sky engraved marker geometry & role tint palette parity.
+ *   6. Deep-sky engraved marker geometry, independent sky layer toggles, constellation art opacity
+ *      slider & extended pull-up full-bleed immersion zoom + dissolve math.
  */
 
 import test from "node:test";
@@ -55,6 +56,13 @@ import {
 import { buildDeepSkyMarkersData } from "../src/layout/layout-renderer.js";
 import { encodeLabelRoleTint, getRoleTintPaletteForPreset } from "../src/layout/text-atlas.js";
 import * as layoutIndex from "../src/layout/index.js";
+import {
+  computeMobileSheetImmersionFrustum,
+  computeMobileSheetDissolveOpacity,
+} from "../src/render/engine.js";
+import { createConstellationLayer } from "../src/render/constellation-layer.js";
+import { resolvePresetState } from "../src/render/presets.js";
+import { createFocusDataTexture, createSharedRenderUniforms } from "../src/render/shaders/foil-ink.glsl.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dataDir = path.resolve(__dirname, "../data");
@@ -108,8 +116,10 @@ test("Law 2 null guards & [0.85, 1.65] clamping on mapTextScale", () => {
   assert.equal(normalizeSkyDetailMode("veiled"), "veiled");
   assert.equal(normalizeSkyDetailMode("stars"), "stars");
   assert.equal(normalizeSkyDetailMode("deep"), "deep");
-  assert.equal(normalizeSkyDetailMode("figures"), "deep", "Legacy 'figures' maps cleanly to 'deep'");
+  assert.equal(normalizeSkyDetailMode("figures"), "full", "Legacy 'figures' MUST normalize to 'full' (NEVER accidentally enabling Deep Sky)");
   assert.equal(normalizeSkyDetailMode("deep_sky"), "deep");
+  assert.equal(normalizeSkyDetailMode("deepsky"), "deep");
+  assert.equal(normalizeSkyDetailMode("galaxies"), "deep");
   assert.equal(normalizeSkyDetailMode(null), "full");
   assert.equal(normalizeSkyDetailMode(undefined), "full");
 });
@@ -361,17 +371,36 @@ test("Stars mode, Deep/Figures mode, Role Tint & Layout Index barrel exports", (
   assert.ok(starsSol.labels.filter((l) => l.category === "named_star").length >= 5, "Stars mode renders crisp named bright stars");
   assert.ok(starsSol.labels.filter((l) => l.category === "planet").length >= 2, "Stars mode renders visible planets");
 
-  // Legacy "figures" maps identically to "deep" with visible deep-sky labels
+  // Root-Cause Deep-Sky Pop-In Regression Guard:
+  // Legacy "figures" MUST normalize to "full" with deepSkyEnabled === false (ZERO accidental Deep Sky labels!),
+  // while explicit "deep" mode OR explicit deepSkyEnabled: true on ANY base enables real J2000 Deep Sky!
   const deepSol = solveSkyLabels({ skyState: mauiSky, catalogs, skyDetailMode: "deep", mapTextScale: 1.0 });
   const figSol = solveSkyLabels({ skyState: mauiSky, catalogs, skyDetailMode: "figures", mapTextScale: 1.0 });
+  const fullSol = solveSkyLabels({ skyState: mauiSky, catalogs, skyDetailMode: "full", mapTextScale: 1.0 });
   assert.equal(deepSol.solveMeta.skyDetailMode, "deep");
-  assert.equal(figSol.solveMeta.skyDetailMode, "deep");
-  assert.ok(deepSol.labels.filter((l) => l.category === "deep_sky").length >= 6, "Deep mode places visible Messier/NGC labels");
-  assert.equal(
-    figSol.labels.filter((l) => l.category === "deep_sky").length,
-    deepSol.labels.filter((l) => l.category === "deep_sky").length,
-    "Legacy 'figures' produces identical deep-sky labels to 'deep'",
-  );
+  assert.equal(deepSol.solveMeta.deepSkyEnabled, true);
+  assert.equal(figSol.solveMeta.skyDetailMode, "full", "Legacy 'figures' must normalize to 'full'");
+  assert.equal(figSol.solveMeta.deepSkyEnabled, false, "Legacy 'figures' must NEVER accidentally enable Deep Sky");
+  assert.equal(figSol.labels.filter((l) => l.category === "deep_sky").length, 0, "Legacy 'figures' must emit 0 deep-sky labels");
+  assert.equal(figSol.deepSkyObjects.length, 0, "Legacy 'figures' must project 0 deep-sky objects");
+  assert.equal(fullSol.solveMeta.deepSkyEnabled, false);
+  assert.equal(fullSol.labels.filter((l) => l.category === "deep_sky").length, 0);
+  assert.ok(deepSol.labels.filter((l) => l.category === "deep_sky").length >= 6, "Explicit 'deep' mode places visible Messier/NGC labels");
+
+  // Independent Deep-Sky overlay toggle on top of ANY sky base (veiled, full, stars)
+  for (const baseMode of ["veiled", "full", "stars"]) {
+    const overlaid = solveSkyLabels({
+      skyState: mauiSky,
+      catalogs,
+      skyDetailMode: baseMode,
+      deepSkyEnabled: true,
+      mapTextScale: 1.0,
+    });
+    assert.equal(overlaid.solveMeta.skyDetailMode, baseMode, `deepSkyEnabled: true must preserve base mode '${baseMode}'`);
+    assert.equal(overlaid.solveMeta.deepSkyEnabled, true);
+    assert.ok(overlaid.labels.filter((l) => l.category === "deep_sky").length >= 6, `Deep Sky overlay on '${baseMode}' must render >= 6 DSO labels`);
+    assert.ok(auditLabelSolution(overlaid, { skyState: mauiSky, catalogs }).passed, `Deep Sky overlay on '${baseMode}' must pass zero-collision audit`);
+  }
 
   // Role tint encoding & preset palettes
   assert.equal(encodeLabelRoleTint("deep_sky"), 4.0);
@@ -387,4 +416,170 @@ test("Stars mode, Deep/Figures mode, Role Tint & Layout Index barrel exports", (
   assert.equal(typeof layoutIndex.computeLeaderLineSegment, "function");
   assert.equal(typeof layoutIndex.buildDeepSkyMarkersData, "function");
   assert.ok(Array.isArray(layoutIndex.DEEP_SKY_CATALOG));
+});
+
+// ---------------------------------------------------------------------------
+// 7. Extended Pull-Up Full-Bleed Immersion Zoom & Dissolve Math (Engine Team A)
+// ---------------------------------------------------------------------------
+test("Extended sheet pull-up immersion zoom expands smoothly to full-bleed edge-to-edge & dissolve attenuates cleanly", () => {
+  const viewportW = 390;
+  const viewportH = 844;
+  const aspect = viewportW / viewportH;
+  const discScale = SHEET.discRM / 0.1710;
+  const normalDiscVisualR = 0.1835 * discScale;
+  const normalHalfW = normalDiscVisualR;
+  const normalHalfH = normalHalfW / aspect;
+  const normalBottomBreathY = 0.004 * discScale;
+  const normalCenterY = ((normalHalfH + normalBottomBreathY) / (2.0 * normalHalfH)) * viewportH;
+  const normalOuterR = (SHEET.discOuterRimRM / (2.0 * normalHalfW)) * viewportW;
+  const rest = {
+    normalHalfW,
+    normalHalfH,
+    normalCenterY,
+    normalOuterR,
+    normalBottomY: normalCenterY + normalOuterR,
+    restingClearBottomY: normalCenterY + normalOuterR + 16,
+  };
+
+  // Backward compatibility: null/invalid inputs return null cleanly (Law 2)
+  assert.equal(computeMobileSheetImmersionFrustum({ viewportW, viewportH, aspect, normalDiscVisualR, rest, topSafePx: null, bottomEdgePx: 260 }), null);
+  assert.equal(computeMobileSheetImmersionFrustum({ viewportW, viewportH, aspect, normalDiscVisualR, rest, topSafePx: 110, bottomEdgePx: undefined }), null);
+
+  // Resting boundary: botY >= restingClearBottomY with immersionT = 0 returns null (0px cliff)
+  assert.equal(
+    computeMobileSheetImmersionFrustum({
+      viewportW, viewportH, aspect, normalDiscVisualR, rest,
+      topSafePx: 110, bottomEdgePx: rest.restingClearBottomY + 4, immersionT: 0,
+    }),
+    null,
+  );
+
+  // Exact circular aperture parity when immersionT is omitted vs 0 vs invalid Law-2 value
+  const fOmitted = computeMobileSheetImmersionFrustum({
+    viewportW, viewportH, aspect, normalDiscVisualR, rest,
+    topSafePx: 110, bottomEdgePx: 266,
+  });
+  const fZero = computeMobileSheetImmersionFrustum({
+    viewportW, viewportH, aspect, normalDiscVisualR, rest,
+    topSafePx: 110, bottomEdgePx: 266, immersionT: 0,
+  });
+  const fBadImm = computeMobileSheetImmersionFrustum({
+    viewportW, viewportH, aspect, normalDiscVisualR, rest,
+    topSafePx: 110, bottomEdgePx: 266, immersionT: null,
+  });
+  assert.deepEqual(fOmitted, fZero, "immersionT omitted must be bit-for-bit identical to immersionT = 0");
+  assert.deepEqual(fBadImm, fZero, "Law 2: non-finite immersionT must safely fall back to 0");
+
+  // Monotonic Hitchcock expansion as immersionT goes 0 -> 1 while sheet rises toward timeline
+  const topSafePx = 110;
+  const steps = [
+    { imm: 0.0, bot: 266 },
+    { imm: 0.25, bot: 235 },
+    { imm: 0.5, bot: 204 },
+    { imm: 0.75, bot: 175 },
+    { imm: 1.0, bot: 150 },
+  ];
+  let prevDiscRadiusPx = 0;
+  for (const s of steps) {
+    const f = computeMobileSheetImmersionFrustum({
+      viewportW, viewportH, aspect, normalDiscVisualR, rest,
+      topSafePx, bottomEdgePx: s.bot, immersionT: s.imm,
+    });
+    assert.ok(f && Number.isFinite(f.halfW) && Number.isFinite(f.halfH) && Number.isFinite(f.bottomBreathY));
+    const discRadiusPx = (SHEET.discRM / (2.0 * f.halfW)) * viewportW;
+    assert.ok(discRadiusPx > prevDiscRadiusPx, `immersionT=${s.imm}: discRadiusPx (${discRadiusPx.toFixed(2)}) must expand monotonically`);
+    prevDiscRadiusPx = discRadiusPx;
+  }
+
+  // At immersionT = 1.0, the live sky disc spans full-bleed left-to-right covering all 4 corners of [0..390] x [topSafePx..bottomEdgePx]
+  const fFull = computeMobileSheetImmersionFrustum({
+    viewportW, viewportH, aspect, normalDiscVisualR, rest,
+    topSafePx: 110, bottomEdgePx: 150, immersionT: 1.0,
+  });
+  const fullDiscRadiusPx = (SHEET.discRM / (2.0 * fFull.halfW)) * viewportW;
+  const cornerDistPx = Math.hypot(viewportW * 0.5, (150 - 110) * 0.5);
+  assert.ok(fullDiscRadiusPx > viewportW * 0.52, `Full-bleed discRadiusPx (${fullDiscRadiusPx.toFixed(1)}) must exceed half viewport width`);
+  assert.ok(fullDiscRadiusPx > cornerDistPx, `Full-bleed discRadiusPx (${fullDiscRadiusPx.toFixed(1)}) must cover window corners (${cornerDistPx.toFixed(1)})`);
+
+  // Law-2 guarded GPU-composited dissolve opacity attenuation (1.0 -> 0.0)
+  assert.equal(computeMobileSheetDissolveOpacity(null), 1.0);
+  assert.equal(computeMobileSheetDissolveOpacity(undefined), 1.0);
+  assert.equal(computeMobileSheetDissolveOpacity(""), 1.0);
+  assert.equal(computeMobileSheetDissolveOpacity(false), 1.0);
+  assert.equal(computeMobileSheetDissolveOpacity(NaN), 1.0);
+  assert.equal(computeMobileSheetDissolveOpacity(0), 1.0);
+  assert.equal(computeMobileSheetDissolveOpacity(-0.5), 1.0);
+  assert.ok(Math.abs(computeMobileSheetDissolveOpacity(0.5) - 0.5) < 1e-6);
+  assert.equal(computeMobileSheetDissolveOpacity(1.0), 0.0);
+  assert.equal(computeMobileSheetDissolveOpacity(2.5), 0.0);
+});
+
+// ---------------------------------------------------------------------------
+// 8. Independent Sky Layer Controls & Engine/Layout/Constellation Public APIs
+// ---------------------------------------------------------------------------
+test("Independent sky layer controls, art opacity slider & occlusion guardrails are cleanly wired", () => {
+  // Real runtime verification of createConstellationLayer art opacity & detail-mode normalization
+  const presetState = resolvePresetState("ASA_SMITH_1850");
+  const focusTex = createFocusDataTexture();
+  const sharedUniforms = createSharedRenderUniforms(presetState, focusTex.texture);
+  const conLayer = createConstellationLayer({
+    constellationsCatalog: catalogs.constellations,
+    sharedUniforms,
+    presetState,
+  });
+  try {
+    assert.equal(conLayer.getArtOpacity(), 1.0, "Default art opacity multiplier must be 1.0");
+    assert.equal(conLayer.setArtOpacity(0.45), 0.45);
+    assert.equal(conLayer.material.uniforms.uArtOpacityMultiplier.value, 0.45);
+    assert.equal(conLayer.setArtOpacity(0), 0.0, "Finite 0 must hide constellation art cleanly");
+    assert.equal(conLayer.setArtOpacity(-0.3), 0.0, "Negative alpha clamps to 0.0");
+    assert.equal(conLayer.setArtOpacity(1.8), 1.0, "Alpha > 1 clamps to 1.0");
+    // Law 2 null guards: invalid inputs must NOT coerce to 0!
+    conLayer.setArtOpacity(0.65);
+    for (const bad of [null, undefined, "", "   ", false, true, {}, [], NaN, Infinity, -Infinity]) {
+      assert.equal(conLayer.setArtOpacity(bad), 0.65, `Law 2: setArtOpacity(${JSON.stringify(bad)}) must preserve prior value`);
+    }
+    // Detail mode normalization on constellationLayer: "figures" -> "full", "veiled" -> uVeiledMode = 1.0
+    assert.equal(conLayer.setSkyDetailMode("figures"), "full");
+    assert.equal(conLayer.material.uniforms.uVeiledMode.value, 0.0);
+    assert.equal(conLayer.setSkyDetailMode("veiled"), "veiled");
+    assert.equal(conLayer.material.uniforms.uVeiledMode.value, 1.0);
+    assert.equal(conLayer.setSkyDetailMode("deep"), "deep");
+    assert.equal(conLayer.material.uniforms.uVeiledMode.value, 0.0);
+  } finally {
+    conLayer.dispose();
+    focusTex.texture.dispose();
+  }
+
+  const engSrc = fs.readFileSync(path.resolve(__dirname, "../src/render/engine.js"), "utf8");
+  const layoutSrc = fs.readFileSync(path.resolve(__dirname, "../src/layout/layout-renderer.js"), "utf8");
+  const conSrc = fs.readFileSync(path.resolve(__dirname, "../src/render/constellation-layer.js"), "utf8");
+
+  // Engine public API exports for Wave 2 Integrator
+  for (const method of [
+    "setConstellationNamesVisible",
+    "setConstellationArtVisible",
+    "setConstellationArtOpacity",
+    "setStarsVisible",
+    "setDeepSkyEnabled",
+    "setDeepSkyVisible",
+    "getSkyLayerToggles",
+    "setMobileSheetDynamicFrame",
+  ]) {
+    assert.ok(engSrc.includes(method), `engine.js must expose ${method}`);
+  }
+
+  // Layout renderer independent constellation names & star labels controls
+  assert.ok(layoutSrc.includes("function setConstellationNamesVisible"), "layout-renderer.js must define setConstellationNamesVisible");
+  assert.ok(layoutSrc.includes("function isConstellationNamesVisible"), "layout-renderer.js must define isConstellationNamesVisible");
+  assert.ok(layoutSrc.includes("function setStarLabelsVisible"), "layout-renderer.js must define setStarLabelsVisible");
+
+  // Constellation layer art opacity multiplier & smooth 0..1 veiled modulation
+  assert.ok(conSrc.includes("uArtOpacityMultiplier"), "constellation-layer.js must expose uArtOpacityMultiplier uniform");
+  assert.ok(conSrc.includes("function setArtOpacity"), "constellation-layer.js must expose setArtOpacity(alpha01)");
+  assert.ok(conSrc.includes("function getArtOpacity"), "constellation-layer.js must expose getArtOpacity()");
+
+  // Zero CSS backdrop-filter usage in engine dissolve (GPU-composited canvas.style.opacity only!)
+  assert.ok(!/\.backdropFilter\b|backdrop-filter\s*:/.test(engSrc), "engine.js must NEVER apply CSS backdrop-filter");
+  assert.ok(engSrc.includes("canvas.style.opacity"), "engine.js must attenuate canvas via GPU-composited canvas.style.opacity");
 });

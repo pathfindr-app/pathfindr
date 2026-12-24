@@ -730,6 +730,7 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
   natalRulesMesh.visible = layoutMode === "plate" && (currentFrameSpec.natalLabels?.length || 0) > 0;
   let showSkyLabels = true;
   let showConstellationLabels = true;
+  let showStarLabels = true;
   let constellationLabelMode = "all"; // "all" | "focused_only" | "zodiac_and_focused" | "none"
   let zodiacEntityIds = new Set();
   let focusedEntityIds = new Set();
@@ -1096,7 +1097,7 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
 
   function flushTextAndKnockouts(skyLabels, isScrubbingPass = false) {
     let visibleSkyLabels = showSkyLabels
-      ? skyLabels.filter((l) => isConstellationLabelAllowed(l))
+      ? skyLabels.filter((l) => isConstellationLabelAllowed(l) && (showStarLabels || l.category !== "named_star"))
       : [];
     if (hidePlanetLabels && visibleSkyLabels.length) {
       visibleSkyLabels = visibleSkyLabels.filter(
@@ -1333,11 +1334,34 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
 
   function setConstellationLabelsVisible(on) {
     const next = Boolean(on);
-    if (next === showConstellationLabels) return;
+    if (next === showConstellationLabels) return showConstellationLabels;
     showConstellationLabels = next;
     if (prevSolution) {
       flushTextAndKnockouts(activeSmoothedLabels.length ? activeSmoothedLabels : prevSolution.labels);
     }
+    return showConstellationLabels;
+  }
+
+  function setConstellationNamesVisible(on) {
+    return setConstellationLabelsVisible(on);
+  }
+
+  function isConstellationNamesVisible() {
+    return showConstellationLabels;
+  }
+
+  function setStarLabelsVisible(on) {
+    const next = Boolean(on);
+    if (next === showStarLabels) return showStarLabels;
+    showStarLabels = next;
+    if (prevSolution) {
+      flushTextAndKnockouts(activeSmoothedLabels.length ? activeSmoothedLabels : prevSolution.labels);
+    }
+    return showStarLabels;
+  }
+
+  function isStarLabelsVisible() {
+    return showStarLabels;
   }
 
   function setConstellationLabelMode(mode) {
@@ -1858,6 +1882,7 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
       if (!lbl || lbl.isFrameLabel) continue;
       if (!showSkyLabels) continue;
       if (!isConstellationLabelAllowed(lbl)) continue;
+      if (!showStarLabels && lbl.category === "named_star") continue;
       if (hidePlanetLabels && (lbl.category === "planet" || String(lbl.id || "").startsWith("planet_"))) continue;
       if (planetsOnlyHideFeatures && !(
         lbl.category === "planet" ||
@@ -2217,6 +2242,10 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
     getFocusedOrbitPlan: () => focusedOrbitPlan,
     setLayerVisibility,
     setConstellationLabelsVisible,
+    setConstellationNamesVisible,
+    isConstellationNamesVisible,
+    setStarLabelsVisible,
+    isStarLabelsVisible,
     setConstellationLabelMode,
     setPlanetsVeilActive(on, planetsOnly = false) {
       const next = Boolean(on);

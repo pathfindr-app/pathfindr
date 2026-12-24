@@ -30,21 +30,21 @@
   <meta name="twitter:description" content="Explore the live sky above you in real time. Real astronomical star catalogs, live planetary transits, and interactive celestial charts free in your browser." />
   <meta name="twitter:image" content="https://www.pathfindr.world/heavens/assets/og-desktop-live-sky.jpg?v=20261223a" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=eye1" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=eye1" />
-  <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png?v=eye1" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png?v=eye1" />
-  <link rel="shortcut icon" href="/favicon.ico?v=eye1" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=compass2" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=compass2" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png?v=compass2" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png?v=compass2" />
+  <link rel="shortcut icon" href="/favicon.ico?v=compass2" />
   <link rel="preload" href="./assets/fonts/EBGaramond.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="preload" href="./assets/fonts/EBGaramond-Italic.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="stylesheet" href="./styles.css?v=20261224ux9" />
   <link rel="stylesheet" href="./themes-extra.css?v=20261224ux2" />
-  <link rel="stylesheet" href="./onboarding-tour.css?v=20261224ux24" />
+  <link rel="stylesheet" href="./onboarding-tour.css?v=20261224ux27" />
   <link rel="stylesheet" href="./src/sky-sight/sky-sight-ui.css?v=20261224ux2" />
   <link rel="stylesheet" href="./desktop-ui.css?v=20261224ux2" />
-  <link rel="stylesheet" href="./mobile-ui.css?v=20261224ux24" />
+  <link rel="stylesheet" href="./mobile-ui.css?v=20261224ux28" />
   <link rel="stylesheet" href="./natal-wheel.css?v=20261224ux2" />
-  <link rel="stylesheet" href="./calendar-journal.css?v=20261224ux25" />
+  <link rel="stylesheet" href="./calendar-journal.css?v=20261224ux30" />
   <script>window.__HEAVENS_ENTRY_MODE__ = "first_sky";</script>
   <link rel="stylesheet" href="./first-sky-guide.css?v=20261219fs3" />
   <script type="importmap">
@@ -413,9 +413,10 @@
         <span class="mobile-subrow-sep" aria-hidden="true">|</span>
         <div id="mobile-sky-caption" class="mobile-sky-caption" aria-live="polite">Maui, Hawai&#x02BB;i &middot; Live Sky</div>
         <span class="mobile-subrow-sep" aria-hidden="true">|</span>
-        <button id="btn-mobile-guide" class="mobile-guide-trigger" type="button" title="Launch Full-Screen Voiced Astrology Guide">
+        <button id="btn-mobile-guide" class="mobile-guide-trigger is-coming-soon-disabled" type="button" disabled aria-disabled="true" title="Voice-Guided Personal Lesson">
           <span class="mobile-guide-glyph" aria-hidden="true">&#x25B8;</span>
           <span>Guide</span>
+          <span class="coming-soon-pill">Coming soon</span>
         </button>
       </div>
       <div id="mobile-search-bar" class="mobile-search-bar" hidden>
@@ -652,10 +653,11 @@
 
       <span class="top-bar-divider" aria-hidden="true"></span>
 
-      <!-- Prominent Featured Full-Screen Voiced Guided Sky Tour Trigger -->
-      <button id="btn-top-guide" class="top-loc-trigger top-guide-trigger top-guide-trigger--featured" type="button" title="Launch Full-Screen Voiced Astrology Guide">
+      <!-- Voice-Guided Personal Lesson Trigger (grayed out on web; hidden in native iOS dist) -->
+      <button id="btn-top-guide" class="top-loc-trigger top-guide-trigger top-guide-trigger--featured is-coming-soon-disabled" type="button" disabled aria-disabled="true" title="Voice-Guided Personal Lesson">
         <span class="top-guide-star" aria-hidden="true">&#x25B8;</span>
         <span>Guide</span>
+        <span class="coming-soon-pill">Coming soon</span>
       </button>
 
       <span class="top-bar-divider" aria-hidden="true"></span>
@@ -1133,7 +1135,7 @@
           <section id="st-primer-plate" class="tarot-plate tarot-plate--primer" aria-label="Guided Sky Tour">
             <div class="tarot-plate-head">
               <span class="tarot-plate-title">GUIDED TOUR</span>
-              <button id="btn-launch-guided-tour" class="tarot-action-link tarot-action-link--accent" type="button" title="Watch full-screen voiced walkthrough on the live sky">&#x25B8; Watch with Voice</button>
+              <button id="btn-launch-guided-tour" class="tarot-action-link tarot-action-link--accent is-coming-soon-disabled" type="button" disabled aria-disabled="true" title="Voice-Guided Personal Lesson">&#x25B8; Watch with Voice <span class="coming-soon-pill">Coming soon</span></button>
             </div>
             <p class="primer-intro">A full-screen narrated walkthrough showing how your chart and tonight&#x2019;s aspects work on the live sky.</p>
             <div class="tarot-plate-footer" style="margin-top:6px;margin-bottom:4px;">
@@ -1440,24 +1442,37 @@
             </button>
           </div>
           <div class="tarot-divider-host tarot-divider-host--tight" data-tarot-divider="star"></div>
-          <div class="mobile-views-row">
-            <span class="mobile-views-label">Sky Detail</span>
-            <div class="sky-veil-group sky-veil-group--sheet" role="group" aria-label="Sky detail mode">
-              <button class="sky-veil-btn" type="button" aria-pressed="false" data-sky-veil="stars"><span class="sky-veil-label">Stars</span></button>
-              <span class="veil-sep" aria-hidden="true">&middot;</span>
-              <button class="sky-veil-btn is-active" type="button" aria-pressed="true" data-sky-veil="veiled"><span class="sky-veil-label">Veiled</span></button>
-              <span class="veil-sep" aria-hidden="true">&middot;</span>
-              <button class="sky-veil-btn" type="button" aria-pressed="false" data-sky-veil="deep"><span class="sky-veil-label">Deep Sky</span></button>
+          <div class="mobile-views-row mobile-views-row--layers">
+            <span class="mobile-views-label">Sky Layers</span>
+            <div class="m-views-layer-group" role="group" aria-label="Sky layer toggles">
+              <button class="m-orb-nest-btn is-active" type="button" aria-pressed="true" data-m-sky-layer="constellationNames">Constellation Names</button>
+              <button class="m-orb-nest-btn is-active" type="button" aria-pressed="true" data-m-sky-layer="constellationArt">Constellation Art</button>
+              <button class="m-orb-nest-btn is-active" type="button" aria-pressed="true" data-m-sky-layer="stars">Stars</button>
+              <button class="m-orb-nest-btn" type="button" aria-pressed="false" data-m-sky-layer="deepSky">Deep Sky</button>
+              <button class="m-orb-nest-btn m-orb-nest-btn--tonight is-active" type="button" aria-pressed="true" data-m-pane-layer="tonight">&#x25CE; Planets</button>
+              <button class="m-orb-nest-btn m-orb-nest-btn--birth is-active" type="button" aria-pressed="true" data-m-pane-layer="birth">&#x2609; Natal</button>
             </div>
           </div>
-          <div class="mobile-views-row mobile-views-row--map-text">
-            <span class="mobile-views-label">Map Text</span>
-            <div class="m-map-text-stepper" role="group" aria-label="Map label text size">
-              <button type="button" class="m-map-text-btn" data-map-text-step="-1" aria-label="Smaller map labels">&minus;</button>
+          <div class="mobile-views-row mobile-views-row--slider">
+            <span class="mobile-views-label">Art Fade</span>
+            <div class="m-orb-range-wrap">
+              <input type="range" class="m-orb-range-slider" min="0" max="100" step="1" value="100" data-m-art-opacity-slider="true" aria-label="Constellation Art opacity" />
+              <span class="m-map-text-pct" data-m-art-opacity-readout="true">100%</span>
+            </div>
+          </div>
+          <div class="mobile-views-row mobile-views-row--slider mobile-views-row--map-text">
+            <span class="mobile-views-label">Map Text Size</span>
+            <div class="m-orb-range-wrap" role="group" aria-label="Map label text size">
+              <input type="range" class="m-orb-range-slider" min="85" max="165" step="2" value="114" data-m-map-text-slider="true" aria-label="Map Text Size" />
               <span class="m-map-text-pct" data-map-text-readout="true">114%</span>
-              <button type="button" class="m-map-text-btn" data-map-text-step="1" aria-label="Larger map labels">+</button>
             </div>
           </div>
+          <button id="btn-msheet-print-banner" class="m-views-store-cta" type="button" title="Browse Wall Art, Heavyweight Tees &amp; Tarot Cards">
+            <span class="m-views-store-copy">
+              <strong>Print &amp; Merch Store &rarr;</strong>
+              <small>Wall art, heavyweight tees &amp; tarot cards</small>
+            </span>
+          </button>
           <button id="btn-msheet-account" class="mobile-account-banner" type="button" title="Manage Account &amp; Purchases">
             <span class="account-status-dot" aria-hidden="true"></span>
             <span class="mobile-account-banner-copy">
@@ -1468,11 +1483,11 @@
           </button>
           <div class="mobile-views-links">
             <button id="btn-msheet-share" class="tarot-action-link" type="button">Share Tarot Card</button>
-            <button id="btn-msheet-guide" class="tarot-action-link tarot-action-link--accent" type="button">&#x25B8; Voiced Guide</button>
+            <button id="btn-msheet-guide" class="tarot-action-link tarot-action-link--accent is-coming-soon-disabled" type="button" disabled aria-disabled="true">&#x25B8; Voiced Guide <span class="coming-soon-pill">Coming soon</span></button>
             <button id="btn-msheet-skysight" class="tarot-action-link tarot-action-link--accent" type="button">&#x2316; Sky Sight</button>
             <button id="btn-msheet-tour" class="tarot-action-link" type="button">&#x2726; App Tour</button>
             <button id="btn-msheet-location" class="tarot-action-link" type="button">Location</button>
-            <button id="btn-msheet-print" class="tarot-action-link" type="button">Prints &amp; Tarot</button>
+            <button id="btn-msheet-print" class="tarot-action-link" type="button">Print &amp; Merch Store &rarr;</button>
             <button id="btn-msheet-app" class="tarot-action-link" type="button">Install App</button>
           </div>
         </div>
@@ -3024,6 +3039,6 @@
     import { initSharedTarotCardSync } from "./src/ui/tarot-card-view.js";
     initSharedTarotCardSync(document.getElementById("tarot-intro-overlay"));
   </script>
-  <script type="module" src="./src/app.js?v=20261224ux26"></script>
+  <script type="module" src="./src/app.js?v=20261224ux30"></script>
 </body>
 </html>

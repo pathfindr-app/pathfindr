@@ -34,6 +34,7 @@ import {
   buildLockedApertureCollarData,
   computeCollarTrackingState,
 } from "../layout/frame-geometry.js";
+import { normalizeSkyDetailMode } from "../layout/label-solver.js";
 import { createHdrBloomPipeline } from "./bloom.js";
 import { createConstellationLayer } from "./constellation-layer.js";
 import { createMilkyWayLayer } from "./milkyway-layer.js";
@@ -64,6 +65,99 @@ import { buildFacetedStarGeometry, createStarLayer } from "./star-meshes.js";
 function easeInOutCubic(t) {
   const x = Math.max(0, Math.min(1, t));
   return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+}
+
+/**
+ * Pure Law-2 guarded GPU-composited canvas opacity attenuation for extended
+ * mobile bottom-sheet pull-up toward the timeline (ZERO backdrop-filter!).
+ * Maps dissolveT in [0, 1] -> smooth cubic-eased opacity in [1, 0].
+ */
+export function computeMobileSheetDissolveOpacity(dissolveT) {
+  const d = toFiniteNumberOrNull(dissolveT);
+  if (d === null) return 1.0;
+  const clamped = Math.max(0, Math.min(1, d));
+  if (clamped <= 0.001) return 1.0;
+  const eased = clamped * clamped * (3.0 - 2.0 * clamped);
+  return Math.max(0, Math.min(1, 1.0 - eased));
+}
+
+/**
+ * Pure Hitchcock / full-bleed immersion zoom frustum solver for mobile bottom-sheet
+ * dynamic pull-up.
+ *   - When `immersionT === 0` (or omitted): 100% identical to the crisp circular
+ *     framed aperture above the sheet (`61.95px <-> 181.86px` exact drag determinism).
+ *   - As `immersionT` rises `0 -> 1` (Law-2 guarded, clamped `[0, 1]`): smoothly
+ *     zooms the sky aperture outward from the framed circular disc into a full-bleed
+ *     left-to-right edge-to-edge starfield spanning the horizontal window between
+ *     `topSafePx` (timeline) and `bottomEdgePx` (rising drawer).
+ */
+export function computeMobileSheetImmersionFrustum({
+  viewportW,
+  viewportH,
+  aspect,
+  normalDiscVisualR,
+  rest,
+  topSafePx,
+  bottomEdgePx,
+  immersionT = 0,
+  horizonLabelPadPx = 16,
+  discOuterRimRM = SHEET.discOuterRimRM,
+}) {
+  const rawTop = toFiniteNumberOrNull(topSafePx);
+  const rawBot = toFiniteNumberOrNull(bottomEdgePx);
+  if (rawTop === null || rawBot === null || !rest) return null;
+
+  const rawImm = toFiniteNumberOrNull(immersionT);
+  const immT = rawImm !== null ? Math.max(0, Math.min(1, rawImm)) : 0;
+
+  const topY = Math.max(54, Math.min(viewportH * 0.54, rawTop));
+  const botY = Math.max(topY + 116, Math.min(viewportH, rawBot));
+
+  // Exact C0/C1 continuity: no shift or shrink while BOTH bottom edge clears restingClearBottomY
+  // AND top edge clears restingClearTopY (unless extended immersion zoom is explicitly active).
+  const restingClearTopY = Math.max(0, rest.normalCenterY - rest.normalOuterR - horizonLabelPadPx);
+  if (botY >= rest.restingClearBottomY && topY <= restingClearTopY && immT <= 0.0001) {
+    return null;
+  }
+
+  const availH = Math.max(116, botY - topY);
+  // Max radius that fits cleanly inside [topY + PAD, botY - PAD], never exceeding normalOuterR.
+  const desiredOuterR = Math.max(46, Math.min(rest.normalOuterR, availH * 0.5 - horizonLabelPadPx));
+  // Clamp normalCenterY into [minCenterY, maxCenterY]:
+  //   - At botY == restingClearBottomY: maxCenterY === normalCenterY (0.000px jump!)
+  //   - As sheet rises: disc glides up 1:1 until top rim meets topY + PAD, then scales down smoothly centered (0.000px jump!)
+  const minCenterY = topY + horizonLabelPadPx + desiredOuterR;
+  const maxCenterY = botY - horizonLabelPadPx - desiredOuterR;
+  const framedCenterY = maxCenterY <= minCenterY
+    ? topY + availH * 0.5
+    : Math.max(minCenterY, Math.min(maxCenterY, rest.normalCenterY));
+
+  const framedHalfW = Math.max(normalDiscVisualR, (discOuterRimRM * viewportW) / Math.max(20, 2.0 * desiredOuterR));
+
+  if (immT <= 0.0001) {
+    const framedHalfH = framedHalfW / aspect;
+    const bottomBreathY = framedHalfH * (2.0 * (framedCenterY / Math.max(1, viewportH)) - 1.0);
+    return { halfW: framedHalfW, halfH: framedHalfH, bottomBreathY };
+  }
+
+  const immEased = immT * immT * (3.0 - 2.0 * immT);
+  const actualBotY = Math.max(topY + 16, Math.min(viewportH, rawBot));
+  const windowH = Math.max(16, actualBotY - topY);
+  const windowCenterY = topY + windowH * 0.5;
+  const finalCenterY = framedCenterY + (windowCenterY - framedCenterY) * immEased;
+
+  const windowHalfH = Math.min(viewportH * 0.36, windowH * 0.5);
+  const cornerRadiusPx = Math.hypot(viewportW * 0.5, windowHalfH);
+  // Expand disc outer rim past all 4 corners of the horizontal timeline-to-drawer window
+  // so stars & labels fill left-to-right edge-to-edge with zero dark arc corners peeking in.
+  const immersedOuterR = Math.max(viewportW * 0.56, cornerRadiusPx * 1.06);
+  const baseFramedOuterR = (discOuterRimRM * viewportW) / Math.max(1e-4, 2.0 * framedHalfW);
+  const finalOuterR = baseFramedOuterR + (immersedOuterR - baseFramedOuterR) * immEased;
+
+  const finalHalfW = (discOuterRimRM * viewportW) / Math.max(20, 2.0 * finalOuterR);
+  const finalHalfH = finalHalfW / aspect;
+  const bottomBreathY = finalHalfH * (2.0 * (finalCenterY / Math.max(1, viewportH)) - 1.0);
+  return { halfW: finalHalfW, halfH: finalHalfH, bottomBreathY };
 }
 
 /**
@@ -414,9 +508,27 @@ export function createHeavensEngine({
   let mobileBroadsheet = false;
   let mobileSheetFraming = false;
   let mobileSheetCompact = false;
-  let mobileSheetDynamicBounds = null; // null | { topSafePx: number, bottomEdgePx: number }
+  let mobileSheetDynamicBounds = null; // null | { topSafePx: number, bottomEdgePx: number, immersionT: number, dissolveT: number }
+  let lastAppliedCanvasDissolveOpacity = "";
   paperPlate.visible = true;
   stageBackdropMesh.visible = false;
+
+  function applyMobileSheetDissolveOpacity(dissolveT) {
+    if (!canvas?.style) return;
+    const op = computeMobileSheetDissolveOpacity(dissolveT);
+    if (op >= 0.999) {
+      if (lastAppliedCanvasDissolveOpacity !== "") {
+        canvas.style.opacity = "";
+        lastAppliedCanvasDissolveOpacity = "";
+      }
+      return;
+    }
+    const nextStr = op.toFixed(3);
+    if (nextStr !== lastAppliedCanvasDissolveOpacity) {
+      canvas.style.opacity = nextStr;
+      lastAppliedCanvasDissolveOpacity = nextStr;
+    }
+  }
 
   // 7a. Quick Constellation Veil / Pure Stars / Deep Sky / Planets-Only / Reading Focus Mode State (smoothly damped at 60fps!)
   const SKY_VEIL_MODES = Object.freeze({
@@ -435,6 +547,14 @@ export function createHeavensEngine({
   let mwVeilCur = 1.0, mwVeilTarget = 1.0;
   let eclipticVeilCur = 1.0, eclipticVeilTarget = 1.0;
   let gcVeilCur = 1.0, gcVeilTarget = 1.0;
+  // Independent Sky Layer Toggles & Constellation Art Opacity state (1:1 synced with View menu via getSkyLayerToggles)
+  let constellationNamesVisible = true;
+  let constellationArtVisible = true;
+  let constellationArtOpacity = 1.0;
+  let lastNonZeroArtOpacity = 1.0;
+  let starsVisible = true;
+  let lastNonZeroStarVeil = 1.0;
+  let deepSkyToggleEnabled = false;
   // Gentle background dimming when an interactive 3D Sky Demo is active (restored cleanly on clearSkyDemo!)
   let demoDimCur = 1.0, demoDimTarget = 1.0;
   // Guided Tour Minimal Spotlight Veil: 0 = off, 1 = pure stars (named constellations only), 2 = 12-zodiac belt + ghosted 76
@@ -1653,35 +1773,19 @@ export function createHeavensEngine({
     if (!mobileSheetDynamicBounds || layoutMode !== "stage" || !(viewportW < viewportH && viewportW <= 1039)) {
       return null;
     }
-    const rawTop = toFiniteNumberOrNull(mobileSheetDynamicBounds.topSafePx);
-    const rawBot = toFiniteNumberOrNull(mobileSheetDynamicBounds.bottomEdgePx);
-    if (rawTop === null || rawBot === null) return null;
-
     const rest = computeRestingMobileStageMetrics(viewportW, viewportH, aspect, normalDiscVisualR, normalBottomBreathY);
-    const topY = Math.max(54, Math.min(viewportH * 0.54, rawTop));
-    const botY = Math.max(topY + 116, Math.min(viewportH, rawBot));
-
-    // Exact C0/C1 continuity: no shift or shrink until sheet top reaches restingClearBottomY.
-    if (botY >= rest.restingClearBottomY) {
-      return null;
-    }
-
-    const availH = Math.max(116, botY - topY);
-    // Max radius that fits cleanly inside [topY + PAD, botY - PAD], never exceeding normalOuterR.
-    const desiredOuterR = Math.max(46, Math.min(rest.normalOuterR, availH * 0.5 - MOBILE_HORIZON_LABEL_PAD_PX));
-    // Clamp normalCenterY into [minCenterY, maxCenterY]:
-    //   - At botY == restingClearBottomY: maxCenterY === normalCenterY (0.000px jump!)
-    //   - As sheet rises: disc glides up 1:1 until top rim meets topY + PAD, then scales down smoothly centered (0.000px jump!)
-    const minCenterY = topY + MOBILE_HORIZON_LABEL_PAD_PX + desiredOuterR;
-    const maxCenterY = botY - MOBILE_HORIZON_LABEL_PAD_PX - desiredOuterR;
-    const desiredCenterY = maxCenterY <= minCenterY
-      ? topY + availH * 0.5
-      : Math.max(minCenterY, Math.min(maxCenterY, rest.normalCenterY));
-
-    const scaledHalfW = Math.max(normalDiscVisualR, (SHEET.discOuterRimRM * viewportW) / Math.max(20, 2.0 * desiredOuterR));
-    const scaledHalfH = scaledHalfW / aspect;
-    const bottomBreathY = scaledHalfH * (2.0 * (desiredCenterY / Math.max(1, viewportH)) - 1.0);
-    return { halfW: scaledHalfW, halfH: scaledHalfH, bottomBreathY };
+    return computeMobileSheetImmersionFrustum({
+      viewportW,
+      viewportH,
+      aspect,
+      normalDiscVisualR,
+      rest,
+      topSafePx: mobileSheetDynamicBounds.topSafePx,
+      bottomEdgePx: mobileSheetDynamicBounds.bottomEdgePx,
+      immersionT: mobileSheetDynamicBounds.immersionT ?? 0,
+      horizonLabelPadPx: MOBILE_HORIZON_LABEL_PAD_PX,
+      discOuterRimRM: SHEET.discOuterRimRM,
+    });
   }
 
   let cachedLandscapeCrownH = 0;
@@ -2404,11 +2508,8 @@ export function createHeavensEngine({
   }
 
   function setSkyDetailMode(mode) {
-    const raw = String(mode || "full").trim().toLowerCase();
-    const detailMode =
-      raw === "deep" || raw === "veiled" || raw === "stars" || raw === "figures" || raw === "full"
-        ? raw
-        : "full";
+    const detailMode = normalizeSkyDetailMode(mode);
+    deepSkyToggleEnabled = detailMode === "deep";
     layoutInstance?.setSkyDetailMode?.(detailMode);
     constellationLayer?.setSkyDetailMode?.(detailMode);
     starLayer?.setSkyDetailMode?.(detailMode);
@@ -2418,7 +2519,9 @@ export function createHeavensEngine({
   }
 
   function setSkyVeilMode(mode, { immediate = false } = {}) {
-    const key = Object.prototype.hasOwnProperty.call(SKY_VEIL_MODES, mode) ? mode : "figures";
+    const prevVeilMode = skyVeilMode;
+    const normalizedMode = mode === "full" ? "figures" : mode;
+    const key = Object.prototype.hasOwnProperty.call(SKY_VEIL_MODES, normalizedMode) ? normalizedMode : "figures";
     const cfg = SKY_VEIL_MODES[key];
     skyVeilMode = key;
     artVeilTarget = cfg.art;
@@ -2428,22 +2531,39 @@ export function createHeavensEngine({
     mwVeilTarget = cfg.mw ?? 1.0;
     eclipticVeilTarget = cfg.ecliptic ?? 1.0;
     gcVeilTarget = cfg.gc ?? 1.0;
+
+    // Keep independent layer toggle mirrors synchronized with the selected veil preset
+    constellationArtOpacity = cfg.art;
+    constellationArtVisible = cfg.art > 0.004;
+    if (cfg.art > 0.004) lastNonZeroArtOpacity = cfg.art;
+    starsVisible = starVeilTarget > 0.004;
+    if (starsVisible) lastNonZeroStarVeil = starVeilTarget;
+    if (key === "deep") {
+      deepSkyToggleEnabled = true;
+    } else if (prevVeilMode === "deep") {
+      deepSkyToggleEnabled = false;
+    }
+
     const mappedDetail =
       key === "deep" ? "deep"
       : key === "veiled" ? "veiled"
       : key === "stars" ? "stars"
-      : key === "figures" ? "figures"
       : "full";
     layoutInstance?.setSkyDetailMode?.(mappedDetail);
+    // Preserve an explicitly toggled Deep Sky overlay across non-deep base changes (never turning on by default!)
+    if (deepSkyToggleEnabled && key !== "deep" && key !== "planets" && key !== "focus") {
+      layoutInstance?.setDeepSkyEnabled?.(true);
+    }
     constellationLayer?.setSkyDetailMode?.(mappedDetail);
     starLayer?.setSkyDetailMode?.(mappedDetail);
     planetLayer?.setSkyDetailMode?.(mappedDetail);
     planetLayer.setPlanetsBoost?.(key === "planets" || key === "focus");
     skyDemoLayer.setPlanetsOnlyVeil?.(key === "planets");
     layoutInstance?.setPlanetsVeilActive?.(key === "planets" || key === "focus", key === "planets");
+    layoutInstance?.setStarLabelsVisible?.(starsVisible);
     if (guidedSpotlightMode === 0) {
       layoutInstance?.setConstellationLabelMode?.(cfg.labelMode || "all");
-      layoutInstance?.setConstellationLabelsVisible?.(cfg.labels);
+      layoutInstance?.setConstellationLabelsVisible?.(Boolean(cfg.labels) && constellationNamesVisible);
     }
     if (latestSkyState) {
       const aug = augmentSkyStateForFocus(latestSkyState);
@@ -2477,6 +2597,102 @@ export function createHeavensEngine({
     return skyVeilMode;
   }
 
+  function setConstellationNamesVisible(on) {
+    const next = Boolean(on);
+    constellationNamesVisible = next;
+    if (typeof layoutInstance?.setConstellationNamesVisible === "function") {
+      layoutInstance.setConstellationNamesVisible(next);
+    } else {
+      layoutInstance?.setConstellationLabelsVisible?.(next);
+    }
+    markDirty();
+    return constellationNamesVisible;
+  }
+
+  function setConstellationArtVisible(on, { immediate = false } = {}) {
+    const next = Boolean(on);
+    constellationArtVisible = next;
+    if (next) {
+      if (constellationArtOpacity <= 0.004) {
+        constellationArtOpacity = lastNonZeroArtOpacity > 0.004 ? lastNonZeroArtOpacity : 0.72;
+      }
+      artVeilTarget = constellationArtOpacity;
+    } else {
+      if (constellationArtOpacity > 0.004) {
+        lastNonZeroArtOpacity = constellationArtOpacity;
+      }
+      artVeilTarget = 0.0;
+    }
+    if (immediate) {
+      artVeilCur = artVeilTarget;
+      applyVeilMultipliers();
+    }
+    markDirty();
+    return constellationArtVisible;
+  }
+
+  function setConstellationArtOpacity(alpha01, { immediate = false } = {}) {
+    const parsed = toFiniteNumberOrNull(alpha01);
+    if (parsed === null) {
+      return constellationArtVisible ? constellationArtOpacity : 0;
+    }
+    const clamped = Math.max(0.0, Math.min(1.0, parsed));
+    constellationArtOpacity = clamped;
+    constellationArtVisible = clamped > 0.004;
+    if (clamped > 0.004) {
+      lastNonZeroArtOpacity = clamped;
+    }
+    artVeilTarget = clamped;
+    if (immediate) {
+      artVeilCur = artVeilTarget;
+      applyVeilMultipliers();
+    }
+    markDirty();
+    return constellationArtOpacity;
+  }
+
+  function setStarsVisible(on, { immediate = false } = {}) {
+    const next = Boolean(on);
+    starsVisible = next;
+    const modeStarBase = SKY_VEIL_MODES[skyVeilMode]?.stars ?? 1.0;
+    if (next) {
+      starVeilTarget = modeStarBase > 0.004
+        ? modeStarBase
+        : (lastNonZeroStarVeil > 0.004 ? lastNonZeroStarVeil : 1.0);
+    } else {
+      if (starVeilTarget > 0.004) {
+        lastNonZeroStarVeil = starVeilTarget;
+      }
+      starVeilTarget = 0.0;
+    }
+    layoutInstance?.setStarLabelsVisible?.(next);
+    if (immediate) {
+      starVeilCur = starVeilTarget;
+      applyVeilMultipliers();
+    }
+    markDirty();
+    return starsVisible;
+  }
+
+  function getSkyLayerToggles() {
+    const effDeepSky = typeof layoutInstance?.isDeepSkyEnabled === "function"
+      ? Boolean(layoutInstance.isDeepSkyEnabled())
+      : Boolean(deepSkyToggleEnabled);
+    const effConstellationNames = typeof layoutInstance?.isConstellationNamesVisible === "function"
+      ? Boolean(layoutInstance.isConstellationNamesVisible())
+      : Boolean(constellationNamesVisible);
+    const effArtOpacity = constellationArtVisible
+      ? Math.round(Math.max(0, Math.min(1, constellationArtOpacity)) * 1000) / 1000
+      : 0;
+    return {
+      constellationNames: effConstellationNames,
+      constellationArt: Boolean(constellationArtVisible && effArtOpacity > 0.004),
+      constellationArtOpacity: effArtOpacity,
+      stars: Boolean(starsVisible),
+      deepSky: effDeepSky,
+    };
+  }
+
   function setGuidedConstellationVeil(mode = "off") {
     const m = mode === "zodiac_belt" ? 2 : (mode === "spotlight" ? 1 : 0);
     guidedSpotlightMode = m;
@@ -2490,7 +2706,7 @@ export function createHeavensEngine({
     } else {
       const cfg = SKY_VEIL_MODES[skyVeilMode] || SKY_VEIL_MODES.figures;
       layoutInstance?.setConstellationLabelMode?.(cfg.labelMode || "all");
-      layoutInstance?.setConstellationLabelsVisible?.(cfg.labels ?? true);
+      layoutInstance?.setConstellationLabelsVisible?.(Boolean(cfg.labels ?? true) && constellationNamesVisible);
     }
     applyVeilMultipliers();
     markDirty();
@@ -2845,23 +3061,32 @@ export function createHeavensEngine({
 
   function setMobileSheetDynamicFrame(boundsOrNull) {
     if (!boundsOrNull) {
+      applyMobileSheetDissolveOpacity(0);
       if (mobileSheetDynamicBounds === null) return;
       mobileSheetDynamicBounds = null;
     } else {
       const topSafePx = toFiniteNumberOrNull(boundsOrNull.topSafePx);
       const bottomEdgePx = toFiniteNumberOrNull(boundsOrNull.bottomEdgePx);
       if (topSafePx === null || bottomEdgePx === null) {
+        applyMobileSheetDissolveOpacity(0);
         if (mobileSheetDynamicBounds === null) return;
         mobileSheetDynamicBounds = null;
       } else {
+        const rawImm = toFiniteNumberOrNull(boundsOrNull.immersionT);
+        const immersionT = rawImm !== null ? Math.max(0, Math.min(1, rawImm)) : 0;
+        const rawDis = toFiniteNumberOrNull(boundsOrNull.dissolveT);
+        const dissolveT = rawDis !== null ? Math.max(0, Math.min(1, rawDis)) : 0;
         if (
           mobileSheetDynamicBounds &&
           Math.abs(mobileSheetDynamicBounds.topSafePx - topSafePx) < 0.5 &&
-          Math.abs(mobileSheetDynamicBounds.bottomEdgePx - bottomEdgePx) < 0.5
+          Math.abs(mobileSheetDynamicBounds.bottomEdgePx - bottomEdgePx) < 0.5 &&
+          Math.abs((mobileSheetDynamicBounds.immersionT ?? 0) - immersionT) < 0.004 &&
+          Math.abs((mobileSheetDynamicBounds.dissolveT ?? 0) - dissolveT) < 0.004
         ) {
           return;
         }
-        mobileSheetDynamicBounds = { topSafePx, bottomEdgePx };
+        mobileSheetDynamicBounds = { topSafePx, bottomEdgePx, immersionT, dissolveT };
+        applyMobileSheetDissolveOpacity(dissolveT);
       }
     }
     const st = bloomPipeline.getStatus();
@@ -3099,6 +3324,8 @@ export function createHeavensEngine({
       discCenterY: b.discCenterY,
       discRadiusPx: b.discRadiusPx,
       discOuterRadiusPx: b.discOuterRadiusPx,
+      immersionT: mobileSheetDynamicBounds?.immersionT ?? 0,
+      dissolveT: mobileSheetDynamicBounds?.dissolveT ?? 0,
       layoutMode,
     };
   }
@@ -4132,6 +4359,7 @@ export function createHeavensEngine({
   function dispose() {
     if (disposed) return;
     disposed = true;
+    applyMobileSheetDissolveOpacity(0);
     stop();
     if (canvasRectObserver) {
       canvasRectObserver.disconnect();
@@ -4238,6 +4466,11 @@ export function createHeavensEngine({
     setSkyVeilMode,
     getSkyVeilMode,
     setSkyDetailMode,
+    setConstellationNamesVisible,
+    setConstellationArtVisible,
+    setConstellationArtOpacity,
+    setStarsVisible,
+    getSkyLayerToggles,
     setGuidedConstellationVeil,
     setZodiacEntityIds,
     setSkyDemo,
@@ -4316,12 +4549,16 @@ export function createHeavensEngine({
       markDirty();
     },
     setDeepSkyVisible: (flag) => {
+      deepSkyToggleEnabled = Boolean(flag);
       layoutInstance?.setDeepSkyEnabled?.(Boolean(flag));
       markDirty();
+      return deepSkyToggleEnabled;
     },
     setDeepSkyEnabled: (flag) => {
+      deepSkyToggleEnabled = Boolean(flag);
       layoutInstance?.setDeepSkyEnabled?.(Boolean(flag));
       markDirty();
+      return deepSkyToggleEnabled;
     },
     getFocusedOrbitPlan: () => layoutInstance?.getFocusedOrbitPlan?.(),
     setZoom,
