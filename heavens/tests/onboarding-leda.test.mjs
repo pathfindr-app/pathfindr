@@ -822,7 +822,7 @@ test("Track 3 Leda Live Sky Sync: adapter forwards skyState & catalogs and reque
   assert.equal(serialized.includes("Tokyo"), false, "chartFacts must remain strictly Zero-PII");
 });
 
-test("Desktop & Mobile Instrument Walkthrough: every stop carries a real pre-baked Leda MP3 and valid live DOM selectors", () => {
+test("Desktop & Mobile Instrument Walkthrough: every stop (including Calendar & Journal addendum) carries a real pre-baked Leda MP3 and valid live DOM selectors", () => {
   const indexHtml = fs.readFileSync(path.resolve(__dirname, "../index.html"), "utf8");
 
   assert.ok(typeof WELCOME_INTRO_AUDIO_URL === "string" && WELCOME_INTRO_AUDIO_URL.endsWith(".mp3"));
@@ -830,12 +830,20 @@ test("Desktop & Mobile Instrument Walkthrough: every stop carries a real pre-bak
   assert.equal(fs.existsSync(absWelcome), true, `Missing welcome Leda MP3 on disk: ${absWelcome}`);
   assert.ok(fs.statSync(absWelcome).size > 50000, `Welcome Leda MP3 too small: ${absWelcome}`);
 
-  assert.equal(DESKTOP_BASIC_INTRO_STEPS.length, 6);
-  assert.equal(MOBILE_BASIC_INTRO_STEPS.length, 6);
+  assert.equal(DESKTOP_BASIC_INTRO_STEPS.length, 7, "Desktop walkthrough must include 7 stops (6 core + Calendar & Journal addendum)");
+  assert.equal(MOBILE_BASIC_INTRO_STEPS.length, 7, "Mobile walkthrough must include 7 stops (6 core + Calendar & Journal addendum)");
 
   for (const steps of [DESKTOP_BASIC_INTRO_STEPS, MOBILE_BASIC_INTRO_STEPS]) {
-    assert.equal(steps[steps.length - 1].isFinal, true);
+    const finalStep = steps[steps.length - 1];
+    assert.equal(finalStep.id, "calendar-journal", `${finalStep.platform} final addendum step must be calendar-journal`);
+    assert.equal(finalStep.isFinal, true);
+    assert.equal(steps.filter((s) => s.isFinal).length, 1, "Exactly one step may be marked isFinal");
+    assert.match(finalStep.body, /calendar/i, "Calendar & Journal addendum must describe the astronomical calendar");
+    assert.match(finalStep.body, /moon phases/i, "Calendar & Journal addendum must mention moon phases");
+    assert.match(finalStep.body, /sunrise/i, "Calendar & Journal addendum must mention sunrise/sunset");
+    assert.match(finalStep.body, /private|device/i, "Calendar & Journal addendum must state on-device privacy");
     for (const step of steps) {
+      assert.equal(step.body.includes("\u2014"), false, `Step ${step.platform}/${step.id} copy must not contain em dashes`);
       assert.ok(typeof step.audioUrl === "string" && step.audioUrl.endsWith(".mp3"), `Intro step ${step.platform}/${step.id} requires Leda MP3 audioUrl`);
       const absMp3 = path.resolve(__dirname, "..", step.audioUrl.replace(/^\.\//, ""));
       assert.equal(fs.existsSync(absMp3), true, `Missing Leda intro MP3 on disk: ${absMp3}`);
@@ -858,4 +866,15 @@ test("Desktop & Mobile Instrument Walkthrough: every stop carries a real pre-bak
       }
     }
   }
+
+  // Verify Desktop Step 7 opens right-side drawer while docking card left; Mobile Step 7 opens bottom journal sheet with card anchored top
+  const desktopJournalStep = DESKTOP_BASIC_INTRO_STEPS[6];
+  assert.equal(desktopJournalStep.desktopPreferSide, "left");
+  assert.ok(desktopJournalStep.desktopSelectors.includes("#desktop-calendar-journal-drawer"));
+  assert.ok(desktopJournalStep.desktopSelectors.includes("#desktop-calendar-trigger"));
+
+  const mobileJournalStep = MOBILE_BASIC_INTRO_STEPS[6];
+  assert.equal(mobileJournalStep.mobileOpensPanel, "journal");
+  assert.equal(mobileJournalStep.mobileCardAnchor, "top");
+  assert.ok(mobileJournalStep.mobileSelectors.includes("#mobile-sheet"));
 });

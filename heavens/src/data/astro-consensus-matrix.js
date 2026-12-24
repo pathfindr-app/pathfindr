@@ -785,7 +785,26 @@ export function buildSkyFormulaBreakdown({
   const infoA = CONSENSUS_BODIES[bodyAName] || { drive: bodyAName || "Active planet", verb: "engages" };
   const infoB = CONSENSUS_BODIES[bodyBName] || { drive: bodyBName || "Target point", verb: "anchors" };
   const signA = CONSENSUS_SIGNS[signAName] || null;
-  const asp = CONSENSUS_ASPECTS[aspectName] || null;
+  const MINOR_ASPECT_FALLBACK = {
+    Quincunx: { angle: 150, headline: "Subtle recalibration", direction: "asks for quiet adjustment between two unrelated sign temperaments" },
+    "Semi-Sextile": { angle: 30, headline: "Adjacent nuance", direction: "links neighboring signs through small, incremental awareness" },
+    "Semi-Square": { angle: 45, headline: "Minor friction", direction: "sparks a subtle nudge to refine a routine or habit" },
+    Quintile: { angle: 72, headline: "Creative spark", direction: "connects two drives through inventive pattern and craft" },
+    Sesquiquadrate: { angle: 135, headline: "Restless pivot", direction: "stirs minor pressure to clear an overlooked detail" },
+  };
+  const normAspectKey = String(aspectName || "").trim().toLowerCase();
+  const findAspectCaseInsensitive = (table) => {
+    if (!normAspectKey) return null;
+    for (const [k, v] of Object.entries(table)) {
+      if (k.toLowerCase() === normAspectKey) return v;
+    }
+    return null;
+  };
+  const asp = CONSENSUS_ASPECTS[aspectName]
+    || MINOR_ASPECT_FALLBACK[aspectName]
+    || findAspectCaseInsensitive(CONSENSUS_ASPECTS)
+    || findAspectCaseInsensitive(MINOR_ASPECT_FALLBACK)
+    || null;
   const fluencyA = getPlanetaryFluency(bodyAName, signAName);
   const orb = toFiniteNumberOrNull(orbDeg);
 

@@ -3024,16 +3024,16 @@
 
   /* Persistent minimized grab bar (`peek`) right above bottom dock (applied ONLY on spring settle!) */
   #mobile-sheet.mobile-sheet[data-detent="peek"]:not(.is-dragging):not(.is-animating) {
-    min-height: 40px !important;
-    height: 40px !important;
-    max-height: 40px !important;
+    min-height: 56px !important;
+    height: 56px !important;
+    max-height: 56px !important;
     overflow: hidden;
     border-top-color: var(--cmp-line) !important;
   }
 
   #mobile-sheet.mobile-sheet[data-detent="peek"]:not(.is-dragging):not(.is-animating) .mobile-sheet-head {
-    padding: 0 14px 2px !important;
-    min-height: 39px;
+    padding: 2px 14px 6px !important;
+    min-height: 54px;
     border-bottom: none;
   }
 

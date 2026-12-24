@@ -1773,12 +1773,14 @@ async function main() {
       : maxClearH;
     // Reserve >= 158px above the sheet for the dynamically scaled mini-map + NORTH/SOUTH HORIZON labels!
     const maxExpandedH = Math.max(desiredHalf, Math.floor(vh - dockH - topSafePx - 158));
+    const sheetHeadH = Math.ceil((mobileSheetEl?.querySelector?.(".mobile-sheet-head")?.offsetHeight || 52) + 2);
+    const peekH = Math.max(54, Math.min(68, sheetHeadH));
     return {
       vh,
       dockH,
       topSafePx,
       restingClearBottomY,
-      peek: 40,
+      peek: peekH,
       half: desiredHalf,
       full: maxExpandedH,
     };
@@ -2203,7 +2205,7 @@ async function main() {
     if (!silent) soundEngine.play("panelClose");
   }
 
-  function openMobileSheet(panelId, { toggle = true, detent = null } = {}) {
+  function openMobileSheet(panelId, { toggle = true, detent = null, customHeightPx = null } = {}) {
     if (!isMobileViewport() || !mobileSheetEl || !mobileSheetSlotEl) return;
     if (toggle && activeMobileSheet === panelId) {
       if (sheetDetent === "peek") {
@@ -2349,9 +2351,12 @@ async function main() {
     const resolvedDetent = panelId === "time"
       ? "half"
       : (detent || (wasAlreadyOpen ? (prevDetent === "half" ? "half" : "full") : "full"));
-    const shouldSpringOpen = (!wasAlreadyOpen || prevDetent === "peek") && resolvedDetent === "full" && panelId !== "time";
+    const explicitTourH = Number.isFinite(customHeightPx) && customHeightPx > 120 ? Math.round(customHeightPx) : null;
+    const shouldSpringOpen = !explicitTourH && (!wasAlreadyOpen || prevDetent === "peek") && resolvedDetent === "full" && panelId !== "time";
     syncMobileStageShift();
-    if (shouldSpringOpen) {
+    if (explicitTourH !== null) {
+      setMobileSheetDetent("full", { silent: true, customHeightPx: explicitTourH });
+    } else if (shouldSpringOpen) {
       const metrics = snapshotMobileSheetMetrics();
       const targetH = (wasAlreadyOpen && prevDetent === "peek" && Number.isFinite(mobileSheetLastExpandedH))
         ? Math.max(metrics.half, Math.min(metrics.full, mobileSheetLastExpandedH))
@@ -5255,7 +5260,8 @@ async function main() {
     if (!ptA && !ptB) return;
     const skipSkyDemo = Boolean(opts?.skipSkyDemo) || Boolean(activeDemo && activeDemo.kind === "transit_aspect") || appView === "wheel";
     const wasAlreadyActive = Boolean(compassState.active);
-    if (!wasAlreadyActive && appView !== "wheel") {
+    const inOnboardingTour = Boolean(typeof document !== "undefined" && document.body?.classList?.contains("is-onboarding-tour-open"));
+    if (!wasAlreadyActive && appView !== "wheel" && !inOnboardingTour) {
       setCompassMeasureActive(true, { silent: true, preserveSkyDemo: true, skipSkyDemo: true });
       compassState.openedByReading = true;
     }
@@ -15385,22 +15391,49 @@ async function main() {
     skyFocusPinEl.classList.toggle("is-below-rim", isBelowRim);
     skyFocusPinGlyphEl.textContent = pinGlyph;
     skyFocusPinLabelEl.textContent = pinText;
-    // Keep rim degree marker 100% clear of any open left FS floating panel or right Compass panel!
+    // Keep rim degree marker 100% clear of open side drawers AND any visible onboarding tour card!
+    const vw = window.innerWidth || 1440;
     const leftPanelOpen = Boolean(fsFloatingPanelEl && !fsFloatingPanelEl.hidden);
     const rightPanelOpen = Boolean(compassDrawerEl && !compassDrawerEl.hidden);
-    const leftSafeX = leftPanelOpen ? (fsFloatingPanelEl.getBoundingClientRect().right + 14) : 14;
-    const rightSafeX = rightPanelOpen ? (compassDrawerEl.getBoundingClientRect().left - 14) : (window.innerWidth - 14);
+    const cjDrawerEl = document.getElementById("desktop-calendar-journal-drawer");
+    const cjDrawerOpen = Boolean(cjDrawerEl && !cjDrawerEl.hidden);
+    let leftSafeX = leftPanelOpen ? (fsFloatingPanelEl.getBoundingClientRect().right + 14) : 14;
+    let rightSafeX = rightPanelOpen ? (compassDrawerEl.getBoundingClientRect().left - 14) : (vw - 14);
+    if (cjDrawerOpen) {
+      const cjRect = cjDrawerEl.getBoundingClientRect();
+      if (cjRect.width > 0) rightSafeX = Math.min(rightSafeX, cjRect.left - 14);
+    }
     let px = Math.round(proj.clientX);
     let py = Math.round(proj.clientY);
+    const tourCardEl = document.querySelector(".ob-tour-card");
+    if (tourCardEl && !tourCardEl.closest("[hidden]")) {
+      const tcRect = tourCardEl.getBoundingClientRect();
+      if (tcRect.width > 0 && tcRect.height > 0 && py >= (tcRect.top - 48) && py <= (tcRect.bottom + 48)) {
+        if ((tcRect.left + tcRect.width * 0.5) >= vw * 0.5) {
+          rightSafeX = Math.min(rightSafeX, tcRect.left - 16);
+        } else {
+          leftSafeX = Math.max(leftSafeX, tcRect.right + 16);
+        }
+      }
+    }
+    const pinW = Math.max(220, Math.ceil(skyFocusPinEl.offsetWidth || 260));
     let txPct = isBelowRim ? (u > 0.35 ? 6 : u < -0.35 ? -106 : -50) : -50;
     let tyPct = isBelowRim ? (v > 0.35 ? -125 : v < -0.35 ? 25 : -50) : -155;
-    // If anchored outside the left rim and it would clip behind the left Reading/Chart drawer, flip inward cleanly!
-    if (isBelowRim && u < -0.35 && (px - 220) < leftSafeX) {
+    // If anchored outside the left/right rim and it would clip behind a drawer or tour card, flip inward cleanly!
+    if (isBelowRim && u < -0.35 && (px - pinW) < leftSafeX) {
       txPct = 8;
       px = Math.max(px + 6, Math.round(leftSafeX));
-    } else if (isBelowRim && u > 0.35 && (px + 220) > rightSafeX) {
+    } else if (isBelowRim && u > 0.35 && (px + pinW) > rightSafeX) {
       txPct = -108;
       px = Math.min(px - 6, Math.round(rightSafeX));
+    } else if (txPct === -50) {
+      if ((px + pinW * 0.5) > rightSafeX) {
+        txPct = -104;
+        px = Math.min(px, Math.round(rightSafeX));
+      } else if ((px - pinW * 0.5) < leftSafeX) {
+        txPct = 4;
+        px = Math.max(px, Math.round(leftSafeX));
+      }
     }
     skyFocusPinEl.style.transform = `translate3d(${px}px, ${py}px, 0) translate(${txPct}%, ${tyPct}%)`;
     syncFocusPinBusIfChanged(!skyFocusPinEl.hidden, pinText);
@@ -15934,6 +15967,7 @@ async function main() {
     }
     skySight?.handleLocationChange?.(localProfile);
     calendarJournalController?.syncObserverChange?.();
+    onboardingController?.syncLocation?.();
     stateBus.dispatch(ACTION_TYPES.SET_OBSERVER, {
       observer: localProfile,
     });
@@ -17449,7 +17483,9 @@ async function main() {
     slotResizeObserver.observe(posterSlotEl);
   }
 
-  const isInstantBoot = cleanMode || isBenchmarkMode || isStudioRender;
+  const isInstantBoot = cleanMode || isBenchmarkMode || isStudioRender ||
+    ["1", "true", "yes"].includes(String(params.get("tour") || "").trim().toLowerCase()) ||
+    ["1", "true", "yes"].includes(String(params.get("onboarding") || "").trim().toLowerCase());
   const minSplashMs = isInstantBoot ? 0 : 950;
   const splashHoldMs = Math.max(0, minSplashMs - (performance.now() - tBoot0));
   const dismissLoadingVeil = () => {
@@ -19628,6 +19664,19 @@ async function main() {
     return `${deg}${placement.name || placement.sign || ""}`.trim() || "\u2014";
   }
 
+  function computeMobileTourSheetHeightPx() {
+    const metrics = snapshotMobileSheetMetrics();
+    const crownEl = document.getElementById("mobile-crown");
+    const crownRect = crownEl ? crownEl.getBoundingClientRect() : null;
+    const crownBottom = crownRect && crownRect.bottom > 20 ? Math.ceil(crownRect.bottom) : 48;
+    const tourCardEl = document.querySelector("#ob-app-tour .ob-tour-card");
+    const cardRect = tourCardEl ? tourCardEl.getBoundingClientRect() : null;
+    const estCardH = cardRect && cardRect.height > 80 ? Math.ceil(cardRect.height) : 225;
+    const topClearance = crownBottom + 4 + estCardH + 10;
+    const availH = Math.floor(metrics.vh - metrics.dockH - topClearance);
+    return Math.max(metrics.half, Math.min(metrics.full, availH));
+  }
+
   onboardingController = createOnboardingTourController({
     isUserSignedIn: () => isAuthSignedInNow(),
     onApplyBirthProfile: (profileObj) => {
@@ -19776,6 +19825,12 @@ async function main() {
       timelineSpan,
       compassActive: Boolean(compassState.active),
       hasActiveAspectDemo: Boolean(activeDemo && !compassState.active),
+      calendarJournalOpen: Boolean(
+        isMobileViewport()
+          ? activeMobileSheet === "journal"
+          : calendarJournalController?.isDesktopOpen?.()
+      ),
+      calendarJournalView: calendarJournalController?.getState?.()?.view || "calendar",
     }),
     onEnterExplorer: () => {
       if (isTarotIntro) {
@@ -19827,7 +19882,11 @@ async function main() {
       const isReadingStep = stepId === "daily-reading" || stepId === "reading-aspects";
       const isChartStep = stepId === "birth-chart";
       const isSkyKeyStep = stepId === "sky-key";
+      const isCalendarJournalStep = stepId === "calendar-journal";
 
+      if (stepId === "timeline-speed" || isCalendarJournalStep) {
+        if (activeMode !== "local") setMode("local");
+      }
       if (isMobileViewport()) {
         if (stepId !== "themes-veils") mobileInstruments?.closeOrbitalView?.();
         if (stepId !== "skysight-print" && stepId !== "saved-moments") mobileInstruments?.closeSavedMoments?.();
@@ -19835,7 +19894,7 @@ async function main() {
         if (!isCompassStep && compassState.active) {
           setCompassMeasureActive(false, { silent: true });
         }
-        if (!isReadingStep && !isChartStep && !isSkyKeyStep && stepId !== "monthly-outlook" && stepId !== "your-sky" && activeMobileSheet) {
+        if (!isReadingStep && !isChartStep && !isSkyKeyStep && !isCalendarJournalStep && stepId !== "monthly-outlook" && stepId !== "your-sky" && activeMobileSheet) {
           closeMobileSheet({ silent: true });
         }
         return;
@@ -19845,6 +19904,9 @@ async function main() {
       }
       if (stepId !== "skysight-print") {
         desktopInstruments?.closeSavedMoments?.();
+      }
+      if (!isCalendarJournalStep && calendarJournalController?.isDesktopOpen?.()) {
+        calendarJournalController.closeDesktop({ silent: true });
       }
       if (!isCompassStep && compassState.active) {
         setCompassMeasureActive(false, { silent: true });
@@ -19869,7 +19931,7 @@ async function main() {
       if (isMobileViewport()) {
         if (open) {
           if (activeMode !== "local") setMode("local");
-          openMobileSheet("reading", { toggle: false, detent: "half" });
+          openMobileSheet("reading", { toggle: false, detent: "full", customHeightPx: computeMobileTourSheetHeightPx() });
         } else if (activeMobileSheet === "reading") {
           closeMobileSheet({ silent: true });
         }
@@ -19894,19 +19956,35 @@ async function main() {
         const bodies = (currentSkyState?.planets || []).filter((p) => toFiniteNumberOrNull(p.eclLonDeg) !== null);
         let pairA = bodies.find((p) => p.name === "Venus") || bodies[0];
         let pairB = bodies.find((p) => p.name === "Mars") || bodies.find((p) => p.name === "Jupiter") || bodies[1];
-        // Pick tightest live major aspect pair if available
-        let bestOrb = Infinity;
+        // Prefer tightest live MAJOR Ptolemaic aspect pair first, falling back to any tight aspect
+        const MAJOR_SET = new Set(["Conjunction", "Sextile", "Square", "Trine", "Opposition"]);
+        let bestMajorOrb = Infinity;
+        let bestAnyOrb = Infinity;
+        let anyA = null;
+        let anyB = null;
         for (let i = 0; i < bodies.length; i += 1) {
           for (let j = i + 1; j < bodies.length; j += 1) {
             const delta = computeEclipticDeltaDeg(bodies[i].eclLonDeg, bodies[j].eclLonDeg);
             const hit = delta !== null ? findCompassAspectForDelta(delta) : null;
             const matchOrb = toFiniteNumberOrNull(hit?.match?.orb);
-            if (matchOrb !== null && matchOrb < bestOrb) {
-              bestOrb = matchOrb;
-              pairA = bodies[i];
-              pairB = bodies[j];
+            const matchName = hit?.match?.name || "";
+            if (matchOrb !== null) {
+              if (MAJOR_SET.has(matchName) && matchOrb < bestMajorOrb) {
+                bestMajorOrb = matchOrb;
+                pairA = bodies[i];
+                pairB = bodies[j];
+              }
+              if (matchOrb < bestAnyOrb) {
+                bestAnyOrb = matchOrb;
+                anyA = bodies[i];
+                anyB = bodies[j];
+              }
             }
           }
+        }
+        if (!Number.isFinite(bestMajorOrb) && anyA && anyB) {
+          pairA = anyA;
+          pairB = anyB;
         }
         if (pairA && pairB) {
           compassState.armedSlot = "A";
@@ -19954,9 +20032,31 @@ async function main() {
       if (open) desktopInstruments?.openSavedMoments?.();
       else desktopInstruments?.closeSavedMoments?.();
     },
+    onOpenCalendarJournal: (open = true, { view = null } = {}) => {
+      if (isMobileViewport()) {
+        if (open) {
+          if (activeMobileSheet !== "journal") {
+            openMobileSheet("journal", { toggle: false, detent: "full", customHeightPx: computeMobileTourSheetHeightPx() });
+          } else {
+            setMobileSheetDetent("full", { silent: true, customHeightPx: computeMobileTourSheetHeightPx() });
+          }
+          calendarJournalController?.renderMobile?.({ view: view || "calendar", resetScroll: true });
+        } else if (activeMobileSheet === "journal") {
+          closeMobileSheet({ silent: true });
+        }
+        return;
+      }
+      if (open) {
+        if (activeFsPanel) closeFsFloatingPanel({ silent: true });
+        calendarJournalController?.openDesktop?.({ view: view || "calendar" });
+      } else {
+        calendarJournalController?.closeDesktop?.({ silent: true });
+      }
+    },
     onCleanupTourDemos: () => {
       desktopInstruments?.closeViewOrb?.();
       desktopInstruments?.closeSavedMoments?.();
+      calendarJournalController?.closeDesktop?.({ silent: true });
       mobileInstruments?.closeAllPopovers?.();
       cleanupTourTransientDemos({ keepCompass: false, keepAspectDemo: false, keep3d: false });
       restoreTourTimelineStateIfNeeded();
@@ -19965,6 +20065,9 @@ async function main() {
       if (activeDemo && !compassState.active) {
         tourActivatedDemo = false;
         clearSkyDemo({ preservePersonalOverlay: true });
+        if (isMobileViewport() && activeMobileSheet === "reading") {
+          setMobileSheetDetent("full", { silent: true, customHeightPx: computeMobileTourSheetHeightPx() });
+        }
         return;
       }
       if (activeMode !== "local") setMode("local");
@@ -19979,6 +20082,9 @@ async function main() {
       if (firstRow) {
         tourActivatedDemo = true;
         firstRow.click();
+        if (isMobileViewport() && activeMobileSheet === "reading") {
+          setMobileSheetDetent("peek", { silent: true });
+        }
       }
     },
     onLaunchSkySight: () => {
@@ -20038,7 +20144,13 @@ async function main() {
         setMode("local");
       }
       if (panelName !== "time") restoreTourTimelineStateIfNeeded();
-      if (panelName) openMobileSheet(panelName, { toggle: false, detent: "half" });
+      if (panelName) {
+        openMobileSheet(panelName, {
+          toggle: false,
+          detent: panelName === "time" ? "half" : "full",
+          customHeightPx: panelName === "time" ? null : computeMobileTourSheetHeightPx(),
+        });
+      }
     },
     onCloseMobileDock: () => {
       if (!isMobileViewport()) return;
@@ -21686,15 +21798,18 @@ async function main() {
 
   // Local-data erase callback is handled deterministically via `createHeavensAccountDrawer({ onEraseLocalData })`.
 
-  // Non-blocking Consent + Box-Free Voiced Leda Instrument Onboarding (Desktop & Mobile)
-  // Launches smoothly right after exiting the Tarot poster on first visit; easy 1-tap Skip at every step.
+  // Non-blocking Consent + Box-Free Voiced Leda First-Time User Guide (Desktop, Mobile Web & iOS)
+  // Launches cleanly right after the splash veil clears on first visit; easy 1-tap Skip at every step.
+  const isTruthyUrlFlag = (v) => {
+    const s = String(v || "").trim().toLowerCase();
+    return s === "1" || s === "true" || s === "yes";
+  };
   const hasDuneDeepLink = Boolean(activeDuneShowing) || params.has("theater") || params.has("dune");
-  const explicitOnboardingParam = params.get("onboarding") === "1" || params.get("tour") === "1";
+  const explicitOnboardingParam = isTruthyUrlFlag(params.get("onboarding")) || isTruthyUrlFlag(params.get("tour"));
   const shouldAutoOnboard = !cleanMode && !isStudioRender && !isShopMode && !hasDuneDeepLink &&
-    (explicitOnboardingParam || isTarotIntro) &&
     shouldAutoLaunchOnboarding({ searchParams: params, isBenchmarkMode });
   if (shouldAutoOnboard) {
-    const forceTourOnly = params.get("tour") === "1" && params.get("onboarding") !== "1";
+    const forceTourOnly = isTruthyUrlFlag(params.get("tour")) && !isTruthyUrlFlag(params.get("onboarding"));
     let onboardingAutoLaunched = false;
     const triggerAutoOnboarding = () => {
       if (onboardingAutoLaunched || isGuidedTourOpen || isPrintStudioOpen || skySight?.isActive?.()) return;
@@ -21709,7 +21824,7 @@ async function main() {
       }
     };
 
-    // Keep Tarot poster single-layer and launch Leda's box-free welcome smoothly right after Tarot exit
+    // Keep Tarot poster single-layer when ?intro=1 is active; otherwise wait until splash clears
     if (isTarotIntro && !explicitOnboardingParam) {
       const unsubTarotExit = stateBus.subscribe((fullState) => {
         if (onboardingAutoLaunched) {
@@ -21724,7 +21839,10 @@ async function main() {
         }
       });
     } else {
-      setTimeout(() => triggerAutoOnboarding(), 560);
+      const revealDelayMs = explicitOnboardingParam
+        ? 180
+        : Math.max(760, Math.round(splashHoldMs) + 740);
+      setTimeout(() => triggerAutoOnboarding(), revealDelayMs);
     }
   } else {
     if (!isStudioRender) {

@@ -116,3 +116,31 @@ test("buildSkyFormulaBreakdown enforces Gate-0 Astronomy vs Astrology separation
   assert.match(formula.synthesis, /Mars/);
   assert.match(formula.synthesis, /building toward exactness/);
 });
+
+test("buildSkyFormulaBreakdown resolves all 5 COMPASS_ASPECTS minor aspects case-insensitively without Open Angle fallback", () => {
+  const minorCases = [
+    ["Quincunx", 150],
+    ["Semi-Sextile", 30],
+    ["Semi-Square", 45],
+    ["Quintile", 72],
+    ["Sesquiquadrate", 135],
+    ["semi-sextile", 30],
+    ["semi-square", 45],
+  ];
+  for (const [name, angle] of minorCases) {
+    const out = buildSkyFormulaBreakdown({
+      domain: "astrology",
+      bodyAName: "Moon",
+      signAName: "Cancer",
+      bodyBName: "Venus",
+      signBName: "Gemini",
+      aspectName: name,
+      aspectAngleDeg: angle,
+      orbDeg: 0.8,
+    });
+    const angleStep = out.steps.find((s) => s.num === "3 · ANGLE");
+    assert.ok(angleStep, `missing 3 · ANGLE for ${name}`);
+    assert.notEqual(angleStep.label, "Open Angle", `${name} must not fall back to Open Angle`);
+    assert.match(angleStep.label, new RegExp(`${angle}°`), `${name} should report ${angle}°`);
+  }
+});

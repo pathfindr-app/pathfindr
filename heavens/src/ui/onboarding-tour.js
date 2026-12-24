@@ -718,9 +718,9 @@ export const APP_TOUR_STEPS = Object.freeze([
     audioUrl: "./assets/audio/onboarding/step_1_your_sky.mp3",
     kicker: "01 \u00b7 YOUR BIRTH SKY",
     title: "Your Natal Chart & Living Sky",
-    body: "Hey, I\u2019m Leda \u2014 I\u2019ll walk you through the sky instrument. Feel free to click around as we go. Switch between Today\u2019s Sky and Birth Sky anytime, or tap any star, planet, or constellation right on the map for its astronomical stats and lore.",
-    desktopBody: "Hey, I\u2019m Leda \u2014 I\u2019ll walk you through the sky instrument. Feel free to click around as we go. Toggle between Today\u2019s Sky and your Birth Sky anytime, or click any star, planet, or constellation directly on the live map.",
-    mobileBody: "Hey, I\u2019m Leda \u2014 your natal chart is inscribed on the live folio. Switch between Today and Birth anytime, tap Chart in the dock for your full placements, or tap any star or constellation on the map.",
+    body: "Hey, I\u2019m Leda. I\u2019ll walk you through the sky instrument. Feel free to click around as we go. Switch between Today\u2019s Sky and Birth Sky anytime, or tap any star, planet, or constellation right on the map for its astronomical stats and lore.",
+    desktopBody: "Hey, I\u2019m Leda. I\u2019ll walk you through the sky instrument. Feel free to click around as we go. Toggle between Today\u2019s Sky and your Birth Sky anytime, or click any star, planet, or constellation directly on the live map.",
+    mobileBody: "Hey, I\u2019m Leda. Your natal chart is inscribed on the live folio. Switch between Today and Birth anytime, tap Chart in the dock for your full placements, or tap any star or constellation on the map.",
     desktopSelectors: ["#fs-control-bar", "#st-natal-plate", "#top-mode-nav"],
     desktopSecondarySelectors: ["#fs-control-bar", "#top-mode-nav"],
     mobileSelectors: ['#mobile-glyph-dock [data-dock-panel="chart"]', "#mobile-glyph-dock"],
@@ -777,9 +777,9 @@ export const APP_TOUR_STEPS = Object.freeze([
     audioUrl: "./assets/audio/onboarding/step_4_compass_astronomy.mp3",
     kicker: "04 \u00b7 CELESTIAL INSTRUMENTS",
     title: "Brass Compass & Live Ephemeris",
-    body: "Open the Brass Compass to measure exact separations between any two targets \u2014 astrological aspects between planets and natal points, or true astronomical arcs and live altitudes across all 88 IAU constellations.",
-    desktopBody: "Click the Brass Compass orb anytime to measure exact separations between any two targets \u2014 astrological aspects between planets and natal points, or true astronomical arcs, altitudes, and traversed regions across all 88 IAU constellations.",
-    mobileBody: "Tap the Brass Compass icon up top to measure exact separations between any two targets \u2014 planetary aspects for chart bodies, or true astronomical arcs across all 88 IAU constellations.",
+    body: "Open the Brass Compass to measure exact separations between any two targets: astrological aspects between planets and natal points, or true astronomical arcs and live altitudes across all 88 IAU constellations.",
+    desktopBody: "Click the Brass Compass orb anytime to measure exact separations between any two targets: astrological aspects between planets and natal points, or true astronomical arcs, altitudes, and traversed regions across all 88 IAU constellations.",
+    mobileBody: "Tap the Brass Compass icon up top to measure exact separations between any two targets: planetary aspects for chart bodies, or true astronomical arcs across all 88 IAU constellations.",
     desktopSelectors: ["#compass-drawer", "#desktop-compass-orb", "#btn-fs-compass", "#btn-top-compass", "#st-ephemeris-plate"],
     desktopSecondarySelectors: ["#compass-drawer", "#btn-fs-compass"],
     mobileSelectors: ["#btn-mobile-compass-orb", "#btn-mobile-compass", "#mobile-crown"],
@@ -857,106 +857,112 @@ export const APP_TOUR_STEPS = Object.freeze([
 export const WELCOME_INTRO_AUDIO_URL = "./assets/audio/onboarding/intro_welcome.mp3";
 
 /**
- * Crisp ~90s Platform-Specific Instrument Walkthrough (Desktop & Mobile)
- * Pure "how to use this celestial instrument" orientation — pre-baked Leda voice,
- * voice-paced auto-advance with Pause/Resume & instant Skip, spotlighting 100% live
- * visible controls on each viewport.
+ * Crisp ~85s Platform-Specific Instrument Walkthrough (Desktop & Mobile)
+ * Concise, accurate orientation with pre-baked Leda voice, voice-paced auto-advance,
+ * Pause/Resume, instant Skip, and live interactive controls (including Calendar & Journal).
  */
 export const DESKTOP_BASIC_INTRO_STEPS = Object.freeze([
   Object.freeze({
     id: "your-sky",
     platform: "desktop",
     audioUrl: "./assets/audio/onboarding/intro_1_living_sky.mp3",
-    estSec: 19,
-    kicker: "01 \u00b7 LIVING SKY WHEEL",
-    title: "Today\u2019s Sky & Your Birth Sky",
-    body: "Switch between Today\u2019s Sky and your Birth Sky up top. Cyan rings mark live planets overhead right now; gold diamonds mark your fixed birth sky. Click any star, planet, or constellation directly on the wheel.",
-    desktopSelectors: ["#fs-control-bar"],
+    estSec: 12,
+    kicker: "01 \u00b7 LIVING SKY",
+    title: "Today\u2019s Sky & Birth Sky",
+    body: "Switch between Today and Birth up top. Cyan markers track planets overhead now; gold diamonds mark your birth sky. Click any star, planet, or constellation.",
+    desktopSelectors: ["#fs-control-bar .fs-pill-group", "#fs-control-bar"],
     desktopSecondarySelectors: ["#desktop-veil-toolbar"],
     desktopPreferSide: "left",
     showBigThree: false,
     interactiveKind: "sky-mode",
-    tip: "Try switching Today and Birth, or click any planet right on the wheel.",
   }),
   Object.freeze({
     id: "reading-aspects",
     platform: "desktop",
     audioUrl: "./assets/audio/onboarding/intro_2_reading_desktop.mp3",
-    estSec: 23,
-    kicker: "02 \u00b7 READING, WEATHER & ASPECTS",
-    title: "Your Reading vs. Aspects",
-    body: "Reading translates how today\u2019s live sky activates your birth chart over the next 24 hours (7- and 30-day outlooks unlock with full access), plus Sky Weather for everyone. Aspects are the exact geometric angles and glowing beams showing why a reading lights up.",
+    estSec: 13,
+    kicker: "02 \u00b7 READING & ASPECTS",
+    title: "Daily Reading & Aspects",
+    body: "Reading translates how today\u2019s sky activates your chart across Now, 24h, and multi-day outlooks, plus Sky Weather. Click any active aspect inside to trace its beam.",
     desktopSelectors: ["#fs-floating-panel", "#btn-fs-reading"],
     desktopSecondarySelectors: ["#btn-fs-reading"],
     desktopOpensPanel: "reading",
     desktopPreferSide: "right",
     showBigThree: false,
     interactiveKind: "daily-aspect",
-    tip: "Click any active line in your Reading to light up its exact beam on the sky.",
   }),
   Object.freeze({
     id: "birth-chart",
     platform: "desktop",
     audioUrl: "./assets/audio/onboarding/intro_3_chart_desktop.mp3",
-    estSec: 16,
-    kicker: "03 \u00b7 FIXED BIRTH BLUEPRINT",
+    estSec: 11,
+    kicker: "03 \u00b7 BIRTH CHART",
     title: "Your Birth Chart",
-    body: "Chart is your fixed birth blueprint \u2014 a permanent snapshot of where the planets stood when you were born. You\u2019re viewing an example chart until you cast your own birth sky right here, or skip ahead for now.",
+    body: "Chart maps where every planet stood at your birth. You\u2019re viewing a sample chart now. Cast your own here, calculated privately on your device.",
     desktopSelectors: ["#fs-floating-panel", "#btn-fs-chart"],
     desktopSecondarySelectors: ["#btn-fs-chart"],
     desktopOpensPanel: "chart",
     desktopPreferSide: "right",
     showBigThree: false,
     interactiveKind: "birth-chart",
-    tip: "Everything calculates privately on your device.",
   }),
   Object.freeze({
     id: "sky-key",
     platform: "desktop",
     audioUrl: "./assets/audio/onboarding/intro_4_sky_key.mp3",
-    estSec: 15,
-    kicker: "04 \u00b7 SKY KEY & LIVE VISIBILITY",
-    title: "Find Any Planet Instantly",
-    body: "Sky Key jumps straight to any live planet or constellation without hunting around the wheel. Watch for the glowing dot beside a planet \u2014 that means it is above your horizon and visible right this moment.",
+    estSec: 10,
+    kicker: "04 \u00b7 SKY KEY",
+    title: "Sky Key",
+    body: "Sky Key jumps straight to any planet or constellation on the wheel. A glowing dot beside a planet means it is above your horizon.",
     desktopSelectors: ["#fs-floating-panel", "#btn-fs-ephemeris"],
     desktopSecondarySelectors: ["#btn-fs-ephemeris"],
     desktopOpensPanel: "ephemeris",
     desktopPreferSide: "right",
     showBigThree: false,
     interactiveKind: null,
-    tip: "Glowing dot = above your horizon right now.",
   }),
   Object.freeze({
     id: "timeline-speed",
     platform: "desktop",
     audioUrl: "./assets/audio/onboarding/intro_5_timeline_desktop.mp3",
-    estSec: 17,
-    kicker: "05 \u00b7 LIVE TIMELINE & SPEED",
+    estSec: 11,
+    kicker: "05 \u00b7 TIMELINE",
     title: "Move Through Time",
-    body: "Press Play or drag the bottom scrubber to glide across 24 hours and watch planets and active aspect beams shift live. Use the speed control on the right to adjust pace, or look 7 and 30 days ahead.",
+    body: "Press Play or drag the bottom rail across hours, days, or a month to watch planets shift live. Click Now to reset.",
     desktopSelectors: ["#studio-rail"],
-    desktopSecondarySelectors: ["#speed-control", "#btn-play"],
-    desktopSecondaryUnion: true,
+    desktopSecondarySelectors: [],
     desktopPreferSide: "left",
     showBigThree: false,
     interactiveKind: "timeline",
-    tip: "Watch the sky shift live, or tap Now to snap back to this moment.",
   }),
   Object.freeze({
     id: "compass-explore",
     platform: "desktop",
     audioUrl: "./assets/audio/onboarding/intro_6_compass_desktop.mp3",
-    estSec: 18,
-    kicker: "06 \u00b7 COMPASS, THEMES & READY",
-    title: "Measure & Make It Yours",
-    body: "Up top, open the Brass Compass to measure angles between any two targets right on the live map, or pick them from Sky Key. Switch Themes and Sky Veils up here too. Whenever you want deeper lessons, open Guide on the left.",
-    desktopSelectors: ["#desktop-compass-orb"],
+    estSec: 12,
+    kicker: "06 \u00b7 COMPASS & THEMES",
+    title: "Compass, Themes & Guide",
+    body: "Open the Compass icon up top to measure angles between any two sky or chart targets. Switch themes and View beside it, or open Guide in the top-left bar.",
+    desktopSelectors: ["#compass-drawer", "#desktop-compass-orb"],
     desktopSecondarySelectors: ["#desktop-theme-dropdown", "#view-orb-instrument"],
     desktopSecondaryUnion: true,
     desktopPreferSide: "left",
     showBigThree: false,
     interactiveKind: "compass",
-    tip: "Tap two planets on the map or pick them from Sky Key to measure.",
+  }),
+  Object.freeze({
+    id: "calendar-journal",
+    platform: "desktop",
+    audioUrl: "./assets/audio/onboarding/intro_7_journal_desktop.mp3",
+    estSec: 13,
+    kicker: "07 \u00b7 CALENDAR & JOURNAL",
+    title: "Calendar & Journal",
+    body: "Open Calendar & Journal up top for moon phases, sunrise, and sunset across 1850 to 2050. Mark days, jump to any sky, and keep private notes on your device.",
+    desktopSelectors: ["#desktop-calendar-journal-drawer", "#desktop-calendar-trigger"],
+    desktopSecondarySelectors: [],
+    desktopPreferSide: "left",
+    showBigThree: false,
+    interactiveKind: "calendar-journal",
     isFinal: true,
   }),
 ]);
@@ -965,98 +971,108 @@ export const MOBILE_BASIC_INTRO_STEPS = Object.freeze([
   Object.freeze({
     id: "your-sky",
     platform: "mobile",
-    audioUrl: "./assets/audio/onboarding/intro_1_living_sky.mp3",
-    estSec: 19,
-    kicker: "01 \u00b7 LIVING SKY WHEEL",
-    title: "Today\u2019s Sky & Your Birth Sky",
-    body: "Switch between Today and Birth up top. Cyan rings mark live planets overhead right now; gold diamonds mark your fixed birth sky. Tap any star, planet, or constellation directly on the wheel.",
-    mobileSelectors: ["#mobile-crown", "#mobile-chalk-stage-bar"],
-    mobileSecondarySelectors: ["#mobile-chalk-stage-bar"],
+    audioUrl: "./assets/audio/onboarding/intro_1_living_sky_mobile.mp3",
+    estSec: 12,
+    kicker: "01 \u00b7 LIVING SKY",
+    title: "Today\u2019s Sky & Birth Sky",
+    body: "Switch between Today and Birth up top. Cyan markers track planets overhead now; gold diamonds mark your birth sky. Pinch to zoom, or tap any star or planet.",
+    mobileSelectors: ["#mobile-crown .mobile-mode-nav", "#mobile-crown"],
+    mobileSecondarySelectors: [],
     mobileOpensPanel: null,
     mobileCardAnchor: "bottom",
     showBigThree: false,
     interactiveKind: "sky-mode",
-    tip: "Pinch to zoom, or tap any planet on the live wheel.",
   }),
   Object.freeze({
     id: "reading-aspects",
     platform: "mobile",
     audioUrl: "./assets/audio/onboarding/intro_2_reading_mobile.mp3",
-    estSec: 21,
-    kicker: "02 \u00b7 READING, WEATHER & ASPECTS",
-    title: "Your Reading vs. Aspects",
-    body: "Reading translates how today\u2019s live sky activates your birth chart over the next 24 hours (7- and 30-day outlooks unlock with full access), plus Sky Weather for everyone. Aspects beside it shows the exact angles and glowing beams behind each reading.",
+    estSec: 13,
+    kicker: "02 \u00b7 READING & ASPECTS",
+    title: "Daily Reading & Aspects",
+    body: "Reading translates how today\u2019s sky activates your chart across Now, 24h, and multi-day outlooks, plus Sky Weather. Open Aspects beside it to trace any beam.",
     mobileSelectors: ["#mobile-sheet", "#mobile-glyph-dock"],
-    mobileSecondarySelectors: ["#mobile-glyph-dock"],
+    mobileSecondarySelectors: [],
     mobileOpensPanel: "reading",
     mobileCardAnchor: "top",
     showBigThree: false,
     interactiveKind: "daily-aspect",
-    tip: "Tap any active reading signal to trace its live beam on the sky.",
   }),
   Object.freeze({
     id: "birth-chart",
     platform: "mobile",
     audioUrl: "./assets/audio/onboarding/intro_3_chart_mobile.mp3",
-    estSec: 15,
-    kicker: "03 \u00b7 FIXED BIRTH BLUEPRINT",
+    estSec: 11,
+    kicker: "03 \u00b7 BIRTH CHART",
     title: "Your Birth Chart",
-    body: "Chart holds your fixed birth blueprint \u2014 a permanent snapshot of where the planets stood when you were born. You\u2019re seeing an example chart until you cast your own birth sky right here, or skip ahead for now.",
+    body: "Chart maps where every planet stood at your birth. You\u2019re viewing a sample chart now. Cast your own here, calculated privately on your device.",
     mobileSelectors: ["#mobile-sheet", "#mobile-glyph-dock"],
-    mobileSecondarySelectors: ["#mobile-glyph-dock"],
+    mobileSecondarySelectors: [],
     mobileOpensPanel: "chart",
     mobileCardAnchor: "top",
     showBigThree: false,
     interactiveKind: "birth-chart",
-    tip: "Calculated 100% privately on your device.",
   }),
   Object.freeze({
     id: "sky-key",
     platform: "mobile",
     audioUrl: "./assets/audio/onboarding/intro_4_sky_key.mp3",
-    estSec: 15,
-    kicker: "04 \u00b7 SKY KEY & LIVE VISIBILITY",
-    title: "Find Any Planet Instantly",
-    body: "Sky Key jumps straight to any live planet or constellation without hunting around the wheel. Watch for the glowing dot beside a planet \u2014 that means it is above your horizon and visible right this moment.",
+    estSec: 10,
+    kicker: "04 \u00b7 SKY KEY",
+    title: "Sky Key",
+    body: "Sky Key jumps straight to any planet or constellation on the wheel. A glowing dot beside a planet means it is above your horizon.",
     mobileSelectors: ["#mobile-sheet", "#mobile-glyph-dock"],
-    mobileSecondarySelectors: ["#mobile-glyph-dock"],
+    mobileSecondarySelectors: [],
     mobileOpensPanel: "skykey",
     mobileCardAnchor: "top",
     showBigThree: false,
     interactiveKind: null,
-    tip: "Glowing dot = above your horizon right now.",
   }),
   Object.freeze({
     id: "timeline-speed",
     platform: "mobile",
     audioUrl: "./assets/audio/onboarding/intro_5_timeline_mobile.mp3",
-    estSec: 16,
+    estSec: 12,
     kicker: "05 \u00b7 TOP TIMELINE",
     title: "Move Through Time",
-    body: "Press Play or drag across the top timeline to glide through 24 hours and watch planets and aspect beams shift live. Tap the range pill on the right to change spans or jump back to Now.",
+    body: "Press Play or drag the top timeline to watch planets and beams shift live. Tap the range button on the right to switch spans or reset.",
     mobileSelectors: ["#mobile-edge-timeline"],
-    mobileSecondarySelectors: ["#mobile-crown"],
+    mobileSecondarySelectors: [],
     mobileOpensPanel: null,
     mobileCardAnchor: "bottom",
     showBigThree: false,
     interactiveKind: "timeline",
-    tip: "Drag directly along the top bar to watch the sky move.",
   }),
   Object.freeze({
     id: "compass-explore",
     platform: "mobile",
     audioUrl: "./assets/audio/onboarding/intro_6_compass_mobile.mp3",
-    estSec: 17,
-    kicker: "06 \u00b7 COMPASS, VIEWS & READY",
-    title: "Measure & Explore",
-    body: "Up top, tap the Brass Compass to measure angles right on the live map, or pick targets straight from Sky Key. Themes and live Sky Sight live up here too. Tap Start Exploring whenever you\u2019re ready.",
-    mobileSelectors: ["#btn-mobile-compass-orb"],
-    mobileSecondarySelectors: ["#mobile-view-orb", "#btn-mobile-skysight-orb"],
+    estSec: 11,
+    kicker: "06 \u00b7 COMPASS & SIGHT",
+    title: "Compass, View & Sky Sight",
+    body: "Tap the Compass icon up top to measure angles between any two sky or chart targets. Themes, View, and Sky Sight sit beside it.",
+    mobileSelectors: ["#mobile-view-orb", "#btn-mobile-compass-orb", "#btn-mobile-skysight-orb"],
+    mobilePrimaryUnion: true,
+    mobileSecondarySelectors: [],
     mobileOpensPanel: null,
     mobileCardAnchor: "bottom",
     showBigThree: false,
     interactiveKind: "compass",
-    tip: "Tap Compass and pick two targets on the map or from Sky Key.",
+  }),
+  Object.freeze({
+    id: "calendar-journal",
+    platform: "mobile",
+    audioUrl: "./assets/audio/onboarding/intro_7_journal_mobile.mp3",
+    estSec: 13,
+    kicker: "07 \u00b7 CALENDAR & JOURNAL",
+    title: "Calendar & Journal",
+    body: "Tap Journal below for a calendar of moon phases, sunrise, and sunset across 1850 to 2050. Mark days, jump to any sky, and keep private notes on your device.",
+    mobileSelectors: ["#mobile-sheet", '#mobile-glyph-dock [data-dock-panel="journal"]', "#mobile-glyph-dock"],
+    mobileSecondarySelectors: [],
+    mobileOpensPanel: "journal",
+    mobileCardAnchor: "top",
+    showBigThree: false,
+    interactiveKind: "calendar-journal",
     isFinal: true,
   }),
 ]);
@@ -1262,6 +1278,7 @@ export function createOnboardingTourController(options = {}) {
     onDemoCompass = null,
     onOpenOrbitalView = null,
     onOpenSavedMoments = null,
+    onOpenCalendarJournal = null,
     onCleanupTourDemos = null,
     onTourClose = null,
     isMobileViewport = () =>
@@ -1895,14 +1912,13 @@ export function createOnboardingTourController(options = {}) {
               </span>
               <button type="button" class="ob-tour-voice-btn ob-welcome-voice-toggle" aria-pressed="true">Mute</button>
             </div>
-            <span class="ob-kicker ob-kicker--leda">LEDA &middot; INSTRUMENT GUIDE</span>
             <h2 id="ob-welcome-heading" class="ob-modal-title ob-modal-title--welcome">Welcome to Pathfindr.</h2>
-            <p class="ob-modal-sub ob-modal-sub--welcome">This is the live sky above <strong id="ob-welcome-location" class="ob-welcome-location">${escapeHtml(getLiveObserverLocationLabel())}</strong>. Tap below and I&#x2019;ll walk you through how to use this celestial instrument &mdash; or skip straight into the sky.</p>
+            <p class="ob-modal-sub ob-modal-sub--welcome">This is the live sky above <strong id="ob-welcome-location" class="ob-welcome-location">${escapeHtml(getLiveObserverLocationLabel())}</strong>. Take a quick 7-step tour, or jump straight in.</p>
           </header>
 
           <div class="ob-welcome-actions">
             <button type="button" id="ob-welcome-sample-tour" class="ob-btn ob-btn--primary">
-              <span>Show me how to use this</span>
+              <span>Take the tour</span>
               <span class="ob-btn-arrow" aria-hidden="true">&rarr;</span>
             </button>
             <button type="button" id="ob-welcome-skip" class="ob-btn ob-btn--secondary ob-btn--skip-prominent">
@@ -1911,7 +1927,7 @@ export function createOnboardingTourController(options = {}) {
             </button>
             <div class="ob-secondary-links">
               <button type="button" id="ob-welcome-inscribe" class="ob-link-btn">
-                Enter my birth sky directly
+                Cast my birth sky
               </button>
               <details class="ob-mobile-perm-note">
                 <summary class="ob-mobile-perm-summary">Permissions</summary>
@@ -1978,7 +1994,7 @@ export function createOnboardingTourController(options = {}) {
             </div>
 
             <p id="ob-time-unknown-note" class="ob-time-note" hidden>
-              Cast at local noon &mdash; Rising Sign requires an exact birth minute.
+              Cast at local noon. Rising Sign requires an exact birth minute.
             </p>
 
             <div class="ob-field ob-loc-field">
@@ -2075,7 +2091,7 @@ export function createOnboardingTourController(options = {}) {
 
       <aside class="ob-tour-card ob-tour-card--unboxed" role="dialog" aria-modal="false" aria-labelledby="ob-tour-title" aria-live="polite">
         <div class="ob-tour-top">
-          <span class="ob-tour-step-counter">STEP 1 OF 6</span>
+          <span class="ob-tour-step-counter">STEP 1 OF 7</span>
           <div class="ob-tour-dots" role="tablist" aria-label="Tour steps"></div>
           <button type="button" class="ob-tour-skip" aria-label="Skip walkthrough">Skip &times;</button>
         </div>
@@ -2094,8 +2110,8 @@ export function createOnboardingTourController(options = {}) {
           </div>
         </div>
 
-        <span class="ob-tour-kicker">01 &middot; LIVING SKY WHEEL</span>
-        <h3 id="ob-tour-title" class="ob-tour-title">Today&#x2019;s Sky &amp; Your Birth Sky</h3>
+        <span class="ob-tour-kicker" hidden></span>
+        <h3 id="ob-tour-title" class="ob-tour-title">Today&#x2019;s Sky &amp; Birth Sky</h3>
 
         <div class="ob-tour-triad" hidden></div>
 
@@ -2562,11 +2578,11 @@ export function createOnboardingTourController(options = {}) {
     addBtn.textContent = "+ Add Chart";
     addBtn.disabled = atTenCap;
     addBtn.title = atTenCap
-      ? "10 / 10 saved \u2014 remove a chart to add another"
+      ? "10 / 10 saved. Remove a chart to add another."
       : "Enter a new person\u2019s birth details";
     addBtn.addEventListener("click", () => {
       if (atTenCap) {
-        showFormError("10 / 10 saved \u2014 remove a chart to add another", { isNotice: true });
+        showFormError("10 / 10 saved. Remove a chart to add another.", { isNotice: true });
         return;
       }
       if (typeof onRequestAddChart === "function") {
@@ -2575,8 +2591,8 @@ export function createOnboardingTourController(options = {}) {
       } else if (savedCount >= maxCharts) {
         showFormError(
           maxCharts === MAX_SAVED_BIRTH_CHARTS_CEILING
-            ? "10 / 10 saved \u2014 remove a chart to add another"
-            : `${savedCount} / ${maxCharts} saved \u2014 remove a chart or upgrade to add another.`,
+            ? "10 / 10 saved. Remove a chart to add another."
+            : `${savedCount} / ${maxCharts} saved. Remove a chart or upgrade to add another.`,
           { isNotice: true }
         );
         return;
@@ -2797,14 +2813,14 @@ export function createOnboardingTourController(options = {}) {
             updateSelectedLocationMeta();
           } else {
             showFormError(
-              "We couldn\u2019t match that city \u2014 pick a nearby city from the list or enter coordinates like \"34.05, -118.24\"."
+              "We couldn\u2019t match that city. Pick a nearby city from the list or enter coordinates like \"34.05, -118.24\"."
             );
             placeInputEl?.focus();
             return;
           }
         } catch {
           showFormError(
-            "Could not look up that city \u2014 please pick from the list or enter coordinates like \"34.05, -118.24\"."
+            "Could not look up that city. Pick from the list or enter coordinates like \"34.05, -118.24\"."
           );
           placeInputEl?.focus();
           return;
@@ -2848,7 +2864,7 @@ export function createOnboardingTourController(options = {}) {
           if (saveRes && saveRes.ok === false) {
             if (saveRes.reason === "limit_reached") {
               showFormError(
-                saveRes.message || "10 / 10 saved \u2014 remove a chart to add another",
+                saveRes.message || "10 / 10 saved. Remove a chart to add another.",
                 { isNotice: true }
               );
               renderSavedChartsStrip();
@@ -2863,7 +2879,7 @@ export function createOnboardingTourController(options = {}) {
           const upRes = upsertSavedBirthChart(profile, { maxCharts, storage });
           if (!upRes.ok) {
             if (upRes.reason === "limit_reached") {
-              showFormError("10 / 10 saved \u2014 remove a chart to add another", { isNotice: true });
+              showFormError("10 / 10 saved. Remove a chart to add another.", { isNotice: true });
               renderSavedChartsStrip();
             }
             return;
@@ -3171,6 +3187,7 @@ export function createOnboardingTourController(options = {}) {
     tourAutoStartedPlay = false;
 
     try { onOpenSavedMoments?.(false); } catch { /* non-fatal */ }
+    try { onOpenCalendarJournal?.(false); } catch { /* non-fatal */ }
     try { onOpenOrbitalView?.(false); } catch { /* non-fatal */ }
     try { onOpenReadingPanel?.(false); } catch { /* non-fatal */ }
     try { onOpenDesktopPanel?.(null); } catch { /* non-fatal */ }
@@ -3209,6 +3226,7 @@ export function createOnboardingTourController(options = {}) {
       try { onOpenReadingPanel?.(false); } catch { /* non-fatal */ }
       try { onOpenOrbitalView?.(false); } catch { /* non-fatal */ }
       try { onOpenSavedMoments?.(false); } catch { /* non-fatal */ }
+      try { onOpenCalendarJournal?.(false); } catch { /* non-fatal */ }
       try { onSetMobileDockExpanded?.(false); } catch { /* non-fatal */ }
       if (typeof onDemoCompass === "function") {
         try { onDemoCompass(false); } catch { /* non-fatal */ }
@@ -3233,6 +3251,7 @@ export function createOnboardingTourController(options = {}) {
       setTourMotionPlaying(false);
       try { onOpenOrbitalView?.(false); } catch { /* non-fatal */ }
       try { onOpenSavedMoments?.(false); } catch { /* non-fatal */ }
+      try { onOpenCalendarJournal?.(false); } catch { /* non-fatal */ }
       if (typeof onDemoCompass === "function") {
         try { onDemoCompass(false); } catch { /* non-fatal */ }
       }
@@ -3259,6 +3278,7 @@ export function createOnboardingTourController(options = {}) {
       setTourMotionPlaying(false);
       try { onOpenOrbitalView?.(false); } catch { /* non-fatal */ }
       try { onOpenSavedMoments?.(false); } catch { /* non-fatal */ }
+      try { onOpenCalendarJournal?.(false); } catch { /* non-fatal */ }
       if (typeof onDemoCompass === "function") {
         try { onDemoCompass(false); } catch { /* non-fatal */ }
       }
@@ -3285,6 +3305,7 @@ export function createOnboardingTourController(options = {}) {
       setTourMotionPlaying(false);
       try { onOpenOrbitalView?.(false); } catch { /* non-fatal */ }
       try { onOpenSavedMoments?.(false); } catch { /* non-fatal */ }
+      try { onOpenCalendarJournal?.(false); } catch { /* non-fatal */ }
       if (typeof onDemoCompass === "function") {
         try { onDemoCompass(false); } catch { /* non-fatal */ }
       }
@@ -3308,6 +3329,7 @@ export function createOnboardingTourController(options = {}) {
       try { onOpenReadingPanel?.(false); } catch { /* non-fatal */ }
       try { onOpenOrbitalView?.(false); } catch { /* non-fatal */ }
       try { onOpenSavedMoments?.(false); } catch { /* non-fatal */ }
+      try { onOpenCalendarJournal?.(false); } catch { /* non-fatal */ }
       try { onSetMobileDockExpanded?.(false); } catch { /* non-fatal */ }
       if (typeof onDemoCompass === "function") {
         try { onDemoCompass(false); } catch { /* non-fatal */ }
@@ -3336,6 +3358,7 @@ export function createOnboardingTourController(options = {}) {
       try { onOpenReadingPanel?.(false); } catch { /* non-fatal */ }
       try { onOpenOrbitalView?.(false); } catch { /* non-fatal */ }
       try { onOpenSavedMoments?.(false); } catch { /* non-fatal */ }
+      try { onOpenCalendarJournal?.(false); } catch { /* non-fatal */ }
       try { onSetMobileDockExpanded?.(false); } catch { /* non-fatal */ }
       if (isDesktop) {
         setTourCompassOpen(true);
@@ -3354,6 +3377,35 @@ export function createOnboardingTourController(options = {}) {
           renderInteractiveTryControls(step);
           applySpotlightAndPosition();
         }, 200)
+      );
+      return;
+    }
+
+    if (step.id === "calendar-journal") {
+      setTourMotionPlaying(false);
+      setTourCompassOpen(false);
+      try { onOpenDesktopPanel?.(null); } catch { /* non-fatal */ }
+      try { onOpenReadingPanel?.(false); } catch { /* non-fatal */ }
+      try { onOpenOrbitalView?.(false); } catch { /* non-fatal */ }
+      try { onOpenSavedMoments?.(false); } catch { /* non-fatal */ }
+      if (isDesktop) {
+        try { onOpenCalendarJournal?.(true, { view: "calendar" }); } catch { /* non-fatal */ }
+      } else {
+        try { onSetMobileDockExpanded?.(true); } catch { /* non-fatal */ }
+        try { onOpenCalendarJournal?.(true, { view: "calendar" }); } catch { /* non-fatal */ }
+      }
+      pulseElementsBriefly(
+        isDesktop
+          ? ["#desktop-calendar-trigger"]
+          : ['#mobile-glyph-dock [data-dock-panel="journal"]'],
+        1800
+      );
+      demoTimers.push(
+        setTimeout(() => {
+          if (token !== stepDemoToken || activePhase !== "tour") return;
+          renderInteractiveTryControls(step);
+          applySpotlightAndPosition();
+        }, 220)
       );
       return;
     }
@@ -3618,6 +3670,32 @@ export function createOnboardingTourController(options = {}) {
       return;
     }
 
+    if (kind === "calendar-journal" && typeof onOpenCalendarJournal === "function") {
+      const activeView = ui.calendarJournalView === "journal" ? "journal" : "calendar";
+      tourInteractiveEl.innerHTML = `
+        <span class="ob-tour-try-label">Try live</span>
+        <div class="ob-tour-try-row" role="group" aria-label="Switch Calendar and Journal view">
+          <button type="button" class="ob-try-chip ${activeView === "calendar" ? "is-active" : ""}" data-try-cj-view="calendar" aria-pressed="${activeView === "calendar"}">Calendar</button>
+          <button type="button" class="ob-try-chip ${activeView === "journal" ? "is-active" : ""}" data-try-cj-view="journal" aria-pressed="${activeView === "journal"}">Journal</button>
+        </div>
+      `;
+      tourInteractiveEl.querySelectorAll("[data-try-cj-view]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          tourUserInteractedStep = true;
+          clearAutoAdvanceTimer();
+          onOpenCalendarJournal(true, { view: btn.dataset.tryCjView });
+          setTimeout(() => {
+            if (activePhase === "tour" && getActiveTourSteps()[currentStepIndex]?.id === step.id) {
+              renderInteractiveTryControls(step);
+              scheduleReposition();
+            }
+          }, 80);
+        });
+      });
+      tourInteractiveEl.hidden = false;
+      return;
+    }
+
     if (kind === "compass" && (typeof onToggleCompass === "function" || typeof onDemoCompass === "function")) {
       const active = Boolean(ui.compassActive);
       tourInteractiveEl.innerHTML = `
@@ -3837,9 +3915,8 @@ export function createOnboardingTourController(options = {}) {
       tourVoiceBarEl.hidden = !step?.audioUrl;
     }
     renderTourDots();
-    tourKickerEl.textContent = mobile
-      ? (step.mobileKicker || step.kicker)
-      : (step.desktopKicker || step.kicker);
+    tourKickerEl.textContent = "";
+    tourKickerEl.hidden = true;
     tourTitleEl.textContent = mobile
       ? (step.mobileTitle || step.title)
       : (step.desktopTitle || step.title);
@@ -3847,7 +3924,7 @@ export function createOnboardingTourController(options = {}) {
       ? (step.mobileBody || step.body)
       : (step.desktopBody || step.body);
     if (step.id === "birth-chart" && !isUsingSampleProfile()) {
-      tourBodyEl.textContent = "Chart holds your fixed birth blueprint \u2014 a permanent snapshot of where the planets stood when you were born. Your personal birth sky is already loaded here, and you can edit or add charts anytime.";
+      tourBodyEl.textContent = "Chart maps where every planet stood at your birth. Your chart is active and calculated privately on-device. Edit or add charts anytime.";
     } else {
       tourBodyEl.textContent = bodyText;
     }
@@ -3861,23 +3938,9 @@ export function createOnboardingTourController(options = {}) {
 
     renderInteractiveTryControls(step);
 
-    if (step.tip) {
-      tourMetaTipEl.textContent = step.tip;
-      tourMetaTipEl.hidden = false;
-    } else if (step.id === "your-sky") {
-      tourMetaTipEl.textContent = mobile
-        ? "Tap the bottom glyph anytime to view your full placements or update your on-device birthdate."
-        : "Tip: Open Chart anytime to edit or erase your on-device birth details.";
-      tourMetaTipEl.hidden = false;
-    } else if (step.id === "themes-veils") {
-      tourMetaTipEl.textContent = mobile
-        ? "All 10 themes, including Cosmic Rose and Cosmic Emerald, also live in the Folio drawer."
-        : "All 10 themes, including Cosmic Rose and Cosmic Emerald, also live inside the Orbital View dial.";
-      tourMetaTipEl.hidden = false;
-    } else {
-      tourMetaTipEl.hidden = true;
-      tourMetaTipEl.textContent = "";
-    }
+    // Keep cards crisp & non-redundant (zero italicized tip captions)
+    tourMetaTipEl.hidden = true;
+    tourMetaTipEl.textContent = "";
 
     // Keep the quick instrument walkthrough lean (hide legacy preview upsell link)
     tourLedaPreviewBtnEl.hidden = true;
@@ -3887,7 +3950,7 @@ export function createOnboardingTourController(options = {}) {
 
     if (step.isFinal) {
       tourNextBtnEl.textContent = "Start Exploring";
-      tourLedaLaunchBtnEl.hidden = false;
+      tourLedaLaunchBtnEl.hidden = true;
     } else {
       tourNextBtnEl.innerHTML = `<span>Next</span> <span aria-hidden="true">&rarr;</span>`;
       tourLedaLaunchBtnEl.hidden = true;
@@ -3938,7 +4001,7 @@ export function createOnboardingTourController(options = {}) {
       const r = canvasEl.getBoundingClientRect();
       const cx = r.left + r.width * 0.5;
       const cy = r.top + r.height * 0.5;
-      const radius = Math.min(r.width, r.height) * 0.36;
+      const radius = Math.min(r.width, r.height) * 0.42;
       return {
         left: cx - radius,
         top: cy - radius,
@@ -3948,7 +4011,7 @@ export function createOnboardingTourController(options = {}) {
     }
     const cx = vw * 0.5;
     const cy = vh * 0.49;
-    const radius = Math.min(vw, vh) * 0.34;
+    const radius = Math.min(vw, vh) * 0.41;
     return {
       left: cx - radius,
       top: cy - radius,
@@ -3996,13 +4059,31 @@ export function createOnboardingTourController(options = {}) {
     const vw = window.innerWidth || document.documentElement.clientWidth || 1024;
     const vh = window.innerHeight || document.documentElement.clientHeight || 768;
 
-    const primaryEl = mobile
+    let primaryEl = mobile
       ? findMobilePrimaryTarget(step)
       : findDesktopPrimaryTarget(step);
+    let primaryUnionRaw = null;
+    if (mobile && step.mobilePrimaryUnion && Array.isArray(step.mobileSelectors)) {
+      let minL = Infinity, minT = Infinity, maxR = -Infinity, maxB = -Infinity;
+      for (const sel of step.mobileSelectors) {
+        const el = findFirstVisibleTarget([sel]);
+        if (el) {
+          const r = el.getBoundingClientRect();
+          minL = Math.min(minL, r.left);
+          minT = Math.min(minT, r.top);
+          maxR = Math.max(maxR, r.right);
+          maxB = Math.max(maxB, r.bottom);
+        }
+      }
+      if (Number.isFinite(minL) && maxR > minL) {
+        primaryUnionRaw = { left: minL, top: minT, right: maxR, bottom: maxB, width: maxR - minL, height: maxB - minT };
+        primaryEl = null;
+      }
+    }
     const secSelectors = mobile ? step.mobileSecondarySelectors : step.desktopSecondarySelectors;
     let secondaryRect = null;
     if (Array.isArray(secSelectors) && secSelectors.length > 0) {
-      if (!mobile && step.desktopSecondaryUnion) {
+      if ((!mobile && step.desktopSecondaryUnion) || (mobile && step.mobileSecondaryUnion)) {
         let minL = Infinity, minT = Infinity, maxR = -Infinity, maxB = -Infinity;
         for (const sel of secSelectors) {
           const el = findFirstVisibleTarget([sel]);
@@ -4027,17 +4108,21 @@ export function createOnboardingTourController(options = {}) {
     }
 
     let targetRect = null;
-    if (primaryEl) {
-      const raw = primaryEl.getBoundingClientRect();
-      const pad = mobile ? 5 : 8;
-      const x = Math.max(2, raw.left - pad);
-      const y = Math.max(2, raw.top - pad);
-      const w = Math.min(vw - x - 2, raw.width + pad * 2);
-      const h = Math.min(vh - y - 2, raw.height + pad * 2);
+    const rawPrimary = primaryUnionRaw || (primaryEl ? primaryEl.getBoundingClientRect() : null);
+    if (rawPrimary) {
+      const isSheetTarget = Boolean(primaryEl && primaryEl.id === "mobile-sheet");
+      const isTopBarTarget = rawPrimary.top < 56 && rawPrimary.height <= 56;
+      const padX = mobile ? (isSheetTarget ? 0 : 4) : (isTopBarTarget ? 6 : 6);
+      const padTop = mobile ? (isTopBarTarget ? 2 : 3) : (isTopBarTarget ? 3 : 6);
+      const padBot = mobile ? (isSheetTarget ? 0 : (isTopBarTarget ? 2 : 3)) : (isTopBarTarget ? 3 : 6);
+      const x = Math.max(4, rawPrimary.left - padX);
+      const y = Math.max(4, rawPrimary.top - padTop);
+      const w = Math.min(vw - x - 4, rawPrimary.width + padX * 2);
+      const h = Math.min(vh - y - 4, rawPrimary.height + padTop + padBot);
       targetRect = { left: x, top: y, right: x + w, bottom: y + h, width: w, height: h };
 
-      const isOrb = isCircularOrbTarget(primaryEl, raw);
-      const radiusPx = isOrb ? Math.round(Math.min(w, h) / 2) : 10;
+      const isOrb = Boolean(primaryEl && isCircularOrbTarget(primaryEl, rawPrimary));
+      const radiusPx = isOrb ? Math.round(Math.min(w, h) / 2) : (isSheetTarget ? 6 : 8);
 
       tourMaskCutoutEl.setAttribute("x", String(Math.round(x)));
       tourMaskCutoutEl.setAttribute("y", String(Math.round(y)));
@@ -4060,7 +4145,7 @@ export function createOnboardingTourController(options = {}) {
     }
 
     if (secondaryRect) {
-      const sPad = 5;
+      const sPad = secondaryRect.top < 56 ? 3 : 5;
       tourSecondaryRingEl.hidden = false;
       tourSecondaryRingEl.style.left = `${Math.max(2, Math.round(secondaryRect.left - sPad))}px`;
       tourSecondaryRingEl.style.top = `${Math.max(2, Math.round(secondaryRect.top - sPad))}px`;
@@ -4090,26 +4175,48 @@ export function createOnboardingTourController(options = {}) {
       // - Bottom sheet / dock spotlight (Steps 2, 3, 4) -> solid card anchored at the TOP right below crown
       //   so the center sky wheel AND the bottom Reading/Chart/Sky Key sheet stay 100% open & readable!
       const targetInTopHalf = targetRect ? (targetRect.top + targetRect.bottom) * 0.5 < vh * 0.42 : false;
-      const anchor = step.mobileCardAnchor === "top"
+      const compassStageEl = document.getElementById("mobile-compass-stage");
+      const compassStageOpen = Boolean(compassStageEl && isElementVisuallyRendered(compassStageEl));
+      const anchor = compassStageOpen
         ? "top"
-        : (step.mobileCardAnchor === "bottom" || targetInTopHalf ? "bottom" : "top");
+        : (step.mobileCardAnchor === "top"
+          ? "top"
+          : (step.mobileCardAnchor === "bottom" || targetInTopHalf ? "bottom" : "top"));
 
       const left = Math.max(10, Math.round((vw - cardW) / 2));
       tourCardEl.classList.toggle("is-mobile-anchor-top", anchor === "top");
       tourCardEl.classList.toggle("is-mobile-anchor-bottom", anchor === "bottom");
 
       if (anchor === "top") {
-        const topPx = Math.max(50, Math.min(68, crownBottom + 4));
+        const topPx = Math.max(50, crownBottom + 4);
+        const sheetEl = document.getElementById("mobile-sheet");
+        const sheetRect = sheetEl && isElementVisuallyRendered(sheetEl) ? sheetEl.getBoundingClientRect() : null;
+        const availH = sheetRect && sheetRect.top > topPx + 140
+          ? Math.floor(sheetRect.top - topPx - 8)
+          : Math.floor(bottomChromeTop - topPx - 10);
         tourCardEl.style.left = `${left}px`;
         tourCardEl.style.top = `${Math.round(topPx)}px`;
         tourCardEl.style.bottom = "";
-        tourCardEl.style.maxHeight = "";
+        if (availH > 0 && cardH > availH) {
+          tourCardEl.style.setProperty("--ob-mobile-max-h", `${availH}px`);
+          tourCardEl.classList.add("is-mobile-scrollable");
+        } else {
+          tourCardEl.style.removeProperty("--ob-mobile-max-h");
+          tourCardEl.classList.remove("is-mobile-scrollable");
+        }
       } else {
-        const measuredClearance = Math.max(64, Math.min(96, vh - bottomChromeTop + 10));
+        const measuredClearance = Math.max(64, vh - bottomChromeTop + 10);
+        const availH = Math.floor(vh - measuredClearance - crownBottom - 10);
         tourCardEl.style.left = `${left}px`;
         tourCardEl.style.top = "";
         tourCardEl.style.bottom = `${Math.round(measuredClearance)}px`;
-        tourCardEl.style.maxHeight = "";
+        if (availH > 0 && cardH > availH) {
+          tourCardEl.style.setProperty("--ob-mobile-max-h", `${availH}px`);
+          tourCardEl.classList.add("is-mobile-scrollable");
+        } else {
+          tourCardEl.style.removeProperty("--ob-mobile-max-h");
+          tourCardEl.classList.remove("is-mobile-scrollable");
+        }
       }
 
       tourCardEl.dataset.placement = anchor;
@@ -4123,7 +4230,7 @@ export function createOnboardingTourController(options = {}) {
     tourCardEl.style.maxHeight = "";
     let topSafe = 104;
     const bottomSafe = 86;
-    let leftEdge = 28;
+    let leftEdge = 16;
     let fsDockRect = null;
     if (vw >= 1040 && typeof document !== "undefined") {
       const fsDockEl = document.getElementById("fs-tools-dock");
@@ -4141,7 +4248,7 @@ export function createOnboardingTourController(options = {}) {
         }
       }
     }
-    const rightEdge = Math.max(leftEdge, vw - cardW - 28);
+    const rightEdge = Math.max(leftEdge, vw - cardW - 16);
     const upperTop = Math.max(edgeMargin, Math.min(topSafe, vh - cardH - edgeMargin));
     const lowerTop = Math.max(edgeMargin, Math.min(vh - cardH - bottomSafe, vh - cardH - edgeMargin));
     const midTop = Math.max(upperTop, Math.min(lowerTop, Math.round((vh - cardH) * 0.56)));
@@ -4162,7 +4269,7 @@ export function createOnboardingTourController(options = {}) {
 
     const extraObstacles = [];
     if (typeof document !== "undefined") {
-      for (const obsId of ["view-orb-instrument", "desktop-theme-dropdown", "compass-drawer", "fs-floating-panel"]) {
+      for (const obsId of ["view-orb-instrument", "desktop-theme-dropdown", "compass-drawer", "fs-floating-panel", "desktop-calendar-journal-drawer"]) {
         const el = document.getElementById(obsId);
         if (el && !el.hidden && isElementVisuallyRendered(el)) {
           const r = el.getBoundingClientRect();
@@ -4290,9 +4397,10 @@ export function createOnboardingTourController(options = {}) {
     currentStepIndex = Math.max(0, Math.min(steps.length - 1, index));
     const step = steps[currentStepIndex];
     const isDesktop = !isMobileViewport();
+    // Render step card first so mobile sheet detent can measure the exact compact card height!
+    renderTourStepContent(step);
     activateStepHostState(step);
     applyStepDemo(step, { isDesktop });
-    renderTourStepContent(step);
     playTourStepAudio(step);
     applySpotlightAndPosition();
     if (tourCardEl) tourCardEl.scrollTop = 0;
@@ -4579,6 +4687,7 @@ export function createOnboardingTourController(options = {}) {
     isOpen,
     isUsingSampleProfile,
     syncSampleBanner,
+    syncLocation: syncWelcomeLocationCopy,
     syncSavedCharts: renderSavedChartsStrip,
     destroy,
   };
