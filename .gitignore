@@ -105,3 +105,8 @@ video-studio/**/*.v1_orig_bak
 heavens/qa/**/*.png
 heavens/qa/*.png
 
+
+.env*
+
+social-studio/content/storyboards/**/*.png
+social-studio/content/storyboards/**/*.jpg

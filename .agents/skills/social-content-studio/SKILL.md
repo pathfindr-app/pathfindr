@@ -1,60 +1,110 @@
 ---
 name: social-content-studio
 description: >-
-  Pathfindr Social Media & Viral Short-Form Video Studio covering Blender 4.2
-  cinematic lookdev (emissive textures, volumetrics, shallow depth of field,
-  cinematic ONEER & punch-in camera choreography), word-locked beat and SFX
-  timing, transitions, viral hooks, first-person cosmic-emoji captions (zero em
-  dashes), AI disclosure, channel calendars, and creator outreach. Trigger for
-  any TikTok, Instagram Reel, YouTube Short, Facebook, Threads, X post, viral
-  script, Blender short-form render, or social campaign.
+  Pathfindr Social Media & Viral Short-Form Video Studio covering all 6 flagship
+  video styles (Blender Cinema ONEERs, Pop-Culture Astrology Lore with IP-safe
+  Lyria 4 + 3D phone finales, Billionaire/Empire Smash-Cut Arcs, Dimensions &
+  Sacred Geometry, Twilight Sky Contemplations with girl-at-window/field sky
+  composites & mystic soundscape quotes, and 3D Vintage Relief Explainers),
+  word-locked beat/SFX timing, single-take Leda/Laomedeia voice craft, strict
+  first-person cosmic-emoji captions (zero em dashes), AI disclosure, channel
+  calendars, and creator outreach. Trigger for any TikTok, Instagram Reel,
+  YouTube Short, Facebook, Threads, X post, viral script, Blender short-form
+  render, sky-composite quote video, or social campaign.
 ---
 
-# Pathfindr Social Content Studio (Blender Cinema + Viral Shorts + Publishing)
+# Pathfindr Social Content Studio (6-Style Video Factory + Blender Cinema + Publishing)
 
-Always check `social-studio/POSTING_PLAYBOOK_AND_CALENDAR.md`, `social-studio/CHANNEL_AUDIT.md`, and (for outreach) `marketing/creator-outreach/OUTREACH_PLAYBOOK.md` before planning or publishing a drop.
+Always check `social-studio/POSTING_PLAYBOOK_AND_CALENDAR.md`, `social-studio/CHANNEL_AUDIT.md`, `video-studio/leda-sky-dispatches/LESSONS_LEARNED.md`, and (for outreach) `marketing/creator-outreach/OUTREACH_PLAYBOOK.md` before planning or publishing a drop.
 
-## 1. Blender 4.2 Cinematic Short-Form Lookdev Standard
-Local render engine: **`C:\Program Files\Blender Foundation\Blender 4.2\blender.exe`** (`BLENDER_EEVEE_NEXT` on `kylepc` RTX 3070) using `video-studio/leda-sky-dispatches/scripts/blender_lookdev_kit.py` (or Colab G4 + Blender 4.5.17 LTS Cycles for heavy volumetric/particle batches via `scripts/colab_queue.py`).
+---
 
-Every Blender social short must hit **cinema-grade craft** (zero flat plastic, zero dead static frames):
-- **Emissive Textures & Precision Line Work:** Multi-layered emissive shaders (`Emission 5.5–12.0`), crisp laser/orbital splines, beaded standing waves, Chladni sand/particle grids, and physical PBR imperfections (scratched brushed brass, dark volcanic stone, matte archival surfaces).
-- **Volumetrics:** True volumetric scatter / light beams / subtle atmospheric depth haze over deep obsidian void (`#05070E`) so light carves physical space.
-- **Depth of Field (DoF):** Physical camera aperture (`f/1.8–f/2.8`) with animated focus pulls tracking hero filaments, brass instruments, or Chladni nodes.
-- **Cinematic Camera Moves & Transitions:**
-  - True **ONEER** continuous choreography (boom-up overhead → crane descent → macro tracking orbit) OR snappy **anime-style punch-in / punch-out** cuts for pop-culture/lore edits (e.g., Sailor Moon / Tarot / Astrology).
-  - Match-cut and motion-bridge transitions locked directly to audio hits — never generic fade-to-black slideshows.
-- **Compositor Stack (`setup_studio_compositor`):** `AgX - Medium High Contrast`, optical `FOG_GLOW` Bloom (`threshold 1.10`, `size 7`, `mix -0.35`), subtle `Lensdist` Chromatic Aberration (`dispersion 0.0055`, never `> 0.010`), plus faint film grain to eliminate gradient banding.
-- **Mandatory `--preview-only` Gate:** Always render 1–2 hero key frames first (`< 3s` on RTX 3070) and visually inspect via `read_file` before committing to full frame sequences.
+## 1. The 6 Flagship Pathfindr Video Styles (Proven Studio Archetypes)
 
-## 2. Viral Hooking, Pacing & Serialization
-- **Target Duration:** **15–38 seconds** (sweet spot `20–30s` for ONEER / Chladni / orbit shorts; hard ceiling `40s` for Dimensions/lore). Long 60s videos saw ~10% completion — keep every frame earning retention.
-- **Frame-0 Hook (`0.0–1.8s`):** Start mid-action with an instant visual hook AND a curiosity/cultural anchor (e.g., Stranger Things paper plate, Sailor Moon hidden zodiac lore, "Why Neptune and Pluto never collide", 40 Hz subfrequency physics). Zero `"Hey guys"` intros.
-- **Explain Jargon in 3–5 Words:** Whenever introducing a cool scientific/musical concept (e.g., *Chladni plate*, *5:8 minor sixth*, *retrograde station*), define why it matters in one punchy clause so general audiences stay locked in.
-- **Open Loops & Series:** Design natural Part 1 → Part 2 → Part 3 arcs and cliffhanger follow-ups (`"If I hit 100 new followers today, I'll drop part 3 tomorrow"`).
-- **Hard Visual Rules:**
-  - **NEVER show the full 88-figure constellation sky** (`skyVeilMode: 'figures'` un-isolated). Use pure stars (`'stars'`) or single-constellation spotlight (`'spotlight'`).
-  - **NEVER show Kyle's birthday (`6/20/91`)** in any live-app or wheel capture.
-  - **Never expose proprietary 3D relief pipeline internals** (node graphs, displacement calibration, automation scripts) in public content.
+Every video produced in `social-studio/` or `video-studio/` belongs to one of these six distinct, high-craft formats:
 
-## 3. Beat Timing, Sound Effect Timing & Audio Mastering
-- **Word-Timestamp Locked Cuts:** Generate voice (`gemini-3.8-flash-tts`, Voice `Leda`, ~2.2–2.4 wps for educational/Dimensions, or crisp punchy cadence for rapid shorts) and extract `word_timestamps.json` → `beat_timings.json` → `sfx_cue_sheet.json` BEFORE final camera/cut lock.
-- **Millisecond SFX Alignment:** Every visual pierce, fold, punch-in, retrograde switchback, or transition gets a deliberate sonic anchor (sub-thump, brass lock tick, foil shimmer, crystalline pulse, orbital tone swell) aligned to the exact beat timestamp.
-- **Mix Spec:** `1080×1920`, `24fps` or `30fps`, H.264 `yuv420p` CRF 17, 48 kHz stereo AAC 192k, mastered at **`-14.0 ± 0.5 LUFS`**, true peak `<= -1.5 dBTP`. Duck music bed to `-24 LUFS` with vocal-band EQ dip (`-2.5 dB @ 2.6 kHz`); prefer sub-heavy beds (`< 400 Hz`) so voice stays crystal clear.
-- **Ableton Boundary:** Kyle crafts custom ambient/ASMR soundscapes himself in Ableton on `bradleys` (MacBook) and does **not** use AI-generated music/voices inside Ableton. When he asks for Ableton material, source real human/film audio clips and deliver clean WAV chops to his MacBook Desktop.
+### Style A: Planetary Resonance & Cymatics ONEERs (`16–30s`, Colab G4 Cycles / Local EEVEE)
+- **Reference Masters:** `2026-12-23_venus-chladni-oneer`, `2026-12-23_neptune-pluto-square-chladni`, `Pathfindr_Celestial_Orbits_Batch3_G4.ipynb` (Mimas/Cassini Gap, Janus/Epimetheus swap, Jupiter Laplace `1:2:4` chord).
+- **Signature Craft:** True continuous ONEER camera choreography, 450K real 3D faceted Geometry-Nodes sand/ice/quartz grains in Cycles OptiX (`64 spp`, `1.2–1.6s/f` on Colab G4 Blackwell), volume-only painter lights (`diffuse=0, specular=0, volume=1.0`), pixel-locked `(540, 960)` radial shockwave morphs & 50/50 golden laser split-wipes. Zero boxes or pill badges — pure floating `EBGaramond` + minimal tracked `Outfit` telemetry.
 
-## 4. On-Screen Subtitles, Covers & Social Caption Laws
-- **On-Screen Video Subtitles:** `dashboard/fonts/outfit-700.ttf` (upright only, zero italics), paired with `heavens/assets/fonts/EBGaramond.ttf` for display/year/title stamps. Safe zone `x: 64..930`, `y: 1320..1535` (clear of right-rail buttons and bottom chrome). End every line on a strong stressed noun/verb/number (zero dangling `the/of/to/a/in/and` orphans). Single active highlight in `#F6D479`.
-- **Intentional Custom 9:16 Covers:** Always export a clean custom cover frame (`EB Garamond` + `Outfit` over the strongest hero frame, zero cropped text) for IG/TikTok/Threads/YouTube.
+### Style B: Pop-Culture & Fandom Astrology Lore (`30–48s`, IP-Safe Finale Architecture)
+- **Reference Master:** `2026-12-24_sailor-moon-astrology-part3` (V5: `47.83s`, `-14.03 LUFS`).
+- **Signature Craft:** Instant cultural/Threads hook card with champagne-gold highlight sweep -> frameless feathered anime/film stills over live `GILDED_OBSIDIAN` Pathfindr sky (`scale=2.28` so azimuth rings stay off-canvas) -> **strictly IP-safe commercial product finale (Beat 7b)**:
+  - Zero third-party characters, logos, or copyrighted audio on the product beat.
+  - Swap to **100% original Lyria 4** custom era-authentic instrumental bumper jingle (`loudnorm I=-15.5`, natural brass/synth stinger button at the outro).
+  - Add upbeat secondary **Gemini 3.8 Flash TTS (`Laomedeia`)** host stingers (`"Pathfinder says!"` on entrance, `"See you next time!"` into the stinger).
+  - Showcase the **3D Rose-Gold / Champagne iPhone 16 Pro** running real live mobile `/heavens/?studioRender=1&studioSafeTop=38` (`ROSE_AMETHYST` or `GILDED_OBSIDIAN`: Compass, Calendar, Bi-Wheel) framed by masked vector orbital hairlines, pure vector astronomical symbols (zero font tofu), and 128 BPM 4-point starlight sparkles behind the phone (`pathfindr_anime_finale_composer.py`).
+
+### Style C: Billionaire, Empire & Historical Timing Arcs (`35–49s`, Smash-Cut Serialization)
+- **Reference Master:** `2026-12-25_tesla-empire-ep01-spacex-ipo` (V2b: `49.00s`, `-14.08 LUFS`).
+- **Signature Craft:** Leda setup (`"Episode 1 of..."`) -> **hard punch-in smash-cut** to a real iconic interview clip (`"TEN THOUSAND."` + sub-bass drop + kinetic `EP. 01 / 10,000` flash) -> border-seeded `cv2.floodFill` matted broadcast portraits (warm-skin protected `r - b < 12`, zero blocky crop boxes) over volumetric Blender 3D planetary alignments (`LayerWeight.Facing` with `invert_fresnel=False` for true grazing-limb crescents) -> rotating Pathfindr Natal/Transit Bi-Wheels (bake transit rings BEFORE `cv2.warpAffine` for `0.0 px` drift) -> explicit **3-part serialized outro** (`DAY'S SKY -> PART 2: NATAL PLACEMENTS -> PART 3: FULL READING`).
+
+### Style D: Dimensions, Higher Geometry & Mind-Bender Explainers (`28–40s`, Pop-Culture Cold Open + 3D Spirals)
+- **Reference Master:** `skunkworks/dimensions` (Ep 01 V3: `38.83s`, `-13.93 LUFS`).
+- **Signature Craft:** **0.0–6.9s real film/TV cold open** framing the intuition hook (e.g., Mr. Clarke paper-plate pen pierce) -> **feathered obsidian gallery plates** for archival books/portraits (warm museum contrast + 4-edge smoothstep feathering into `#04050A`, zero harsh sticker edges) -> **ONE continuous Leda take** (`~2.75 wps`, zero splice overlap) -> Blender 4.2 EEVEE 3D beaded time-helices, Mercury retrograde loops (nearest-frame zero ghosting), and radial starlight eyes -> clean series stamp (`DIMENSIONS · Follow for Part 2`).
+
+### Style E: Twilight Sky Contemplations — Mystic & Intuitive Soundscape Quotes (`12–22s`, Fast Live Sky-Composite)
+- **Reference Masters:** `output/asmr-sky-concepts/` (`window-composites/window_borderless_veiled_kyle_inyun.mp4`, `series-8-videos/06_meadow_blanket_figures_bleed_slow.mp4`, `08_two_friends_hilltop_wheel_on_veiled.mp4`, `01_coastal_bluff_veiled_hemi.mp4`, `05_desert_car_hood_biwheel_compass.mp4`) and `video-studio/tarot-quotes/` (`render_tarot_quote_sky.cjs`).
+- **Signature Craft:** Intimate 35mm-film twilight scenes — a solitary woman sitting at an open window sill, lying on a meadow blanket in a field, perched on a coastal bluff/porch/dock/car hood, or sitting quietly with a close friend on a hilltop — **averted gaze looking up into blue-hour dusk** (natural breeze in hair/trees, warm horizon peach fading into deep twilight indigo, zero dead camera stare, zero AI plastic gloss).
+- **Sky-Composite Pipeline:** Mask the foreground (silhouette, hair, treeline, window frame) and screen/bleed **live animating Pathfindr `/heavens/?studioRender=1`** directly INTO the real twilight sky (`veiled` stars, gentle Brass Drafting Compass sweep, rotating Natal Bi-Wheel, or single-constellation spotlight — **never full 88-figure clutter**).
+- **Audio & Quote Craft:** Deeply intuitive, mystic, woo-woo, existential, or soul-timing quotes (synchronicity, fate across lifetimes, intuition, alignment, invisible threads, surrender, cosmic timing). Supports two audio tracks:
+  1. **Kyle Ableton Soundscape Mode (Preferred for Hero Drops):** Source **real human / film / philosopher / mystic voice clips** (clean WAV chops delivered to `ableton_quotes_crate/` or MacBook Desktop) for Kyle's handcrafted Ableton ambient/ASMR soundscapes — never generate AI music/voices for Ableton sessions.
+  2. **Autonomous Studio Batch Mode:** Pair verified public/literary/original poetic quotes with whisper-intimate Gemini TTS (`Leda`, `Vindemiatrix`, `Aoede`, `Despina`, `Sulafat`) or real spoken clips + subtle ambient sub-drone + restrained `EBGaramond` typography cleanly anchored in the lower safe zone.
+
+### Style F: 3D Vintage USGS Relief & Cartography Explainers (`22–35s`, Pillar 2 Print Monetization)
+- **Reference Recipes:** `social-studio/content/RELIEF_EXPLAINER_SERIES.md`, `video-studio/leda-sky-dispatches/LESSONS_LEARNED.md` (Section 5–6).
+- **Signature Craft:** Load real `_work/<edition>/blend_dem_rel_km.npy` + `albedo_restored_draft.png` straight into local Blender 4.2 EEVEE (`stride=2`, `~1.3s/f` on RTX 3070) at **`1.85x–2.1x` oblique vertical exaggeration** (`1.95x` verified so vintage typography never stretches), dropping sculpted brass summit pins & solar/navigation arcs over real 1896–1978 USGS geology. **Strict IP boundary:** share historical surveyors, geology, and 300 DPI print craft — never show proprietary Blender node graphs, displacement calibration, or automation scripts.
+
+---
+
+## 2. Blender 4.2 / 4.5 Cinematic Lookdev & Render Safety Laws
+
+Local render engine: **`C:\Program Files\Blender Foundation\Blender 4.2\blender.exe`** (`BLENDER_EEVEE_NEXT` on `kylepc` RTX 3070) using `video-studio/leda-sky-dispatches/scripts/blender_lookdev_kit.py`, or **Colab G4 (`NVIDIA RTX PRO 6000 Blackwell`, Blender 4.5.17 LTS Cycles OptiX)** via `scripts/colab_queue.py` (L4 fallback only; never T4/A100/H100).
+
+- **Concurrency Mutex (NON-NEGOTIABLE):** Strictly `MAX_CONCURRENT = 1` Blender process on local RTX 3070 AND `MAX_CONCURRENT = 1` active Colab G4 lease. Parallelize scripts, TTS, Lyria, Playwright captures, FFmpeg, and QA — serialize GPU renders cleanly.
+- **Emissive, Volumetric & DoF Craft:** Multi-layered emissives (`Emission 5.5–12.0`), volume-only painter lights (`diffuse_factor=0, specular_factor=0, volume_factor=1.0`), `f/1.8–f/2.8` animated focus pulls, `AgX - Medium High Contrast`, optical `FOG_GLOW` Bloom (`threshold 1.10`, `size 7`, `mix -0.35`), subtle `Lensdist` Chromatic Aberration (`dispersion 0.0055`, max `0.010`), plus faint film grain.
+- **Blender 4.2 Bug Guardrails:**
+  - `mat.surface_render_method = "BLENDED"` + `use_transparency_overlap = True` (never deprecated `blend_method = "BLEND"`).
+  - Configure `ColorRamp.elements[-1]` BEFORE calling `elements.new(...)` to avoid white-ring sorting shifts.
+  - Keep `LayerWeight.Facing` `invert_fresnel=False` on planet atmospheres so crescents stay dark and glowing light hugs the grazing limb.
+  - Always pass `bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)` so mesh origins never double-offset.
+- **Mandatory `--preview-only` Gate:** Always render 1–2 hero keyframes (`< 3s` on RTX 3070) and visually inspect via `read_file` before full sequence rendering.
+
+---
+
+## 3. Viral Hooking, Voice Casting, Audio & Programmatic QA Laws
+
+- **Duration Targets:** `12–22s` for Twilight Sky Contemplations; `16–30s` for Planetary ONEERs; `28–48s` for Pop-Culture Lore, Billionaire Arcs, and Dimensions (every frame must earn retention; hard stop before bloat).
+- **Frame-0 Hook (`0.0–1.8s`):** Open mid-action with a real cultural clip, smash-cut, visual mystery, or instantly hypnotic twilight frame. Zero `"Hey guys"` intros. Explain any jargon in 3–5 words.
+- **Voice Casting & Zero-Bleed Audio:**
+  - Primary narrator: **`gemini-3.8-flash-tts` Voice `Leda`** (`heavens/server/gemini-audio.cjs`, key in `%LOCALAPPDATA%\hermes\.env`). Audition 2–3 takes (`kinetic ~2.65–2.75 wps` for viral shorts; `warm ~2.1–2.3 wps` for educational dispatches).
+  - **One Continuous Take Rule:** Record continuous narrative bodies as ONE unbroken take (instead of splicing micro-clips) to guarantee zero beat-boundary voice overlap/bleed.
+  - Upbeat secondary anime/stinger host: **`Laomedeia`**; whisper-intimate sky contemplations: **`Vindemiatrix` / `Aoede` / `Despina` / `Sulafat`** (or real human film/interview WAV chops for Ableton).
+  - **Bespoke Theme Music:** Use **Lyria 4** for 100% original IP-safe product bumpers and genre scores (e.g., 90s anime jingles) whenever third-party audio cannot appear on a CTA.
+- **Mix & Post-Encode Verification:** `1080×1920`, `24fps` or `30fps`, H.264 `yuv420p` CRF 17, 48 kHz stereo AAC 192k. Master WAV to `-1.80 dBTP` so **final post-encode MP4** verifies at **`-14.0 ± 0.5 LUFS`**, true peak `<= -1.5 dBTP`. Duck music beds to `-24 LUFS` with `-2.5 dB @ 2.6 kHz` vocal pocket.
+- **Hard Visual & Telemetry Assertions (Before Calling Any Master Done):**
+  1. **NEVER show the full 88-figure constellation sky** (`skyVeilMode: 'figures'` un-isolated). Use `'stars'` or single-constellation `'spotlight'`.
+  2. **NEVER show Kyle's birthday (`6/20/91`)** in any app/wheel capture.
+  3. **Zero orphan caption endings** (never end a line on `the/of/to/a/an/in/and/on/at/by/for/his/that/we/what`) — use semantic phrase plans + upright `outfit-700.ttf` / `EBGaramond.ttf`, active highlight `#F6D479`, safe zone `x: 64..930, y: 1320..1535`.
+  4. **Single-line dip-to-zero telemetry** (`<= 1` active telemetry label at any `y` coordinate on every frame; cross-dissolve background plates BEFORE drawing HUDs/captions).
+  5. **Full-video luma & rolling 2s MAD motion audit** (`0` black frames `< 4.0`, `0` whiteouts `> 240.0`, `min_2s_mad > 0.25`) + 12-frame contact sheet inspection + 3-Tier Adversarial QA (`adversarial-qa-gate`) `PASS`.
+
+---
+
+## 4. Custom Covers & Mandatory Social Caption Laws
+
+- **Custom 9:16 Covers:** Export an intentional cover (`EB Garamond` + `Outfit` over the strongest hero frame, zero cropped text) for every video drop.
 - **Social Post Caption Laws (MANDATORY):**
-  1. **Strict First-Person `"I"` Voice:** Always write as `"I"` (`"I made this"`, `"I'll drop part 2 tomorrow"`). **Zero `"we / us / our"` collective brand-speak** in social captions.
-  2. **Zero Em Dashes (`—`) or En Dashes (`–`)** anywhere in captions.
-  3. **Intentional Cosmic Emojis:** Use magical star, galaxy, and planet emojis (`✨`, `🌌`, `🪐`, `🌙`, `🔭`, `☄️`, `⭐`) cleanly to punctuate hooks and CTAs without cluttering every word.
-  4. **Mandatory AI Disclosure = YES:** Whenever publishing AI-assisted/TTS/generative video on TikTok, Instagram, Facebook, YouTube, or Threads, **always enable the platform's AI-generated content disclosure toggle (`Yes`)**.
-  5. **Canonical Product Naming:** Always call the app **`Pathfindr`** (or **Pathfindr Astro Tool** / **Astro Tool**). Never use the retired name `"Map of the Heavens"` or `#mapoftheheavens` in captions, hooks, covers, or hashtags.
-  6. **Channel Link Rules:**
-     - **Facebook:** Non-Meta-One pages allow max **2 external-link posts/month** — default to empty `cta_url` + page bio CTA unless explicitly spending a monthly slot.
+  1. **Strict First-Person `"I"` Voice:** Always write as `"I"` (`"I built this"`, `"I'll drop part 2 tomorrow"`). **Zero `"we / us / our"` corporate plural** in social captions.
+  2. **Zero Em Dashes (`—`) or En Dashes (`–`)** anywhere in captions. Zero `"if-then"` or `"Not X, it's Y"` AI-cringe phrasing.
+  3. **Strong Viral Line-1 Hook:** Open line 1 with an instant scroll-stopping hook framing the payoff or mystery immediately. Keep copy concise, grounded, and genuinely human.
+  4. **Intentional Cosmic Emojis:** Punctuate hooks, beats, and CTAs naturally with cosmic/magical emojis (`✨`, `🌌`, `🪐`, `🌙`, `🔭`, `☄️`, `⭐`, `👇`).
+  5. **Clear Call to Action (CTA):** Include a crisp, natural CTA (follow for Part 2, comment your sign/reaction, or link in bio / description / reply).
+  6. **Mandatory AI Disclosure = YES:** Always enable the platform's AI-generated / AI-assisted content disclosure toggle (`Yes`) on TikTok, Instagram, Facebook, YouTube, and Threads when posting AI-assisted video, imagery, or TTS.
+  7. **Canonical Product Naming:** Strictly **`Pathfindr`** (or **Pathfindr Astro Tool** / **Astro Tool**). Permanently banned: `"Map of the Heavens"` and `#mapoftheheavens`.
+  8. **Channel Link Rules:**
+     - **Facebook:** Max **2 external-link posts/month** on non-Meta-One pages — default to empty `cta_url` + page bio CTA unless explicitly spending a monthly slot.
      - **X (`@pathfindr_app`):** Put direct UTM link in immediate self-reply #2 to protect native video reach.
      - **TikTok / IG:** Link in bio + clean plain-text `pathfindr.world/heavens` or `/prints`.
      - **YouTube Shorts:** Clickable UTM URL in description + pinned comment.
-- **Review Delivery:** Always present rendered masters, contact sheets, and cover frames via clickable Google Drive links or Tailscale URLs (`https://kylepc.tail276c7c.ts.net:<port>`).
+- **Review Delivery:** Present rendered masters, contact sheets, and cover frames via clickable Google Drive links or Tailscale URLs (`https://kylepc.tail276c7c.ts.net:<port>`).
