@@ -30,6 +30,7 @@ import {
   evaluateBodyMotionAtJdUtc,
   jdToIsoDate,
   getSignName,
+  isValidSavedProfile,
   getPtolemaicAspectRatio,
   toFiniteNumberOrNull,
 } from "./ephemeris-sampler.js";
@@ -91,6 +92,8 @@ const appState = {
   workerFailed: false,
   requestCounter: 0,
   latestAppliedRequest: 0,
+  pendingRequests: new Map(),
+  lastAudioTickTs: 0,
   cache: new Map(),
   isScrubbing: false,
   activePointers: new Map(),
@@ -178,10 +181,8 @@ function loadAvailableProfiles() {
   const list = [];
   const seen = new Set();
 
-  const pushProfile = (profile, sourceLabel = "") => {
-    if (!profile || !profile.dateStr || !Number.isFinite(profile.latDeg) || !Number.isFinite(profile.lonDeg)) {
-      return;
-    }
+  const pushProfile = (profile, isSaved = false) => {
+    if (!isValidSavedProfile(profile)) return;
     const id = profile.id || `${profile.firstName || "saved"}-${profile.dateStr}`;
     if (seen.has(id)) return;
     seen.add(id);
@@ -189,7 +190,7 @@ function loadAvailableProfiles() {
     list.push({
       ...profile,
       id,
-      displayName: sourceLabel ? `${display} (${sourceLabel})` : display,
+      displayName: isSaved && display !== "Saved Chart" ? `${display} (Saved)` : display,
     });
   };
 
@@ -198,7 +199,7 @@ function loadAvailableProfiles() {
     const rawPrimary = window.localStorage.getItem(BIRTH_PROFILE_STORAGE_KEY);
     if (rawPrimary) {
       const parsed = JSON.parse(rawPrimary);
-      pushProfile(parsed, "Saved");
+      pushProfile(parsed, true);
     }
   } catch {
     // Ignore storage denial or malformed payload.
@@ -210,7 +211,7 @@ function loadAvailableProfiles() {
       const parsed = JSON.parse(rawClients);
       const items = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.clients) ? parsed.clients : [];
       for (const client of items) {
-        pushProfile(client?.profile || client, "Saved");
+        pushProfile(client?.profile || client, true);
       }
     }
   } catch {
@@ -273,50 +274,64 @@ function ensureWorker() {
 function handleWorkerMessage(event) {
   const msg = event.data;
   if (!msg || typeof msg !== "object") return;
-  if (msg.requestId < appState.latestAppliedRequest) return;
+  const meta = appState.pendingRequests.get(msg.requestId);
+  appState.pendingRequests.delete(msg.requestId);
+  if (!meta) return;
 
   if (msg.type === "error") {
-    setStatus(msg.message || "Ephemeris error");
+    if (msg.requestId === appState.requestCounter) {
+      setStatus(msg.message || "Ephemeris error");
+    }
     return;
   }
   if (msg.type === "sampled") {
-    appState.latestAppliedRequest = msg.requestId;
-    const cacheKey = getCacheKey(
-      appState.activeProfileId,
-      appState.scope,
-      appState.nodeMode,
-      msg.sampled.jdStart,
-      msg.sampled.jdEnd
-    );
     const payload = {
       sampled: msg.sampled,
       returns: msg.returns || [],
       stations: msg.stations || [],
     };
-    putCache(cacheKey, payload);
+    // Always cache strictly under the request's immutable meta.cacheKey (never mutable appState!).
+    putCache(meta.cacheKey, payload);
+
+    // Discard stale responses if a newer transition (including a cache hit) occurred.
+    if (
+      msg.requestId !== appState.requestCounter ||
+      meta.profileId !== appState.activeProfileId ||
+      meta.scope !== appState.scope ||
+      meta.nodeMode !== appState.nodeMode
+    ) {
+      return;
+    }
+
+    appState.latestAppliedRequest = msg.requestId;
     applySampledPayload(payload);
     setStatus("");
   }
 }
 
 function runFallbackSampling(requestId) {
-  const scope = appState.scope;
-  const jdStart = appState.jdStart;
-  const jdEnd = appState.jdEnd;
-  const nodeMode = appState.nodeMode;
-  const natalChart = appState.natalChart;
+  const meta = appState.pendingRequests.get(requestId);
+  if (!meta) return;
+  const { scope, jdStart, jdEnd, nodeMode, natalChart, cacheKey, profileId } = meta;
   const bodies = scope === "year" ? YEAR_BODIES : DECADE_BODIES;
 
   requestAnimationFrame(() => {
-    if (requestId < appState.latestAppliedRequest) return;
+    if (requestId !== appState.requestCounter) return;
     const sampled = sampleScopeTracks({ scope, jdStart, jdEnd, bodies, nodeMode });
     requestAnimationFrame(() => {
-      if (requestId < appState.latestAppliedRequest) return;
+      appState.pendingRequests.delete(requestId);
       const returns = scanNatalReturns(natalChart, jdStart, jdEnd, bodies, nodeMode);
       const stations = scope === "year" ? scanRetrogradeStations(jdStart, jdEnd, bodies) : [];
       const payload = { sampled, returns, stations };
-      const cacheKey = getCacheKey(appState.activeProfileId, scope, nodeMode, jdStart, jdEnd);
       putCache(cacheKey, payload);
+      if (
+        requestId !== appState.requestCounter ||
+        profileId !== appState.activeProfileId ||
+        scope !== appState.scope ||
+        nodeMode !== appState.nodeMode
+      ) {
+        return;
+      }
       appState.latestAppliedRequest = requestId;
       applySampledPayload(payload);
       setStatus("");
@@ -364,6 +379,11 @@ function requestSampling() {
     appState.focusJdUtc = clamp(win.centerJdUtc, win.jdStart, win.jdEnd);
   }
 
+  const requestId = ++appState.requestCounter;
+  for (const id of appState.pendingRequests.keys()) {
+    if (id < requestId) appState.pendingRequests.delete(id);
+  }
+
   const cacheKey = getCacheKey(
     appState.activeProfileId,
     appState.scope,
@@ -372,10 +392,22 @@ function requestSampling() {
     win.jdEnd
   );
   if (appState.cache.has(cacheKey)) {
+    appState.latestAppliedRequest = requestId;
     applySampledPayload(appState.cache.get(cacheKey));
     setStatus("");
     return;
   }
+
+  // Record immutable request snapshot keyed by requestId before posting to Worker.
+  appState.pendingRequests.set(requestId, {
+    profileId: appState.activeProfileId,
+    scope: appState.scope,
+    nodeMode: appState.nodeMode,
+    jdStart: win.jdStart,
+    jdEnd: win.jdEnd,
+    cacheKey,
+    natalChart: appState.natalChart,
+  });
 
   // Reset stale worker payload counts immediately during scope/profile switch.
   appState.sampledTracks = null;
@@ -399,7 +431,6 @@ function requestSampling() {
     activeAspects: [],
   });
 
-  const requestId = ++appState.requestCounter;
   setStatus("Sampling ephemeris");
   const worker = ensureWorker();
   if (worker) {
@@ -482,7 +513,7 @@ function renderAxisMeta() {
       )
       .join("") +
     `<p class="sheet-note">${meta.axisNote}</p>` +
-    `<p class="sheet-note">Near-side tracks render bright at 2.0 px; far-side tracks dim to 0.75 px on desktop (1.24 px / 0.47 px on compact phones) so pairs with equal vertical height remain distinct in depth.</p>`;
+    `<p class="sheet-note">Near-side tracks render bright at 2.0 px; far-side tracks dim to 0.75 px on desktop (1.44 px / 0.54 px at 481–599 px; 1.24 px / 0.47 px on phones &lt;= 480 px) so pairs with equal vertical height remain distinct in depth.</p>`;
 }
 
 function renderBodyToggles() {
@@ -644,10 +675,11 @@ function renderAuditDrawer() {
 
   const tuningRows = Object.values(cousto)
     .filter((entry) => entry.body !== "South Node")
-    .map(
-      (entry) =>
-        `<div class="kv-line"><span>${entry.body} (${entry.periodDays.toFixed(entry.periodDays < 100 ? 2 : 1)} d)</span><strong>${entry.freqHz.toFixed(2)} Hz · +${entry.octaves} oct</strong></div>`
-    )
+    .map((entry) => {
+      const cycleLabel = entry.body === "North Node" ? "nodal regression" : `${entry.periodDays.toFixed(entry.periodDays < 100 ? 2 : 1)} d`;
+      const desc = entry.body === "North Node" ? `${entry.body} (${entry.periodDays.toFixed(1)} d ${cycleLabel})` : `${entry.body} (${cycleLabel})`;
+      return `<div class="kv-line"><span>${desc}</span><strong>${entry.freqHz.toFixed(2)} Hz · +${entry.octaves} oct</strong></div>`;
+    })
     .join("");
 
   el.auditBody.innerHTML =
@@ -667,6 +699,10 @@ function closeAllDrawers() {
   el.inspectorSheet.hidden = true;
   el.layersBtn.setAttribute("aria-expanded", "false");
   el.auditBtn.setAttribute("aria-expanded", "false");
+}
+
+function cleanDisplayDash(text) {
+  return String(text || "").replace(/\s+—\s+/g, ": ");
 }
 
 function inspectAspect(asp) {
@@ -721,13 +757,13 @@ function inspectAspect(asp) {
           (st) => `
           <div class="formula-step">
             <div class="formula-step-num">${st.num}</div>
-            <div class="formula-step-label">${st.label}</div>
-            <div class="formula-step-detail">${st.detail}</div>
+            <div class="formula-step-label">${cleanDisplayDash(st.label)}</div>
+            <div class="formula-step-detail">${cleanDisplayDash(st.detail)}</div>
           </div>`
         )
         .join("")}
     </div>
-    <p class="formula-synthesis">${breakdown.synthesis}</p>
+    <p class="formula-synthesis">${cleanDisplayDash(breakdown.synthesis)}</p>
   `;
   sonification.updateHarmony(asp.bodyA, asp.aspectName);
   openDrawer(el.inspectorSheet, null);
@@ -810,8 +846,19 @@ function setMorphUI(val, immediate = false) {
 function selectProfile(profileId) {
   const prof = appState.profiles.find((p) => p.id === profileId) || appState.profiles[0];
   if (!prof) return;
+  const prevProfileId = appState.activeProfileId;
+  let nextChart = null;
+  try {
+    nextChart = computeBirthChart(prof);
+  } catch (err) {
+    appState.activeProfileId = prevProfileId;
+    if (el.personaSelect) el.personaSelect.value = prevProfileId;
+    setStatus(err?.message || "Invalid birth profile");
+    return;
+  }
+
   appState.activeProfileId = prof.id;
-  appState.natalChart = computeBirthChart(prof);
+  appState.natalChart = nextChart;
   appState.selectedBody = null;
 
   const birthJd = toFiniteNumberOrNull(appState.natalChart?.timeState?.jdUtc);
@@ -859,6 +906,10 @@ function onPlayTick(now) {
     activeAspects: appState.activeAspects,
   });
   renderFocusReadout(false);
+  if (now - appState.lastAudioTickTs >= 80) {
+    appState.lastAudioTickTs = now;
+    updateSonificationFromState();
+  }
 }
 
 function drawAudioScope() {
@@ -906,6 +957,22 @@ function safeReleasePointerCapture(target, pointerId) {
 function syncDockHeightVar() {
   const h = Math.ceil(el.bottomDock?.getBoundingClientRect?.().height || 168);
   document.documentElement.style.setProperty("--dock-height", `${h}px`);
+  const topRect = document.getElementById("axis-readout")?.getBoundingClientRect();
+  const topBarRect = document.getElementById("top-bar")?.getBoundingClientRect();
+  const topPx = Math.max(topBarRect?.bottom || 0, topRect?.bottom || 0);
+  sceneApi.setViewportInsets({ topPx, bottomPx: h });
+}
+
+function restoreMorphCamera(immediate = false) {
+  const m = sceneApi.getMorph();
+  sceneApi.resetView();
+  if (el.stage.clientWidth < 600) {
+    const zTarget = m <= 0.5 ? 1.0 + (m / 0.5) * 0.38 : 1.38 + ((m - 0.5) / 0.5) * 0.72;
+    const fxRaw = jdToBaseX(appState.focusJdUtc, appState.jdStart, appState.jdEnd, CYLINDER_LENGTH);
+    const fxBlend = m <= 0.5 ? 0 : ((m - 0.5) / 0.5) * clamp(fxRaw, -2.9, 2.9);
+    sceneApi.setZoom(zTarget, immediate);
+    sceneApi.setFocusX(fxBlend, immediate);
+  }
 }
 
 function bindEvents() {
@@ -991,6 +1058,7 @@ function bindEvents() {
       sceneApi.setDisplayOptions({ chordMode: mode });
       sceneApi.setFocusState({ activeAspects: appState.activeAspects });
       renderFocusReadout(false);
+      updateSonificationFromState();
     });
   }
 
@@ -1005,12 +1073,7 @@ function bindEvents() {
   });
 
   el.resetViewBtn?.addEventListener("click", () => {
-    sceneApi.resetView();
-    if (el.stage.clientWidth < 600 && sceneApi.getMorph() >= 0.85) {
-      const fx = jdToBaseX(appState.focusJdUtc, appState.jdStart, appState.jdEnd, CYLINDER_LENGTH);
-      sceneApi.setZoom(2.1, false);
-      sceneApi.setFocusX(clamp(fx, -2.9, 2.9), false);
-    }
+    restoreMorphCamera(false);
     closeAllDrawers();
   });
 
@@ -1070,6 +1133,7 @@ function bindEvents() {
       activeAspects: appState.activeAspects,
     });
     renderFocusReadout(true);
+    updateSonificationFromState();
   });
 
   // Canvas 1-finger damped orbit, 2-finger pinch zoom, Shift/right pan, tap pick.
@@ -1168,7 +1232,7 @@ function bindEvents() {
   el.canvas.addEventListener("pointercancel", endCanvasPointer);
 
   el.canvas.addEventListener("dblclick", () => {
-    sceneApi.resetView();
+    restoreMorphCamera(false);
   });
 
   el.canvas.addEventListener(
@@ -1184,6 +1248,12 @@ function bindEvents() {
   const handleResize = () => {
     syncDockHeightVar();
     sceneApi.resize(el.stage.clientWidth, el.stage.clientHeight);
+    if (sonification.isEnabled() && !document.hidden && scopeRafId === null) {
+      const rect = el.audioScope.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        scopeRafId = requestAnimationFrame(drawAudioScope);
+      }
+    }
   };
   window.addEventListener("resize", handleResize);
   if (typeof ResizeObserver !== "undefined") {
@@ -1252,6 +1322,7 @@ function init() {
         activeAspects: appState.activeAspects,
       });
       renderFocusReadout(true);
+      updateSonificationFromState();
       return true;
     },
   };

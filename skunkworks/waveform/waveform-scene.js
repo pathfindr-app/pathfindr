@@ -435,9 +435,25 @@ export function createWaveformScene(canvas, callbacks = {}) {
   });
   const sharedDiamondGeo = new THREE.OctahedronGeometry(0.068, 0);
   const sharedPinGeo = new THREE.OctahedronGeometry(0.052, 0);
-  const sharedGeoSet = new Set([sharedBeadGeo, sharedHitGeo, sharedDiamondGeo, sharedPinGeo]);
+  const sharedHitCylinderGeo = new THREE.CylinderGeometry(0.065, 0.065, 1.0, 6, 1, true);
+  const sharedGeoSet = new Set([
+    sharedBeadGeo,
+    sharedHitGeo,
+    sharedDiamondGeo,
+    sharedPinGeo,
+    sharedHitCylinderGeo,
+  ]);
   const sharedMatSet = new Set([sharedHitMat]);
   const glowTexCache = new Map();
+
+  function setsEqual(a, b) {
+    if (a === b) return true;
+    if (!a || !b || a.size !== b.size) return false;
+    for (const v of a) {
+      if (!b.has(v)) return false;
+    }
+    return true;
+  }
 
   function getGlowTexture(hexColor) {
     let tex = glowTexCache.get(hexColor);
@@ -493,6 +509,8 @@ export function createWaveformScene(canvas, callbacks = {}) {
     activeAspects: [],
     width: 1,
     height: 1,
+    insetTopPx: 72,
+    insetBottomPx: 168,
     pixelRatio,
     targetMorph: 0,
     currentMorph: 0,
@@ -619,21 +637,22 @@ export function createWaveformScene(canvas, callbacks = {}) {
 
     const isCompact = state.width < 600;
     if (!isCompact) {
-      addLabel(meta.topLabel, xMin, CYLINDER_RADIUS + 0.30, 0, GOLD_HEX, 0.25, "right", -0.36);
-      addLabel(meta.bottomLabel, xMin, -CYLINDER_RADIUS - 0.32, 0, GOLD_HEX, 0.25, "right", -0.36);
-      addLabel(meta.midFrontLabel, xMin, 0.20, CYLINDER_RADIUS, CYAN_HEX, 0.22, "right", -0.34);
+      addLabel(meta.topLabel, xMin, CYLINDER_RADIUS + 0.30, 0, GOLD_HEX, 0.25, "right", -0.38);
+      addLabel(meta.bottomLabel, xMin, -CYLINDER_RADIUS - 0.38, 0, GOLD_HEX, 0.25, "right", -0.46);
+      addLabel(meta.midFrontLabel, xMin, 0.18, CYLINDER_RADIUS, CYAN_HEX, 0.22, "right", -0.34);
+      // Place back-midline label at z=0 plane right beneath ASC Front so perspective never shrinks it to ~7px.
       const backLbl = makeTextSprite(meta.midBackLabel, {
         fontSize: 44,
-        color: "#8aa0be",
-        worldHeight: 0.20,
+        color: "#9db0c9",
+        worldHeight: 0.21,
         shadow: true,
-        opacity: 0.9,
+        opacity: 0.88,
         align: "right",
       });
-      backLbl.position.set(xMin, -0.24, -CYLINDER_RADIUS);
+      backLbl.position.set(xMin, -0.22, CYLINDER_RADIUS);
       backLbl.userData.baseX = xMin;
-      backLbl.userData.baseOffset = -1.04;
-      backLbl.userData.baseOpacity = 0.9;
+      backLbl.userData.baseOffset = -0.34;
+      backLbl.userData.baseOpacity = 0.88;
       backLbl.userData.hideInHelix = true;
       railGroup.add(backLbl);
       state.railLabelSprites.push(backLbl);
@@ -650,15 +669,16 @@ export function createWaveformScene(canvas, callbacks = {}) {
         const lx = xMin + f * CYLINDER_LENGTH;
         const sp = makeTextSprite(txt, {
           fontSize: 36,
-          color: "rgba(229, 197, 120, 0.72)",
+          color: "rgba(229, 197, 120, 0.74)",
           worldHeight: 0.21,
           shadow: true,
-          opacity: 0.78,
+          opacity: 0.8,
         });
-        sp.position.set(lx, -CYLINDER_RADIUS - 0.42, 0);
+        sp.position.set(lx, -CYLINDER_RADIUS - 0.52, 0);
         sp.userData.baseX = lx;
         sp.userData.baseOffset = 0.0;
-        sp.userData.baseOpacity = 0.78;
+        sp.userData.baseOpacity = 0.8;
+        sp.userData.isYearTick = true;
         railGroup.add(sp);
         state.railLabelSprites.push(sp);
       }
@@ -1125,12 +1145,12 @@ export function createWaveformScene(canvas, callbacks = {}) {
           const line = new THREE.Line(g, m);
           chordGroup.add(line);
 
-          // Full-length invisible cylinder hit mesh so tapping anywhere along a chord selects it.
+          // Full-length invisible shared cylinder hit mesh scaled per chord (zero GC churn).
           const chordVec = new THREE.Vector3().subVectors(vB, vA);
           const chordLen = chordVec.length();
           if (chordLen > 0.05) {
-            const cylGeo = new THREE.CylinderGeometry(0.065, 0.065, chordLen, 6, 1, true);
-            const hitCyl = new THREE.Mesh(cylGeo, sharedHitMat);
+            const hitCyl = new THREE.Mesh(sharedHitCylinderGeo, sharedHitMat);
+            hitCyl.scale.set(1, chordLen, 1);
             hitCyl.position.copy(vA).add(vB).multiplyScalar(0.5);
             hitCyl.quaternion.setFromUnitVectors(
               new THREE.Vector3(0, 1, 0),
@@ -1184,7 +1204,11 @@ export function createWaveformScene(canvas, callbacks = {}) {
     const railLabelFade = clamp((morph - 0.14) / 0.32, 0, 1);
     for (const sp of state.railLabelSprites) {
       const helixFade = sp.userData.hideInHelix ? smoothstepLocal(0.68, 0.88, morph) : 1.0;
-      const op = (sp.userData.baseOpacity ?? 0.88) * railLabelFade * helixFade;
+      const nearFocusWheelFade =
+        sp.userData.isYearTick && morph >= 0.25 && morph <= 0.72 && Math.abs(sp.userData.baseX - focusXBase) < 1.35
+          ? 0.28
+          : 1.0;
+      const op = (sp.userData.baseOpacity ?? 0.88) * railLabelFade * helixFade * nearFocusWheelFade;
       sp.material.opacity = op;
       sp.visible = op > 0.015;
       // Undo parent X scale so text sprites never squash horizontally!
@@ -1238,14 +1262,32 @@ export function createWaveformScene(canvas, callbacks = {}) {
       state.currentFocusX,
       aspect
     );
-    // Compensate asymmetric top-bar (69px) vs bottom-dock (167px) on desktop so Wheel centers at ~401px.
-    const deskWheelShift =
-      state.width >= 680 ? -0.46 * (1.0 - smoothstepLocal(0.0, 0.45, state.currentMorph)) : 0.0;
+
+    // Unified vertical inset compensation for desktop, portrait mobile, and landscape mobile.
+    const topPx = clamp(state.insetTopPx, 0, state.height * 0.42);
+    const botPx = clamp(state.insetBottomPx, 0, state.height * 0.45);
+    const availH = Math.max(110, state.height - topPx - botPx);
+    const isShortLandscape = state.height <= 500;
+    const targetFrac = isShortLandscape ? 0.72 : 0.78;
+    const insetDistMul = Math.max(1.0, (state.height * targetFrac) / availH);
+    const finalDist = pose.distance * insetDistMul;
+
+    const dirX = pose.direction.x;
+    const dirY = pose.direction.y;
+    const dirZ = pose.direction.z;
+    const centerCssY = topPx + availH * 0.5;
+    const normShiftY = (centerCssY - state.height * 0.5) / Math.max(state.height * 0.5, 1);
+    const shiftWorldY = normShiftY * finalDist * Math.tan((pose.fovDeg * DEG2RAD) * 0.5);
+
+    const tgtX = pose.target.x;
+    const tgtY = pose.target.y + shiftWorldY;
+    const tgtZ = pose.target.z;
+
     camera.fov = pose.fovDeg;
     camera.aspect = aspect;
-    camera.position.set(pose.position.x, pose.position.y + deskWheelShift, pose.position.z);
+    camera.position.set(tgtX + dirX * finalDist, tgtY + dirY * finalDist, tgtZ + dirZ * finalDist);
     camera.up.set(pose.up.x, pose.up.y, pose.up.z);
-    camera.lookAt(pose.target.x, pose.target.y + deskWheelShift, pose.target.z);
+    camera.lookAt(tgtX, tgtY, tgtZ);
     camera.updateProjectionMatrix();
     state.lastPose = pose;
   }
@@ -1326,7 +1368,8 @@ export function createWaveformScene(canvas, callbacks = {}) {
     activeAspects,
   }) {
     const chartChanged = natalChart !== state.natalChart || nodeMode !== state.nodeMode;
-    const tracksChanged = sampledTracks !== state.sampledTracks || visibleBodies !== state.visibleBodies;
+    const nextVisible = new Set(visibleBodies || []);
+    const tracksChanged = sampledTracks !== state.sampledTracks || !setsEqual(nextVisible, state.visibleBodies);
     const returnsChanged = returns !== state.returns || scope !== state.scope;
 
     state.natalChart = natalChart;
@@ -1339,7 +1382,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
     state.nodeMode = nodeMode;
     state.sampledTracks = sampledTracks;
     state.returns = returns || [];
-    state.visibleBodies = new Set(visibleBodies || []);
+    state.visibleBodies = nextVisible;
     state.selectedBody = selectedBody || null;
     state.activeAspects = activeAspects || [];
 
@@ -1363,6 +1406,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
     if (selectedBody !== undefined && selectedBody !== state.selectedBody) {
       state.selectedBody = selectedBody;
       rebuildNatalReferences();
+      rebuildReturnPins();
     }
     state.needsBeadsUpdate = true;
     state.needsChordsUpdate = true;
@@ -1540,8 +1584,15 @@ export function createWaveformScene(canvas, callbacks = {}) {
     renderer.dispose();
   }
 
+  function setViewportInsets({ topPx, bottomPx }) {
+    if (Number.isFinite(topPx)) state.insetTopPx = topPx;
+    if (Number.isFinite(bottomPx)) state.insetBottomPx = bottomPx;
+    scheduleRender();
+  }
+
   return {
     resize,
+    setViewportInsets,
     setChartData,
     setFocusState,
     setDisplayOptions,

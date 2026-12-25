@@ -4,6 +4,7 @@ import {
   DAYS_PER_JULIAN_YEAR,
   toFiniteNumberOrNull,
   getSignName,
+  isValidSavedProfile,
   getNatalTargets,
   sampleScopeTracks,
   scanNatalReturns,
@@ -193,4 +194,19 @@ test("Cousto orbital frequencies stay in [130.8, 261.7) Hz and Ptolemaic ratios 
   assert.equal(getPtolemaicAspectRatio("Trine"), 1.5);
   assert.ok(Math.abs(getPtolemaicAspectRatio("Square") - 4 / 3) < 1e-12);
   assert.ok(Math.abs(getPtolemaicAspectRatio("Sextile") - 1.2) < 1e-12);
+});
+
+test("isValidSavedProfile rejects malformed dates, impossible calendars, bad times, and out-of-range coords", () => {
+  assert.equal(isValidSavedProfile(null), false);
+  assert.equal(isValidSavedProfile({}), false);
+  assert.equal(isValidSavedProfile({ dateStr: "", latDeg: 40, lonDeg: -74 }), false);
+  assert.equal(isValidSavedProfile({ dateStr: "bad", latDeg: 40, lonDeg: -74 }), false);
+  assert.equal(isValidSavedProfile({ dateStr: "1994-99-99", latDeg: 40, lonDeg: -74 }), false);
+  assert.equal(isValidSavedProfile({ dateStr: "2023-02-29", latDeg: 40, lonDeg: -74 }), false);
+  assert.equal(isValidSavedProfile({ dateStr: "1994-10-14", latDeg: 999, lonDeg: -74 }), false);
+  assert.equal(isValidSavedProfile({ dateStr: "1994-10-14", latDeg: 40, lonDeg: -220 }), false);
+  assert.equal(isValidSavedProfile({ dateStr: "1994-10-14", latDeg: null, lonDeg: -74 }), false);
+  assert.equal(isValidSavedProfile({ dateStr: "1994-10-14", timeStr: "25:00:00", latDeg: 40, lonDeg: -74 }), false);
+  assert.equal(isValidSavedProfile({ dateStr: "2024-02-29", timeStr: "12:30:00", latDeg: 40.7, lonDeg: -74.0 }), true);
+  assert.equal(isValidSavedProfile({ dateStr: "1994-10-14", timeUnknown: true, latDeg: 47.6, lonDeg: -122.3 }), true);
 });

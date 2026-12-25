@@ -58,16 +58,28 @@ export function createWaveformSonification() {
     return true;
   }
 
-  function stopVoices() {
+  function stopVoices(fast = false) {
     if (!ctx) return;
     const now = ctx.currentTime;
+    const tau = fast ? 0.015 : 0.04;
+    const stopDelay = fast ? 0.04 : 0.14;
     const toStop = activeOscs;
     activeOscs = [];
     for (const voice of toStop) {
       try {
         voice.gain.gain.cancelScheduledValues(now);
-        voice.gain.gain.setTargetAtTime(0.0001, now, 0.04);
-        voice.osc.stop(now + 0.16);
+        voice.gain.gain.setTargetAtTime(0.0001, now, tau);
+        voice.osc.stop(now + stopDelay);
+        const cleanupMs = Math.ceil((stopDelay + 0.05) * 1000);
+        setTimeout(() => {
+          try {
+            voice.osc.disconnect();
+            voice.filter.disconnect();
+            voice.gain.disconnect();
+          } catch {
+            // Already disconnected.
+          }
+        }, cleanupMs);
       } catch {
         // Already stopped.
       }
@@ -118,9 +130,10 @@ export function createWaveformSonification() {
       unlockSync();
       startVoices(currentBaseBody, currentAspect);
     } else {
-      stopVoices();
+      stopVoices(true);
       if (ctx && masterGain) {
-        masterGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.04);
+        masterGain.gain.cancelScheduledValues(ctx.currentTime);
+        masterGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.015);
       }
       if (ctx && ctx.state === "running") {
         ctx.suspend().catch(() => {});
@@ -143,7 +156,7 @@ export function createWaveformSonification() {
   function handleVisibilityChange(hidden) {
     if (!ctx) return;
     if (hidden) {
-      stopVoices();
+      stopVoices(true);
       if (ctx.state === "running") ctx.suspend().catch(() => {});
     } else if (enabled) {
       ctx.resume().catch(() => {});

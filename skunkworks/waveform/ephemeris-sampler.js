@@ -291,6 +291,47 @@ export function getSignName(lonParts) {
 }
 
 /**
+ * Strict validation for read-only saved birth profiles read from localStorage.
+ * Rejects malformed dates (e.g. "bad", "1994-99-99", "2023-02-29"), bad times,
+ * and non-finite or out-of-range coordinates (Law 2).
+ */
+export function isValidSavedProfile(profile) {
+  if (!profile || typeof profile !== "object") return false;
+  if (typeof profile.dateStr !== "string") return false;
+  const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(profile.dateStr.trim());
+  if (!dm) return false;
+  const y = Number.parseInt(dm[1], 10);
+  const m = Number.parseInt(dm[2], 10);
+  const d = Number.parseInt(dm[3], 10);
+  if (y < 1800 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const check = new Date(Date.UTC(y, m - 1, d));
+  if (
+    check.getUTCFullYear() !== y ||
+    check.getUTCMonth() !== m - 1 ||
+    check.getUTCDate() !== d
+  ) {
+    return false;
+  }
+
+  const lat = toFiniteNumberOrNull(profile.latDeg);
+  const lon = toFiniteNumberOrNull(profile.lonDeg);
+  if (lat === null || lon === null) return false;
+  if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return false;
+
+  if (profile.timeUnknown !== true && profile.timeStr !== undefined && profile.timeStr !== null && profile.timeStr !== "") {
+    if (typeof profile.timeStr !== "string") return false;
+    const tm = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(profile.timeStr.trim());
+    if (!tm) return false;
+    const hh = Number.parseInt(tm[1], 10);
+    const mm = Number.parseInt(tm[2], 10);
+    const ss = tm[3] !== undefined ? Number.parseInt(tm[3], 10) : 0;
+    if (hh > 23 || mm > 59 || ss > 59) return false;
+  }
+
+  return true;
+}
+
+/**
  * Extract verified astrological natal targets (Law 2 + Law 3 gated).
  */
 export function getNatalTargets(natalChart, nodeMode = "true") {
