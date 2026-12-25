@@ -63,6 +63,7 @@ import {
 import { createConstellationLayer } from "../src/render/constellation-layer.js";
 import { resolvePresetState } from "../src/render/presets.js";
 import { createFocusDataTexture, createSharedRenderUniforms } from "../src/render/shaders/foil-ink.glsl.js";
+import { createMobileSheetPaperCurtainMaterial } from "../src/render/shaders/paper.glsl.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dataDir = path.resolve(__dirname, "../data");
@@ -512,6 +513,113 @@ test("Extended sheet pull-up immersion zoom expands smoothly to full-bleed edge-
   assert.ok(Math.abs(computeMobileSheetDissolveOpacity(0.5) - 0.5) < 1e-6);
   assert.equal(computeMobileSheetDissolveOpacity(1.0), 0.0);
   assert.equal(computeMobileSheetDissolveOpacity(2.5), 0.0);
+
+  // Full Push-In from resting (pushFromResting: true): ZERO mini-circle shrink, 0.000px C0 continuity at restingClearBottomY
+  assert.equal(
+    computeMobileSheetImmersionFrustum({
+      viewportW, viewportH, aspect, normalDiscVisualR, rest,
+      topSafePx: null, bottomEdgePx: 260, immersionT: 0.5, pushFromResting: true,
+    }),
+    null,
+    "Law 2: pushFromResting must return null when topSafePx is null"
+  );
+  assert.equal(
+    computeMobileSheetImmersionFrustum({
+      viewportW, viewportH, aspect, normalDiscVisualR, rest,
+      topSafePx: 110, bottomEdgePx: undefined, immersionT: 0.5, pushFromResting: true,
+    }),
+    null,
+    "Law 2: pushFromResting must return null when bottomEdgePx is undefined"
+  );
+  assert.equal(
+    computeMobileSheetImmersionFrustum({
+      viewportW, viewportH, aspect, normalDiscVisualR, rest,
+      topSafePx: 110, bottomEdgePx: rest.restingClearBottomY, immersionT: 0, pushFromResting: true,
+    }),
+    null,
+    "pushFromResting: botY >= restingClearBottomY with immersionT = 0 must return null (0.000px C0 resting handoff)"
+  );
+  assert.equal(
+    computeMobileSheetImmersionFrustum({
+      viewportW, viewportH, aspect, normalDiscVisualR, rest,
+      topSafePx: 110, bottomEdgePx: rest.restingClearBottomY + 12, immersionT: null, pushFromResting: true,
+    }),
+    null,
+    "Law 2: pushFromResting with non-finite immersionT at resting boundary must fall back to 0 and return null"
+  );
+
+  // 0.000px C0 continuity just past resting (immersionT = 0.001 starts seamlessly at rest.normalOuterR & rest.normalCenterY)
+  const fEps = computeMobileSheetImmersionFrustum({
+    viewportW, viewportH, aspect, normalDiscVisualR, rest,
+    topSafePx: 110, bottomEdgePx: rest.restingClearBottomY - 1, immersionT: 0.001, pushFromResting: true,
+  });
+  assert.ok(fEps && Number.isFinite(fEps.halfW) && Number.isFinite(fEps.halfH) && Number.isFinite(fEps.bottomBreathY));
+  const epsOuterR = (SHEET.discOuterRimRM * viewportW) / (2.0 * fEps.halfW);
+  const epsCenterY = ((fEps.bottomBreathY / fEps.halfH + 1.0) * 0.5) * viewportH;
+  assert.ok(epsOuterR >= rest.normalOuterR - 1e-6, `pushFromResting@0.001 outerR (${epsOuterR.toFixed(4)}) must NEVER shrink below rest.normalOuterR (${rest.normalOuterR.toFixed(4)})`);
+  assert.ok(Math.abs(epsOuterR - rest.normalOuterR) < 0.05, `pushFromResting@0.001 outerR jump (${Math.abs(epsOuterR - rest.normalOuterR).toFixed(4)}px) must be < 0.05px (C0 continuity)`);
+  assert.ok(Math.abs(epsCenterY - rest.normalCenterY) < 0.05, `pushFromResting@0.001 centerY jump (${Math.abs(epsCenterY - rest.normalCenterY).toFixed(4)}px) must be < 0.05px (C0 continuity)`);
+
+  // Strictly monotonic expansion with ZERO shrinking below rest.normalOuterR across immersionT = 0.05, 0.25, 0.5, 0.75, 1.0
+  const pushSteps = [
+    { imm: 0.05, bot: 420 },
+    { imm: 0.25, bot: 360 },
+    { imm: 0.50, bot: 300 },
+    { imm: 0.75, bot: 245 },
+    { imm: 1.00, bot: 190 },
+  ];
+  let prevPushOuterR = rest.normalOuterR;
+  for (const s of pushSteps) {
+    const f = computeMobileSheetImmersionFrustum({
+      viewportW, viewportH, aspect, normalDiscVisualR, rest,
+      topSafePx: 110, bottomEdgePx: s.bot, immersionT: s.imm, pushFromResting: true,
+    });
+    assert.ok(f && Number.isFinite(f.halfW) && Number.isFinite(f.halfH) && Number.isFinite(f.bottomBreathY));
+    const outerR = (SHEET.discOuterRimRM * viewportW) / (2.0 * f.halfW);
+    assert.ok(outerR >= rest.normalOuterR, `pushFromResting@${s.imm}: outerR (${outerR.toFixed(2)}) must NEVER shrink below rest.normalOuterR (${rest.normalOuterR.toFixed(2)})`);
+    assert.ok(outerR > prevPushOuterR, `pushFromResting@${s.imm}: outerR (${outerR.toFixed(2)}) must expand strictly monotonically above ${prevPushOuterR.toFixed(2)}`);
+    prevPushOuterR = outerR;
+  }
+
+  // At pushFromResting immersionT = 1.0, sky fills edge-to-edge covering all 4 corners of the window above drawer
+  const fPushFull = computeMobileSheetImmersionFrustum({
+    viewportW, viewportH, aspect, normalDiscVisualR, rest,
+    topSafePx: 110, bottomEdgePx: 220, immersionT: 1.0, pushFromResting: true,
+  });
+  const pushFullOuterR = (SHEET.discOuterRimRM * viewportW) / (2.0 * fPushFull.halfW);
+  const pushCornerDist = Math.hypot(viewportW * 0.5, (220 - 110) * 0.5);
+  assert.ok(pushFullOuterR >= rest.normalOuterR * 1.319, `pushFromResting@1.0 outerR (${pushFullOuterR.toFixed(1)}) must exceed 1.32x resting`);
+  assert.ok(pushFullOuterR > pushCornerDist * 1.05, `pushFromResting@1.0 outerR (${pushFullOuterR.toFixed(1)}) must cover all window corners (${pushCornerDist.toFixed(1)})`);
+});
+
+test("12px soft paper fade cutoff curtain material has exact shader flags, uniforms & theme paper parity", () => {
+  const presetState = resolvePresetState("ASA_SMITH_1850");
+  const focusTex = createFocusDataTexture();
+  const sharedUniforms = createSharedRenderUniforms(presetState, focusTex.texture);
+  const curtainMat = createMobileSheetPaperCurtainMaterial(sharedUniforms, {
+    cutoffNdcY: -0.25,
+    fadeNdcH: 0.028,
+  });
+  try {
+    assert.equal(curtainMat.name, "Mat_Mobile_Sheet_Paper_Curtain");
+    assert.equal(curtainMat.transparent, true, "Curtain material must be transparent for soft 12px fade");
+    assert.equal(curtainMat.depthTest, false, "Curtain material must disable depthTest to cleanly veil all sky layers");
+    assert.equal(curtainMat.depthWrite, false, "Curtain material must disable depthWrite");
+    assert.ok(curtainMat.uniforms.uCurtainCutoffNdcY, "Curtain must expose uCurtainCutoffNdcY uniform");
+    assert.ok(curtainMat.uniforms.uCurtainFadeNdcH, "Curtain must expose uCurtainFadeNdcH uniform");
+    assert.equal(curtainMat.uniforms.uCurtainCutoffNdcY.value, -0.25);
+    assert.equal(curtainMat.uniforms.uCurtainFadeNdcH.value, 0.028);
+    assert.equal(curtainMat.uniforms.uPaperBaseColor, sharedUniforms.uPaperBaseColor, "Curtain must share uPaperBaseColor with live theme");
+    assert.equal(curtainMat.uniforms.uHoloMode, sharedUniforms.uHoloMode, "Curtain must share uHoloMode for cosmic/holo themes");
+    assert.ok(curtainMat.fragmentShader.includes("uCurtainCutoffNdcY"), "Fragment shader must use uCurtainCutoffNdcY");
+    assert.ok(curtainMat.fragmentShader.includes("uCurtainFadeNdcH"), "Fragment shader must use uCurtainFadeNdcH");
+    assert.ok(curtainMat.fragmentShader.includes("shadeCottonRagPaper"), "Fragment shader must shade cotton-rag paper");
+    assert.ok(curtainMat.fragmentShader.includes("evalAhsokaNebulaVoid"), "Fragment shader must shade holo/cosmic void");
+    assert.ok(curtainMat.fragmentShader.includes("discard"), "Fragment shader must discard fragments cleanly above fade band");
+  } finally {
+    curtainMat.dispose();
+    focusTex.texture.dispose();
+  }
 });
 
 // ---------------------------------------------------------------------------

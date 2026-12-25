@@ -1022,11 +1022,37 @@ test("Wave 2 ux27 SSOT Integration: View sliders/toggles & store CTA, Compass no
     "Tapping top Compass while an angle is drawn must re-arm slot A instead of kicking the user out"
   );
 
-  // 3. Extended Sheet Pull-Up (Hitchcock / full-bleed immersion zoom + dissolve)
+  // 3. Extended Sheet Pull-Up (Full Push-In from metrics.half + 12px Soft Paper Curtain + Guided Tour circular parity)
   assert.match(appSrc, /const maxImmersiveH = Math\.max\(maxExpandedH \+ 40, Math\.floor\(vh - dockH - topSafePx - 8\)\);/, "snapshotMobileSheetMetrics must compute maxImmersiveH");
-  assert.match(appSrc, /immersionT = Math\.min\(1, overFrac \/ 0\.58\);/, "syncMobileDynamicMapScale must compute immersionT");
-  assert.match(appSrc, /dissolveT = overFrac > 0\.52 \? Math\.min\(1, \(overFrac - 0\.52\) \/ 0\.48\) : 0;/, "syncMobileDynamicMapScale must compute dissolveT");
-  assert.match(appSrc, /const dynFrame = \{ topSafePx: metrics\.topSafePx, bottomEdgePx: botEdgePx, immersionT, dissolveT \};/, "syncMobileDynamicMapScale must forward immersionT and dissolveT to engine");
+  assert.match(appSrc, /const cutoffPx = Math\.max\(metrics\.topSafePx \+ 8, Math\.floor\(metrics\.vh - metrics\.dockH - sheetH\)\);/, "syncMobileDynamicMapScale must compute cutoffPx");
+  assert.match(appSrc, /const pushSpan = Math\.max\(40, maxImmersiveH - metrics\.half\);/, "syncMobileDynamicMapScale must compute pushSpan from metrics.half");
+  assert.match(appSrc, /immersionT = Math\.min\(1, pushFrac \/ 0\.62\);/, "syncMobileDynamicMapScale must ramp immersionT from pushFrac / 0.62");
+  assert.match(appSrc, /dissolveT = overFrac > 0\.35 \? Math\.min\(1, \(overFrac - 0\.35\) \/ 0\.65\) : 0;/, "syncMobileDynamicMapScale must compute dissolveT for overFrac > 0.35");
+  assert.match(appSrc, /const curtainFrame = \{[\s\S]*?cutoffPx,[\s\S]*?pushFromResting:\s*true,[\s\S]*?curtainOnly:\s*true,[\s\S]*?\};/, "syncMobileDynamicMapScale must emit curtainOnly: true frame at resting");
+  assert.match(appSrc, /const dynFrame = \{[\s\S]*?cutoffPx,[\s\S]*?immersionT,[\s\S]*?dissolveT,[\s\S]*?pushFromResting:\s*true,[\s\S]*?curtainOnly:\s*false,[\s\S]*?\};/, "syncMobileDynamicMapScale must emit pushFromResting: true, curtainOnly: false frame during push-in");
+  assert.match(appSrc, /onTourMapFrame:\s*\(frameOrNull\)\s*=>\s*\{[\s\S]*?pushFromResting:\s*false,\s*disableCurtain:\s*true/, "onTourMapFrame must preserve Guided Tour circular parity with pushFromResting: false and disableCurtain: true");
+
+  // 3b. Engine 12px soft paper cutoff curtain + interactive selection rendering above mobile sheets (0 FPS settled idle) + non-destructive in-place Reading demo sync
+  const engSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/render/engine.js"), "utf8");
+  const marginsSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/ui/stearns-margins.js"), "utf8");
+  assert.match(engSrc, /createMobileSheetPaperCurtainMaterial\(/, "engine.js must construct sheetCutoffCurtainMat via createMobileSheetPaperCurtainMaterial");
+  assert.match(engSrc, /const sheetCutoffCurtainMesh = new THREE\.Mesh\(/, "engine.js must add sheetCutoffCurtainMesh to scene");
+  assert.match(engSrc, /sheetCutoffCurtainMesh\.renderOrder = 60;/, "sheetCutoffCurtainMesh must render above all sky layers");
+  assert.match(engSrc, /sheetCutoffCurtainGroup\.renderOrder = 100;/, "sheetCutoffCurtainGroup must set groupOrder=100 strictly above all sky layer groups (1..30) in Three.js");
+  assert.match(engSrc, /function setMobileSheetFocusTarget\(targetOrNull\)/, "engine.js must implement setMobileSheetFocusTarget for damped pushed-in target framing");
+  assert.match(engSrc, /setMobileSheetFocusTarget,/, "engine.js must export setMobileSheetFocusTarget on public API");
+  assert.match(appSrc, /function getMobileSheetBottomClearancePx\(\)/, "app.js must compute real mobile sheet bottom clearance via getMobileSheetBottomClearancePx()");
+  assert.match(appSrc, /const sheetBottomPx = getMobileSheetBottomClearancePx\(\);/, "snapshotMobileSheetMetrics must use sheetBottomPx from getMobileSheetBottomClearancePx()");
+  assert.match(appSrc, /Math\.min\(cutoffPx,\s*Math\.floor\(sheetRect\.top\)\)/, "syncMobileDynamicMapScale must lock settled cutoffPx to Math.floor(sheetRect.top) for 0px hairline alignment");
+  assert.match(appSrc, /engine\.setMobileSheetFocusTarget\?\.\(/, "app.js must wire focused Reading/Chart/Aspects targets into engine.setMobileSheetFocusTarget");
+  assert.match(engSrc, /sheetCutoffCurtainMat\.uniforms\.uCurtainCutoffNdcY\.value\s*=/, "updateCameras must update uCurtainCutoffNdcY uniform");
+  assert.match(engSrc, /sheetCutoffCurtainMat\.uniforms\.uCurtainFadeNdcH\.value\s*=/, "updateCameras must update uCurtainFadeNdcH uniform");
+  assert.match(engSrc, /!mobileSheetDynamicBounds\.disableCurtain/, "sheetCutoffCurtainMesh must respect disableCurtain flag");
+  assert.match(engSrc, /let selectionRenderPending = false;/, "engine.js must track selectionRenderPending for interactive mobile-sheet selections");
+  assert.match(engSrc, /function isSkyVisibleAboveMobileSheet\(\)/, "engine.js must define isSkyVisibleAboveMobileSheet()");
+  assert.match(engSrc, /const hasInteractiveSkyUpdate =[\s\S]*?selectionRenderPending[\s\S]*?skyVisibleAboveSheet/, "occluded mobile render loop must render interactive selections while keeping settled idle at 0 FPS");
+  assert.match(marginsSrc, /function syncFocusedReadingDemoButtonsInPlace\(\)/, "stearns-margins.js must define syncFocusedReadingDemoButtonsInPlace()");
+  assert.match(marginsSrc, /function setActiveDemoState\(nextState\)\s*\{[\s\S]*?if \(syncFocusedReadingDemoButtonsInPlace\(\)\)\s*\{\s*return;\s*\}/, "setActiveDemoState must sync focused Reading demo buttons in place without tearing down #st-reading-body or deferred SVG diagrams");
 
   // 4. Esoteric circular compass-rose inline SVG North reset glyph
   assert.match(mobSrc, /class="m-north-rose-svg"/, "North reset button must render esoteric circular compass-rose SVG");

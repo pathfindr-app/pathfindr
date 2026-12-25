@@ -1794,6 +1794,7 @@ async function main() {
   let cachedMobileRestingHalfH = null;
   let mobileSheetCustomHeightPx = null;
   let mobileDynamicFrameActive = false;
+  let mobileSheetCutoffPx = null;
   let mobileSheetAnimRaf = null;
   let mobileSheetAnimTargetDetent = null;
   let mobileSheetDragging = false;
@@ -1818,10 +1819,22 @@ async function main() {
     document.body.classList.remove("is-mobile-sheet-dragging", "is-mobile-sheet-animating");
   }
 
+  function getMobileSheetBottomClearancePx() {
+    const dockRect = mobileGlyphDockEl?.getBoundingClientRect?.();
+    let sheetBottomPx = (dockRect && dockRect.height > 20) ? Math.ceil(dockRect.height) : 52;
+    if (mobileSheetEl && typeof getComputedStyle === "function") {
+      const cssBottom = toFiniteNumberOrNull(parseFloat(getComputedStyle(mobileSheetEl).bottom));
+      if (cssBottom !== null && cssBottom >= 20) {
+        sheetBottomPx = Math.round(cssBottom);
+      }
+    }
+    return sheetBottomPx;
+  }
+
   function snapshotMobileSheetMetrics() {
     const vh = Math.max(480, Math.round(window.visualViewport?.height || window.innerHeight || 844));
-    const dockRect = mobileGlyphDockEl?.getBoundingClientRect?.();
-    const dockH = (dockRect && dockRect.height > 20) ? Math.ceil(dockRect.height) : 52;
+    const sheetBottomPx = getMobileSheetBottomClearancePx();
+    const dockH = sheetBottomPx;
     const topSafePx = getMobileFixedTopSafePx();
     // Always read pure unshrunk resting aperture bounds (ZERO feedback loop on URL-bar resize!)
     const restAp = engine?.getRestingApertureState?.();
@@ -1844,6 +1857,7 @@ async function main() {
     return {
       vh,
       dockH,
+      sheetBottomPx,
       topSafePx,
       restingClearBottomY,
       peek: peekH,
@@ -2071,8 +2085,7 @@ async function main() {
       return cachedMobileRestingHalfH;
     }
     const vh = Math.max(480, Math.round(window.visualViewport?.height || window.innerHeight || 844));
-    const dockRect = mobileGlyphDockEl?.getBoundingClientRect?.();
-    const dockH = (dockRect && dockRect.height > 20) ? Math.ceil(dockRect.height) : 52;
+    const dockH = getMobileSheetBottomClearancePx();
     const restAp = engine?.getRestingApertureState?.();
     const restingClearBottomY = toFiniteNumberOrNull(restAp?.restingClearBottomY)
       ?? Math.round(vh * 0.72);
@@ -2094,9 +2107,21 @@ async function main() {
     };
   }
 
+  function getActiveMobileSheetCutoffPx() {
+    if (!isMobileViewport() || !activeMobileSheet || !mobileSheetEl || mobileSheetEl.hidden) {
+      return null;
+    }
+    if (toFiniteNumberOrNull(mobileSheetCutoffPx) !== null) {
+      return mobileSheetCutoffPx;
+    }
+    const rect = mobileSheetEl.getBoundingClientRect();
+    return rect && rect.top > 0 ? Math.floor(rect.top) : null;
+  }
+
   function syncMobileDynamicMapScale(currentSheetH = null, metricsOverride = null) {
     const isMotion = Boolean(mobileSheetDragging || mobileSheetAnimRaf !== null);
     if (!isMobileViewport() || isGuidedTourOpen || isPrintStudioOpen || isTarotIntro || !activeMobileSheet || !mobileSheetEl || mobileSheetEl.hidden) {
+      mobileSheetCutoffPx = null;
       if (mobileDynamicFrameActive) {
         mobileDynamicFrameActive = false;
         engine.setMobileSheetDynamicFrame?.(null);
@@ -2109,23 +2134,49 @@ async function main() {
     }
     const metrics = metricsOverride || mobileSheetActiveMetrics || snapshotMobileSheetMetrics();
     const sheetH = toFiniteNumberOrNull(currentSheetH) ?? mobileSheetCurrentH ?? mobileSheetEl.getBoundingClientRect().height;
-    // Extended Hitchcock / full-bleed immersion pull-up past resting `metrics.full` toward `#mobile-edge-timeline`!
+    const cutoffPx = (() => {
+      const cutoffPx = Math.max(metrics.topSafePx + 8, Math.floor(metrics.vh - metrics.dockH - sheetH));
+      if (!isMotion && mobileSheetEl && !mobileSheetEl.hidden) {
+        const sheetRect = mobileSheetEl.getBoundingClientRect();
+        if (sheetRect && sheetRect.top > metrics.topSafePx) {
+          return Math.max(metrics.topSafePx + 8, Math.min(cutoffPx, Math.floor(sheetRect.top)));
+        }
+      }
+      return cutoffPx;
+    })();
+    mobileSheetCutoffPx = cutoffPx;
+    const maxImmersiveH = metrics.maxImmersiveH || metrics.full;
+    // Full push-in starts IMMEDIATELY above resting `metrics.half` (zero mini-circle shrink phase),
+    // and dissolves cleanly only when pulled past `metrics.full` toward `maxImmersiveH`.
     let immersionT = 0;
     let dissolveT = 0;
-    const maxImmersiveH = metrics.maxImmersiveH || metrics.full;
+    if (sheetH > metrics.half) {
+      const pushSpan = Math.max(40, maxImmersiveH - metrics.half);
+      const pushFrac = Math.max(0, Math.min(1, (sheetH - metrics.half) / pushSpan));
+      immersionT = Math.min(1, pushFrac / 0.62);
+    }
     if (sheetH > metrics.full) {
       const overFrac = Math.max(0, Math.min(1, (sheetH - metrics.full) / Math.max(24, maxImmersiveH - metrics.full)));
-      immersionT = Math.min(1, overFrac / 0.58);
-      dissolveT = overFrac > 0.52 ? Math.min(1, (overFrac - 0.52) / 0.48) : 0;
+      dissolveT = overFrac > 0.35 ? Math.min(1, (overFrac - 0.35) / 0.65) : 0;
     }
-    // Exact bottom edge available for sky disc & wheel: vh - dockH - sheetH (ZERO mismatched offsets!).
-    const minBotEdge = sheetH > metrics.full ? (metrics.topSafePx + 8) : (metrics.topSafePx + 124);
-    const botEdgePx = Math.max(minBotEdge, Math.floor(metrics.vh - metrics.dockH - sheetH));
-    if (botEdgePx >= metrics.restingClearBottomY && immersionT === 0 && dissolveT === 0) {
-      if (mobileDynamicFrameActive) {
-        mobileDynamicFrameActive = false;
-        engine.setMobileSheetDynamicFrame?.(null);
-      }
+    const atRestingOrBelow = (
+      cutoffPx >= metrics.restingClearBottomY
+      && sheetH <= metrics.half + 0.5
+      && immersionT === 0
+      && dissolveT === 0
+    );
+    if (atRestingOrBelow) {
+      mobileDynamicFrameActive = true;
+      const curtainFrame = {
+        topSafePx: metrics.topSafePx,
+        bottomEdgePx: cutoffPx,
+        cutoffPx,
+        immersionT: 0,
+        dissolveT: 0,
+        pushFromResting: true,
+        curtainOnly: true,
+      };
+      engine.setMobileSheetDynamicFrame?.(curtainFrame);
       if (appView === "wheel" && natalWheelController) {
         const b = engine.getPosterScreenBounds?.();
         if (b) natalWheelController.syncBounds(b, { dynamicFrame: null, isActiveMotion: isMotion });
@@ -2133,7 +2184,15 @@ async function main() {
       return;
     }
     mobileDynamicFrameActive = true;
-    const dynFrame = { topSafePx: metrics.topSafePx, bottomEdgePx: botEdgePx, immersionT, dissolveT };
+    const dynFrame = {
+      topSafePx: metrics.topSafePx,
+      bottomEdgePx: cutoffPx,
+      cutoffPx,
+      immersionT,
+      dissolveT,
+      pushFromResting: true,
+      curtainOnly: false,
+    };
     engine.setMobileSheetDynamicFrame?.(dynFrame);
     if (appView === "wheel" && natalWheelController) {
       const b = engine.getPosterScreenBounds?.();
@@ -2180,6 +2239,7 @@ async function main() {
 
   function collapseFocusedItem({ silent = false, forceReading = false } = {}) {
     mobilePanelRenderEpoch += 1;
+    skySpinAnim = null;
     // Park mobile detail slot BEFORE clearSkyDemo/syncAllStackViews so hidden Reading/Chart plates
     // parked in #mobile-folios are skipped instead of triggering redundant 400ms+ DOM rebuilds!
     if (isMobileViewport() && activeMobileSheet) {
@@ -2240,6 +2300,7 @@ async function main() {
     inspectedEntityIndex = null;
     engine.focus.clear();
     engine.setSelectionReticle?.(null);
+    engine.setMobileSheetFocusTarget?.(null);
     engine.setHorizonPull?.(null);
     natalWheelController?.clearSelection?.();
     if (fsFloatingTitleEl && activeFsPanel === "reading") {
@@ -2375,6 +2436,7 @@ async function main() {
       calendarJournalController?.flushPendingSave?.();
     }
     cancelMobileSheetAnimation();
+    skySpinAnim = null;
     activeMobileSheet = null;
     sheetNav.level = 0;
     sheetNav.panelId = null;
@@ -2414,6 +2476,8 @@ async function main() {
     mobileSheetCurrentH = 0;
     mobileSheetActiveMetrics = null;
     mobileSheetCustomHeightPx = null;
+    mobileSheetCutoffPx = null;
+    engine.setMobileSheetFocusTarget?.(null);
     if (mobileDynamicFrameActive) {
       mobileDynamicFrameActive = false;
       engine.setMobileSheetDynamicFrame?.(null);
@@ -2477,6 +2541,7 @@ async function main() {
       calendarJournalController?.flushPendingSave?.();
     }
     const wasAlreadyOpen = Boolean(activeMobileSheet);
+    const prevPanel = activeMobileSheet;
     const prevDetent = sheetDetent;
     const prevCustomH = mobileSheetCustomHeightPx;
     const resolvedDetent = panelId === "time"
@@ -2494,6 +2559,11 @@ async function main() {
     if (panelId !== "skykey") {
       mobileInstruments?.clearSkyKeySearch?.();
     }
+    const switchingAwayFromFocusedDetail = Boolean(
+      wasAlreadyOpen
+      && prevPanel !== panelId
+      && (sheetNav.level === 2 || stearnsMargins?.hasActiveReadingContext?.())
+    );
     activeMobileSheet = panelId;
     if (resolvedDetent === "full") {
       mobileSheetAnimTargetDetent = "full";
@@ -2505,6 +2575,34 @@ async function main() {
     sheetNav.savedScrollTop = 0;
     sheetNav.liveScrollTop = 0;
     clearMobileDetailSlot({ parkBack: true });
+    if (switchingAwayFromFocusedDetail) {
+      skySpinAnim = null;
+      engine.setMobileSheetFocusTarget?.(null);
+      stearnsMargins.clearReadingContext?.({ skipRender: true });
+      if (activeDemo && !isGuidedTourOpen && !compassState.active) {
+        clearSkyDemo({ preservePersonalOverlay: true });
+      }
+      if (!compassState.active && (atlasStack.length > 0 || inspectedEntityIndex != null)) {
+        atlasStack = [];
+        inspectedEntityIndex = null;
+        engine.focus.clear();
+        engine.setSelectionReticle?.(null);
+        engine.setHorizonPull?.(null);
+        stearnsMargins.updateStack?.({
+          stackDetails: [],
+          selectedSet: new Set(),
+          selectedEntityIndices: [],
+          activeEntityIndex: null,
+          preserveReadingContext: false,
+        });
+      }
+      mobileInstruments?.syncFocusContext?.(null);
+      mobilePanelRenderEpoch += 1;
+      lastMobilePanelRenderSig.reading = null;
+      if (prevPanel && Object.prototype.hasOwnProperty.call(lastMobilePanelRenderSig, prevPanel)) {
+        lastMobilePanelRenderSig[prevPanel] = "";
+      }
+    }
     mobileSheetSlotEl.hidden = false;
 
     document.body.classList.add("has-mobile-sheet");
@@ -3633,6 +3731,7 @@ async function main() {
   function syncMobileStageShift({ metricsOverride = null } = {}) {
     if (!isMobileViewport() || isGuidedTourOpen || isPrintStudioOpen || isTarotIntro) {
       engine.setMobileSheetFraming?.(false);
+      mobileSheetCutoffPx = null;
       if (mobileDynamicFrameActive) {
         mobileDynamicFrameActive = false;
         engine.setMobileSheetDynamicFrame?.(null);
@@ -3656,6 +3755,7 @@ async function main() {
       syncMobileDynamicMapScale(desiredHalf, metricsOverride);
     } else if (!activeMobileSheet && mobileDynamicFrameActive) {
       mobileDynamicFrameActive = false;
+      mobileSheetCutoffPx = null;
       engine.setMobileSheetDynamicFrame?.(null);
     }
   }
@@ -4523,8 +4623,10 @@ async function main() {
       ? activeDemo.meta.prevAtlasStack
       : null;
     stopDemoTimer();
+    skySpinAnim = null;
     activeDemo = null;
     engine.clearSkyDemo?.();
+    engine.setMobileSheetFocusTarget?.(null);
     if (skyDemoStageEl) skyDemoStageEl.hidden = true;
     document.body.classList.remove("has-sky-demo");
     stearnsMargins.setDemoExpanded?.(false);
@@ -4542,6 +4644,13 @@ async function main() {
       applyAmbientPersonalAspects();
     }
     if (typeof syncFullScreenHud === "function") syncFullScreenHud();
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => {
+        syncLiveReadingInstruments(performance.now() * 0.001);
+      });
+    } else {
+      syncLiveReadingInstruments(performance.now() * 0.001);
+    }
   }
 
   let lastAmbientAspectBeams = [];
@@ -5404,6 +5513,11 @@ async function main() {
     if (degVal !== null && mid) {
       const proj = engine.projectWorldToClient?.(mid[0], mid[1], 0);
       if (proj && proj.visible) {
+        const sheetCutoffPx = getActiveMobileSheetCutoffPx();
+        if (sheetCutoffPx !== null && (proj.clientY > sheetCutoffPx - 8 || (engine.getApertureState?.()?.dissolveT ?? 0) >= 0.95)) {
+          if (!skyCompassArcLabelEl.hidden) skyCompassArcLabelEl.hidden = true;
+          return;
+        }
         const labelText = (eclDeg !== null && gcDeg !== null && Math.abs(eclDeg - gcDeg) > 0.5)
           ? `\u0394\u03bb ${eclDeg.toFixed(1)}\u00b0 \u00b7 ${gcDeg.toFixed(1)}\u00b0 sky`
           : `${degVal.toFixed(1)}\u00b0`;
@@ -6119,8 +6233,12 @@ async function main() {
       }
     }
     if (isPlaying) setPlaying(false);
-    // Never launch a 1.35s WebGL + ephemeris sky-spin behind a full mobile sheet covering the sky
-    if (isMobileViewport() && activeMobileSheet && (sheetDetent === "full" || activeMobileSheet === "journal")) {
+    // Only skip sky-spin on mobile when Journal covers the sky or the sky strip is fully dissolved
+    if (
+      isMobileViewport()
+      && activeMobileSheet
+      && (activeMobileSheet === "journal" || ((engine.getApertureState?.()?.dissolveT ?? 0) >= 0.95))
+    ) {
       return false;
     }
     skySpinAnim = {
@@ -6130,6 +6248,7 @@ async function main() {
       durationSec: 1.35,
       label,
     };
+    engine.wakeForPlayback?.();
     return true;
   }
 
@@ -13370,6 +13489,38 @@ async function main() {
     return mod360((Math.atan2(ye, x) * 180) / Math.PI);
   }
 
+  function resolveTransitAspectFocusVec(vecA, vecB, lonADeg, lonBDeg) {
+    const jdUtc = currentSkyState?.timeState?.jdUtc;
+    const oblDeg = currentSkyState?.timeState?.obliquityDeg;
+    const a = (Array.isArray(vecA) && vecA.length >= 3)
+      ? vecA
+      : (toFiniteNumberOrNull(lonADeg) !== null ? eclipticLonLatToJ2000Vec(lonADeg, 0, jdUtc, oblDeg) : null);
+    const b = (Array.isArray(vecB) && vecB.length >= 3)
+      ? vecB
+      : (toFiniteNumberOrNull(lonBDeg) !== null ? eclipticLonLatToJ2000Vec(lonBDeg, 0, jdUtc, oblDeg) : null);
+    const normalizeVec3 = (v) => {
+      if (!Array.isArray(v) || v.length < 3) return null;
+      const len = Math.hypot(v[0], v[1], v[2]);
+      if (!(len > 1e-6)) return null;
+      return [v[0] / len, v[1] / len, v[2] / len];
+    };
+    const isAbove = (v) => {
+      if (!v || !currentSkyState?.skyMatrix) return false;
+      const h = projectJ2000ToLiveAltAz(v, currentSkyState.skyMatrix);
+      return Boolean(h && h.altDeg > 1.0);
+    };
+    const aVis = isAbove(a);
+    const bVis = isAbove(b);
+    if (a && b) {
+      if (aVis && !bVis) return normalizeVec3(a);
+      if (bVis && !aVis) return normalizeVec3(b);
+      const mid = normalizeVec3([a[0] + b[0], a[1] + b[1], a[2] + b[2]]);
+      if (mid) return mid;
+      return normalizeVec3(aVis ? a : b);
+    }
+    return normalizeVec3(a || b);
+  }
+
   function applyCurrentDemoStep({ isInitialOpen = false } = {}) {
     if (!activeDemo) return;
     const { kind, stepIdx, meta } = activeDemo;
@@ -13397,6 +13548,13 @@ async function main() {
       };
       activeDemo.lastSpec = spec;
       engine.setSkyDemo?.(spec);
+      const focusNatalVec = natalVec || eclipticLonLatToJ2000Vec(
+        targetLon,
+        0,
+        currentSkyState?.timeState?.jdUtc,
+        currentSkyState?.timeState?.obliquityDeg
+      );
+      engine.setMobileSheetFocusTarget?.(focusNatalVec ? { vec: focusNatalVec } : null);
       // Smoothly ease-in-out spin the sky to reveal below-horizon Natal placements when tapped!
       if (isInitialOpen && activeMode === "local" && !isMultiDayMode() && !isGuidedTourOpen) {
         spinSkyToRevealTarget({ lonDeg: targetLon, vec: natalVec, label: spec.label });
@@ -13566,6 +13724,8 @@ async function main() {
       };
       activeDemo.lastSpec = spec;
       engine.setSkyDemo?.(spec);
+      const aspectFocusVec = resolveTransitAspectFocusVec(vecAJ2000, vecBJ2000, lonADeg, lonBDeg);
+      engine.setMobileSheetFocusTarget?.(aspectFocusVec ? { vec: aspectFocusVec } : null);
 
       renderSkyDemoStage({
         kicker,
@@ -13624,6 +13784,11 @@ async function main() {
       }
       activeDemo.lastSpec = spec;
       engine.setSkyDemo?.(spec);
+      const rxPath = meta.loopData?.pathJ2000;
+      const rxFocusVec = Array.isArray(rxPath) && rxPath.length > 0
+        ? rxPath[Math.floor(rxPath.length / 2)]
+        : null;
+      engine.setMobileSheetFocusTarget?.(rxFocusVec ? { vec: rxFocusVec } : null);
 
       const baseNarration = phase.narration(pName);
       const skyEraWord = activeMode === "birth" ? "your birth sky\u2019s" : "today\u2019s";
@@ -14231,6 +14396,13 @@ async function main() {
       activeWedges: demoWedges,
     });
     if (typeof syncFullScreenHud === "function") syncFullScreenHud();
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => {
+        syncLiveReadingInstruments(performance.now() * 0.001);
+      });
+    } else {
+      syncLiveReadingInstruments(performance.now() * 0.001);
+    }
   }
 
   btnSkyDemoPlay?.addEventListener("click", () => {
@@ -15893,6 +16065,11 @@ async function main() {
       hideFocusPin();
       return;
     }
+    const sheetCutoffPx = getActiveMobileSheetCutoffPx();
+    if (sheetCutoffPx !== null && (proj.clientY > sheetCutoffPx - 8 || (engine.getApertureState?.()?.dissolveT ?? 0) >= 0.95)) {
+      hideFocusPin();
+      return;
+    }
 
     skyFocusPinEl.hidden = false;
     skyFocusPinEl.classList.toggle("is-cyan", variant === "cyan");
@@ -16318,6 +16495,20 @@ async function main() {
     }
     syncAllStackViews(opts);
     syncInspectedTargetToStateBus(opts);
+    if (isMobileViewport() && activeMobileSheet && !activeDemo) {
+      if (inspectedEntityIndex != null) {
+        const planetMatch = getAllLivePlanets(currentSkyState).find((p) => p.entityIndex === inspectedEntityIndex) || null;
+        const conMatch = !planetMatch ? (catalogs?.constellationByEntity?.get?.(inspectedEntityIndex) || null) : null;
+        const focusVec = (Array.isArray(planetMatch?.j2000Vec) && planetMatch.j2000Vec.length >= 3)
+          ? planetMatch.j2000Vec
+          : ((Array.isArray(conMatch?.centroidJ2000) && conMatch.centroidJ2000.length >= 3) ? conMatch.centroidJ2000 : null);
+        engine.setMobileSheetFocusTarget?.(focusVec ? { vec: focusVec } : null);
+      } else if (atlasStack.length === 0) {
+        engine.setMobileSheetFocusTarget?.(null);
+      }
+    } else if (atlasStack.length === 0 && !activeDemo) {
+      engine.setMobileSheetFocusTarget?.(null);
+    }
   }
 
   function clearAllIsolation() {
@@ -16328,6 +16519,7 @@ async function main() {
     inspectedEntityIndex = null;
     engine.focus.clear();
     engine.setSelectionReticle?.(null);
+    engine.setMobileSheetFocusTarget?.(null);
     natalWheelController?.clearSelection?.();
     syncAllStackViews();
     stateBus.dispatch(ACTION_TYPES.CLEAR_SELECTION, { clearWedges: false });
@@ -17208,7 +17400,7 @@ async function main() {
     });
   }
 
-  function applySkyAtContinuousOffset(offsetVal, scrubbing = false, forceTrails = false, { skipTruthBusDispatch = false } = {}) {
+  function applySkyAtContinuousOffset(offsetVal, scrubbing = false, forceTrails = false, { skipTruthBusDispatch = false, preserveMobileSheetDom = false } = {}) {
     renderedOffset = offsetVal;
     let skyParams;
     let profile;
@@ -17503,7 +17695,7 @@ async function main() {
         birthLocationLabel: birthProfile.label || birthProfile.locationName,
         birthFirstName: birthProfile.firstName || "",
         isSampleBirthProfile: Boolean(isSampleBirthProfile && !isBenchmarkMode),
-        isPlaybackTick: Boolean(scrubbing || isPlaying),
+        isPlaybackTick: Boolean(scrubbing || isPlaying || preserveMobileSheetDom),
         timelineSpan,
         outlookAlerts: lastOutlookAlerts,
         clockText: readoutText || "",
@@ -17535,7 +17727,7 @@ async function main() {
         moonSign: liveMoonSignForMobile,
         hasRetrograde: anyLiveRetrograde,
       });
-      if (atlasStack.length > 0 && (!(scrubbing || isPlaying) || visChanged)) {
+      if (atlasStack.length > 0 && !preserveMobileSheetDom && (!(scrubbing || isPlaying) || visChanged)) {
         syncAllStackViews({ preserveReadingContext: true });
       } else {
         syncTargetStatusBanner();
@@ -21049,7 +21241,7 @@ async function main() {
         const topSafePx = toFiniteNumberOrNull(frameOrNull.topSafePx);
         const bottomEdgePx = toFiniteNumberOrNull(frameOrNull.bottomEdgePx);
         if (topSafePx !== null && bottomEdgePx !== null) {
-          const dynFrame = { topSafePx, bottomEdgePx, immersionT: 0, dissolveT: 0 };
+          const dynFrame = { topSafePx, bottomEdgePx, immersionT: 0, dissolveT: 0, pushFromResting: false, disableCurtain: true };
           engine.setMobileSheetDynamicFrame?.(dynFrame);
           if (appView === "wheel" && natalWheelController) {
             const b = engine.getPosterScreenBounds?.();
@@ -23449,10 +23641,19 @@ async function main() {
       && (sheetDetent === "full" || mobileSheetDragging || mobileSheetAnimTargetDetent === "full")
       && !isGuidedTourOpen
     );
+    const skyDissolvedBehindSheet = Boolean(
+      isMobileViewport()
+      && activeMobileSheet
+      && ((engine.getApertureState?.()?.dissolveT ?? 0) >= 0.985)
+    );
+    const skyStripVisible = !skyDissolvedBehindSheet && !mobileSheetDragging;
 
-    const isMoving = Boolean(!mobileSheetOccluding && (skySpinAnim || (isPlaying && !isScrubbing) || (targetOffset !== renderedOffset)));
+    const isMoving = Boolean(
+      (skyStripVisible && skySpinAnim)
+      || (!mobileSheetOccluding && ((isPlaying && !isScrubbing) || (targetOffset !== renderedOffset)))
+    );
 
-    if (!mobileSheetOccluding && (isMoving || (nowMs - lastIdlePinSyncMs) >= 120)) {
+    if (skyStripVisible && (isMoving || (nowMs - lastIdlePinSyncMs) >= 120)) {
       lastIdlePinSyncMs = nowMs;
       syncSkyFocusPin();
       syncCompassArcLabel();
@@ -23464,7 +23665,7 @@ async function main() {
 
     // Smooth ease-in-out auto-spin to reveal below-horizon Chart / Ephemeris targets!
     if (skySpinAnim) {
-      if (mobileSheetOccluding) {
+      if (skyDissolvedBehindSheet || mobileSheetDragging) {
         return false;
       }
       skySpinAnim.elapsedSec += dt;
@@ -23472,7 +23673,8 @@ async function main() {
       const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
       const nextSpinOff = skySpinAnim.startOffset + (skySpinAnim.endOffset - skySpinAnim.startOffset) * eased;
       targetOffset = nextSpinOff;
-      applySkyAtContinuousOffset(nextSpinOff, t < 1.0, t >= 1.0);
+      const preserveSheetDom = Boolean(isMobileViewport() && activeMobileSheet && !isGuidedTourOpen);
+      applySkyAtContinuousOffset(nextSpinOff, t < 1.0, t >= 1.0, { preserveMobileSheetDom: preserveSheetDom });
       if (t >= 1.0) {
         skySpinAnim = null;
         syncTargetStatusBanner();
@@ -23547,12 +23749,22 @@ async function main() {
       return true;
     }
 
-    // Throttle DOM-heavy SVG reading instrument sync when resting idle (zero 60-120Hz layout thrashing!)
-    if ((nowMs - lastIdleLiveSyncMs) >= 120) {
+    // Throttle DOM-heavy SVG reading instrument sync when resting idle (zero 60-120Hz layout thrashing!),
+    // while keeping active natal_placement / transit_aspect / retrograde diagrams animated 1:1 with skyDemoLayer.
+    const hasActiveInteractiveDemo = Boolean(
+      activeDemo
+      && (
+        activeDemo.tourPlaying
+        || activeDemo.kind === "natal_placement"
+        || activeDemo.kind === "transit_aspect"
+        || activeDemo.kind === "retrograde"
+      )
+    );
+    const liveSyncIntervalMs = hasActiveInteractiveDemo ? 33 : 120;
+    if ((nowMs - lastIdleLiveSyncMs) >= liveSyncIntervalMs) {
       lastIdleLiveSyncMs = nowMs;
       const wheelVisible = Boolean(natalWheelController && ((appView === "wheel" && !isTarotIntro) || isWheelOverlayEffectivelyVisible()));
-      const hasActiveNonAmbientDemo = Boolean(activeDemo && activeDemo.tourPlaying);
-      if (wheelVisible || hasActiveNonAmbientDemo) {
+      if (wheelVisible || hasActiveInteractiveDemo) {
         syncLiveReadingInstruments(nowMs * 0.001);
       }
     }

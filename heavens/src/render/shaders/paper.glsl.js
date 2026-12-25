@@ -826,3 +826,160 @@ export function buildStageBackdropMesh(material) {
   mesh.renderOrder = -1;
   return mesh;
 }
+
+const MOBILE_SHEET_PAPER_CURTAIN_VERT = /* glsl */ `
+varying vec3 vWorldPos;
+varying float vNdcY;
+
+void main() {
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vWorldPos = wp.xyz;
+  gl_Position = projectionMatrix * viewMatrix * wp;
+  vNdcY = gl_Position.y / max(1e-5, gl_Position.w);
+}
+`;
+
+const MOBILE_SHEET_PAPER_CURTAIN_FRAG = /* glsl */ `
+precision highp float;
+
+uniform vec3 uPaperBaseColor;
+uniform vec3 uPaperMottleColor;
+uniform float uPaperGrain;
+uniform float uPaperRoughness;
+uniform float uPaperSpecular;
+uniform float uPaperBumpStrength;
+uniform float uPlateDebossDepth;
+uniform float uPaperMaxLum;
+uniform vec2 uPlateHalfExtents;
+uniform float uPlateGrooveW;
+
+uniform vec3 uKeyDir;
+uniform vec3 uKeyColor;
+uniform float uKeyIntensity;
+uniform vec3 uFillDir;
+uniform vec3 uFillColor;
+uniform float uFillIntensity;
+uniform vec3 uRimDir;
+uniform vec3 uRimColor;
+uniform float uRimIntensity;
+uniform vec3 uAmbientColor;
+uniform float uAmbientIntensity;
+
+uniform float uTime;
+uniform float uHoloMode;
+uniform vec3 uHoloNebulaDeep;
+uniform vec3 uHoloNebulaMid;
+uniform vec3 uHoloNebulaBright;
+uniform float uHoloNebulaMaxLum;
+uniform vec2 uDiscCenter;
+uniform float uDiscRadius;
+
+uniform float uCurtainCutoffNdcY;
+uniform float uCurtainFadeNdcH;
+
+varying vec3 vWorldPos;
+varying float vNdcY;
+
+${PAPER_NOISE_GLSL}
+
+void main() {
+  float fadeH = max(0.0001, uCurtainFadeNdcH);
+  float t = clamp((uCurtainCutoffNdcY + fadeH - vNdcY) / fadeH, 0.0, 1.0);
+  if (t <= 0.002) discard;
+  float alpha = t * t * (3.0 - 2.0 * t);
+
+  vec3 viewDir = normalize(cameraPosition - vWorldPos);
+  vec3 col = vec3(0.0);
+  if (uHoloMode < 0.999) {
+    col = shadeCottonRagPaper(
+      vWorldPos,
+      vec3(0.0, 0.0, 1.0),
+      viewDir,
+      uPaperBaseColor,
+      uPaperMottleColor,
+      uPaperGrain,
+      uPaperRoughness,
+      uPaperSpecular,
+      uPaperBumpStrength,
+      uPlateDebossDepth,
+      uPlateHalfExtents,
+      uPlateGrooveW,
+      0.0,
+      uKeyDir, uKeyColor, uKeyIntensity,
+      uFillDir, uFillColor, uFillIntensity,
+      uRimDir, uRimColor, uRimIntensity,
+      uAmbientColor, uAmbientIntensity,
+      uPaperMaxLum
+    );
+  }
+  if (uHoloMode > 0.001) {
+    vec3 holoCol = evalAhsokaNebulaVoid(
+      vWorldPos.xy,
+      uDiscCenter,
+      uDiscRadius,
+      uTime,
+      uHoloNebulaDeep,
+      uHoloNebulaMid,
+      uHoloNebulaBright,
+      uHoloNebulaMaxLum
+    );
+    col = mix(col, holoCol, clamp(uHoloMode, 0.0, 1.0));
+  }
+
+  gl_FragColor = vec4(col, alpha);
+}
+`;
+
+/**
+ * Create a screen-space soft paper fade cutoff curtain (`Mat_Mobile_Sheet_Paper_Curtain`)
+ * that dissolves stars, lines, and labels softly over 12px above the mobile sheet hairline
+ * into 100% solid theme-matched cotton-rag paper / Ahsoka nebula void at and below the hairline.
+ */
+export function createMobileSheetPaperCurtainMaterial(sharedUniforms, options = {}) {
+  return new THREE.ShaderMaterial({
+    name: options.name || "Mat_Mobile_Sheet_Paper_Curtain",
+    uniforms: {
+      uPaperNoiseTex: { value: getSharedPaperNoiseTexture() },
+      uPaperBaseColor: sharedUniforms.uPaperBaseColor,
+      uPaperMottleColor: sharedUniforms.uPaperMottleColor,
+      uPaperGrain: sharedUniforms.uPaperGrain,
+      uPaperRoughness: sharedUniforms.uPaperRoughness,
+      uPaperSpecular: sharedUniforms.uPaperSpecular,
+      uPaperBumpStrength: sharedUniforms.uPaperBumpStrength,
+      uPlateDebossDepth: sharedUniforms.uPlateDebossDepth,
+      uPaperMaxLum: sharedUniforms.uPaperMaxLum,
+      uPlateHalfExtents: {
+        value: new THREE.Vector2(PLATE_MARK_HALF_W, PLATE_MARK_HALF_H),
+      },
+      uPlateGrooveW: { value: PLATE_MARK_GROOVE_W },
+      uTime: sharedUniforms.uTime,
+      uHoloMode: sharedUniforms.uHoloMode,
+      uHoloNebulaDeep: sharedUniforms.uHoloNebulaDeep,
+      uHoloNebulaMid: sharedUniforms.uHoloNebulaMid,
+      uHoloNebulaBright: sharedUniforms.uHoloNebulaBright,
+      uHoloNebulaMaxLum: sharedUniforms.uHoloNebulaMaxLum,
+      uDiscCenter: sharedUniforms.uDiscCenter,
+      uDiscRadius: sharedUniforms.uDiscRadius,
+      uKeyDir: sharedUniforms.uKeyDir,
+      uKeyColor: sharedUniforms.uKeyColor,
+      uKeyIntensity: sharedUniforms.uKeyIntensity,
+      uFillDir: sharedUniforms.uFillDir,
+      uFillColor: sharedUniforms.uFillColor,
+      uFillIntensity: sharedUniforms.uFillIntensity,
+      uRimDir: sharedUniforms.uRimDir,
+      uRimColor: sharedUniforms.uRimColor,
+      uRimIntensity: sharedUniforms.uRimIntensity,
+      uAmbientColor: sharedUniforms.uAmbientColor,
+      uAmbientIntensity: sharedUniforms.uAmbientIntensity,
+      uCurtainCutoffNdcY: { value: options.cutoffNdcY ?? -2.0 },
+      uCurtainFadeNdcH: { value: options.fadeNdcH ?? 0.03 },
+    },
+    vertexShader: MOBILE_SHEET_PAPER_CURTAIN_VERT,
+    fragmentShader: MOBILE_SHEET_PAPER_CURTAIN_FRAG,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    forceSinglePass: true,
+  });
+}

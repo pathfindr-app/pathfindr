@@ -2722,9 +2722,61 @@ export function createStearnsMargins({
     applyColumnWidths();
   }
 
+  function syncFocusedReadingDemoButtonsInPlace() {
+    if (!activeReadingContext || !readingBodyEl) return false;
+    if (!readingBodyEl.querySelector?.(".reading-hero")) return false;
+
+    const aspectBtns = readingBodyEl.querySelectorAll('[data-reading-demo="aspect"]');
+    for (const btn of aspectBtns) {
+      const hit = activeReadingContext.hit || null;
+      const active = Boolean(
+        currentDemoState?.kind === "transit_aspect"
+        && hit
+        && (
+          currentDemoState.hit === hit
+          || (currentDemoState.hit?.headline && currentDemoState.hit.headline === hit?.headline)
+        )
+      );
+      const wasActive = btn.classList.contains("is-active");
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+      if (wasActive !== active) {
+        const inactiveLabel = btn.dataset.inactiveLabel || "Show Aspect on Sky";
+        btn.innerHTML = active
+          ? `<span>&#x2713; Showing on Sky &middot; Clear</span>`
+          : `<span class="demo-play-tri" aria-hidden="true">&#x25B8;</span><span>${escHtml(inactiveLabel)}</span>`;
+      }
+    }
+
+    const rxBtns = readingBodyEl.querySelectorAll('[data-reading-demo="retrograde"]');
+    for (const btn of rxBtns) {
+      const targetPlanet = String(btn.dataset.demoPlanet || "").trim().toLowerCase();
+      const active = Boolean(
+        currentDemoState?.kind === "retrograde"
+        && (!targetPlanet || String(currentDemoState.planetName || "").trim().toLowerCase() === targetPlanet)
+      );
+      const wasActive = btn.classList.contains("is-active");
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+      if (wasActive !== active) {
+        const inactiveLabel = btn.dataset.inactiveLabel || "Watch Retrograde Loop on Sky";
+        btn.innerHTML = active
+          ? `<span>&#x2713; Showing on Sky &middot; Clear</span>`
+          : `<span class="demo-play-tri" aria-hidden="true">&#x25B8;</span><span>${escHtml(inactiveLabel)}</span>`;
+      }
+    }
+
+    return true;
+  }
+
   function setActiveDemoState(nextState) {
     currentDemoState = nextState || null;
-    renderReadingInsert();
+    if (syncFocusedReadingDemoButtonsInPlace()) {
+      return;
+    }
+    if (!isElementParkedHiddenOnMobile(readingBodyEl)) {
+      renderReadingInsert();
+    }
   }
 
   // Wire inline toggle buttons
@@ -3027,6 +3079,7 @@ export function createStearnsMargins({
                 wheelWrapEl.innerHTML = buildLiveWheelSvg();
                 wheelWrapEl.style.minHeight = "";
                 wheelWrapEl.removeAttribute("data-deferred-wheel");
+                notifySheetLayoutChanged();
               }
             }, 0);
           });
@@ -3125,17 +3178,21 @@ export function createStearnsMargins({
         requestAnimationFrame(() => {
           setTimeout(() => {
             if (activeReadingContext !== expectedCtx) return;
+            let hydrated = false;
             if (wheelWrapEl && wheelWrapEl.isConnected && lonDeg != null) {
               wheelWrapEl.innerHTML = buildNatalPlacementWheelSvg();
               wheelWrapEl.style.minHeight = "";
               wheelWrapEl.removeAttribute("data-deferred-wheel");
+              hydrated = true;
             }
             if (rxWrapEl && rxWrapEl.isConnected && ctx.isRetrograde) {
               rxWrapEl.innerHTML = buildNatalPlacementRxSvg();
               rxWrapEl.style.minHeight = "";
               rxWrapEl.removeAttribute("data-deferred-rx");
+              hydrated = true;
             }
-          }, 45);
+            if (hydrated) notifySheetLayoutChanged();
+          }, 0);
         });
       }
       if (readingFooterEl) readingFooterEl.hidden = false;
@@ -3210,6 +3267,8 @@ export function createStearnsMargins({
               || (currentDemoState.hit?.headline && currentDemoState.hit.headline === hit?.headline))
         );
 
+        const globalAspectInactiveLabel = `Show ${angleNum !== null ? `${angleNum}\u00b0 ${hit.aspectName || "Aspect"}` : "Alignment"} on Sky`;
+
         readingBodyEl.innerHTML = `
           <div class="reading-hero">
             <span class="reading-sigil">${svgBodyGlyph(bodyAName, { size: 35, glowing: bodyAName === "Sun" || bodyAName === "Moon", isRetrograde: bodyARx })}</span>
@@ -3239,10 +3298,10 @@ export function createStearnsMargins({
           ${lonA !== null ? `<div class="reading-wheel-wrap"${deferDiagramsOnMobileSheet ? ' data-deferred-wheel="1" style="min-height:256px"' : ""}>${wheelSvg}</div>` : ""}
 
           <div class="reading-demo-actions">
-            <button type="button" class="tarot-demo-btn${isAspectDemoActive ? " is-active" : ""}" data-reading-demo="aspect" aria-pressed="${isAspectDemoActive ? "true" : "false"}">
+            <button type="button" class="tarot-demo-btn${isAspectDemoActive ? " is-active" : ""}" data-reading-demo="aspect" data-inactive-label="${escHtml(globalAspectInactiveLabel)}" aria-pressed="${isAspectDemoActive ? "true" : "false"}">
               ${isAspectDemoActive
                 ? `<span>&#x2713; Showing on Sky &middot; Clear</span>`
-                : `<span class="demo-play-tri" aria-hidden="true">&#x25B8;</span><span>Show ${escHtml(angleNum !== null ? `${angleNum}\u00b0 ${hit.aspectName || "Aspect"}` : "Alignment")} on Sky</span>`}
+                : `<span class="demo-play-tri" aria-hidden="true">&#x25B8;</span><span>${escHtml(globalAspectInactiveLabel)}</span>`}
             </button>
           </div>
 
@@ -3254,8 +3313,14 @@ export function createStearnsMargins({
           ${bodyBMeta?.astronomicalNote ? `<p class="reading-sky-note"><strong>${escHtml(bodyBName)}:</strong> ${escHtml(bodyBMeta.astronomicalNote)}</p>` : ""}
         `;
 
-        readingBodyEl.querySelector('[data-reading-demo="aspect"]')?.addEventListener("click", () => {
-          if (isAspectDemoActive) {
+        const globalAspectBtn = readingBodyEl.querySelector('[data-reading-demo="aspect"]');
+        globalAspectBtn?.addEventListener("click", () => {
+          const liveActive = globalAspectBtn.classList.contains("is-active") || Boolean(
+            currentDemoState?.kind === "transit_aspect"
+            && (currentDemoState.hit === hit
+                || (currentDemoState.hit?.headline && currentDemoState.hit.headline === hit?.headline))
+          );
+          if (liveActive) {
             onClearSkyDemo?.();
           } else if (typeof onStartSkyDemo === "function") {
             onStartSkyDemo({ kind: "transit_aspect", hit });
@@ -3285,6 +3350,7 @@ export function createStearnsMargins({
                 wheelWrapEl.innerHTML = buildGlobalWheelSvg();
                 wheelWrapEl.style.minHeight = "";
                 wheelWrapEl.removeAttribute("data-deferred-wheel");
+                notifySheetLayoutChanged();
               }
             }, 0);
           });
@@ -3412,6 +3478,9 @@ export function createStearnsMargins({
         && String(currentDemoState.planetName || "").toLowerCase() === String(reading.formula.actor.name || "").toLowerCase()
       );
 
+      const aspectInactiveLabel = `Show ${hit.angleDeg != null ? `${hit.angleDeg}\u00b0 ${hit.aspectName || "Aspect"}` : "Aspect"} on Sky`;
+      const rxInactiveLabel = `Watch ${reading.formula.actor.name} Retrograde Loop on Sky`;
+
       readingBodyEl.innerHTML = `
         <div class="reading-hero">
           <span class="reading-sigil">${svgBodyGlyph(actorKey, { size: 35, glowing: actorKey === "Sun" || actorKey === "Moon", isRetrograde: isRx })}</span>
@@ -3443,17 +3512,17 @@ export function createStearnsMargins({
 
         <div class="reading-demo-actions">
           ${hit.kind !== "natal_retrograde" ? `
-            <button type="button" class="tarot-demo-btn${isAspectDemoActive ? " is-active" : ""}" data-reading-demo="aspect" aria-pressed="${isAspectDemoActive ? "true" : "false"}">
+            <button type="button" class="tarot-demo-btn${isAspectDemoActive ? " is-active" : ""}" data-reading-demo="aspect" data-inactive-label="${escHtml(aspectInactiveLabel)}" aria-pressed="${isAspectDemoActive ? "true" : "false"}">
               ${isAspectDemoActive
                 ? `<span>&#x2713; Showing on Sky &middot; Clear</span>`
-                : `<span class="demo-play-tri" aria-hidden="true">&#x25B8;</span><span>Show ${escHtml(hit.angleDeg != null ? `${hit.angleDeg}\u00b0 ${hit.aspectName || "Aspect"}` : "Aspect")} on Sky</span>`}
+                : `<span class="demo-play-tri" aria-hidden="true">&#x25B8;</span><span>${escHtml(aspectInactiveLabel)}</span>`}
             </button>
           ` : ""}
           ${isRx ? `
-            <button type="button" class="tarot-demo-btn tarot-demo-btn--rx${isRxDemoActive ? " is-active" : ""}" data-reading-demo="retrograde" aria-pressed="${isRxDemoActive ? "true" : "false"}">
+            <button type="button" class="tarot-demo-btn tarot-demo-btn--rx${isRxDemoActive ? " is-active" : ""}" data-reading-demo="retrograde" data-demo-planet="${escHtml(reading.formula.actor.name)}" data-inactive-label="${escHtml(rxInactiveLabel)}" aria-pressed="${isRxDemoActive ? "true" : "false"}">
               ${isRxDemoActive
                 ? `<span>&#x2713; Showing on Sky &middot; Clear</span>`
-                : `<span class="demo-play-tri" aria-hidden="true">&#x25B8;</span><span>Watch ${escHtml(reading.formula.actor.name)} Retrograde Loop on Sky</span>`}
+                : `<span class="demo-play-tri" aria-hidden="true">&#x25B8;</span><span>${escHtml(rxInactiveLabel)}</span>`}
             </button>
           ` : ""}
         </div>
@@ -3477,6 +3546,7 @@ export function createStearnsMargins({
         requestAnimationFrame(() => {
           setTimeout(() => {
             if (activeReadingContext !== expectedCtx) return;
+            let hydrated = false;
             if (wheelWrapEl && wheelWrapEl.isConnected && transitLon != null) {
               wheelWrapEl.innerHTML = svgAspectGeometryWheel({
                 transitBody: actorKey,
@@ -3498,6 +3568,7 @@ export function createStearnsMargins({
               });
               wheelWrapEl.style.minHeight = "";
               wheelWrapEl.removeAttribute("data-deferred-wheel");
+              hydrated = true;
             }
             if (rxWrapEl && rxWrapEl.isConnected && isRx) {
               rxWrapEl.innerHTML = svgRetrogradeLoopDiagram({
@@ -3509,20 +3580,33 @@ export function createStearnsMargins({
               });
               rxWrapEl.style.minHeight = "";
               rxWrapEl.removeAttribute("data-deferred-rx");
+              hydrated = true;
             }
-          }, 45);
+            if (hydrated) notifySheetLayoutChanged();
+          }, 0);
         });
       }
 
-      readingBodyEl.querySelector('[data-reading-demo="aspect"]')?.addEventListener("click", () => {
-        if (isAspectDemoActive) {
+      const aspectDemoBtn = readingBodyEl.querySelector('[data-reading-demo="aspect"]');
+      aspectDemoBtn?.addEventListener("click", () => {
+        const liveActive = aspectDemoBtn.classList.contains("is-active") || Boolean(
+          currentDemoState?.kind === "transit_aspect"
+          && (currentDemoState.hit === hit
+              || (currentDemoState.hit?.headline && currentDemoState.hit.headline === hit?.headline))
+        );
+        if (liveActive) {
           onClearSkyDemo?.();
         } else if (typeof onStartSkyDemo === "function") {
           onStartSkyDemo({ kind: "transit_aspect", hit });
         }
       });
-      readingBodyEl.querySelector('[data-reading-demo="retrograde"]')?.addEventListener("click", () => {
-        if (isRxDemoActive) {
+      const rxDemoBtn = readingBodyEl.querySelector('[data-reading-demo="retrograde"]');
+      rxDemoBtn?.addEventListener("click", () => {
+        const liveActive = rxDemoBtn.classList.contains("is-active") || Boolean(
+          currentDemoState?.kind === "retrograde"
+          && String(currentDemoState.planetName || "").toLowerCase() === String(reading.formula.actor.name || "").toLowerCase()
+        );
+        if (liveActive) {
           onClearSkyDemo?.();
         } else if (typeof onStartSkyDemo === "function") {
           onStartSkyDemo({ kind: "retrograde", planetName: reading.formula.actor.name });
@@ -3561,6 +3645,8 @@ export function createStearnsMargins({
         height: 112,
       });
 
+      const rxGuideInactiveLabel = `Watch ${demoPlanetName} Retrograde Loop on Sky`;
+
       readingBodyEl.innerHTML = `
         <div class="reading-hero">
           <span class="reading-sigil">${svgBodyGlyph("Retrograde", { size: 24 })}</span>
@@ -3571,10 +3657,10 @@ export function createStearnsMargins({
         </div>
         <div class="reading-rx-diagram-wrap">${rxDiagramSvg}</div>
         <div class="reading-demo-actions">
-          <button type="button" class="tarot-demo-btn tarot-demo-btn--rx${isRxDemoActive ? " is-active" : ""}" data-reading-demo="retrograde" aria-pressed="${isRxDemoActive ? "true" : "false"}">
+          <button type="button" class="tarot-demo-btn tarot-demo-btn--rx${isRxDemoActive ? " is-active" : ""}" data-reading-demo="retrograde" data-inactive-label="${escHtml(rxGuideInactiveLabel)}" aria-pressed="${isRxDemoActive ? "true" : "false"}">
             ${isRxDemoActive
               ? `<span>&#x2713; Showing on Sky &middot; Clear</span>`
-              : `<span class="demo-play-tri" aria-hidden="true">&#x25B8;</span><span>Watch ${escHtml(demoPlanetName)} Retrograde Loop on Sky</span>`}
+              : `<span class="demo-play-tri" aria-hidden="true">&#x25B8;</span><span>${escHtml(rxGuideInactiveLabel)}</span>`}
           </button>
         </div>
         <p class="reading-prose">${escHtml(RETROGRADE_PLAIN_EXPLAINER)}</p>
@@ -3584,8 +3670,10 @@ export function createStearnsMargins({
         <p class="reading-detail-line">${escHtml(RETROGRADE_GUIDE.esoteric)}</p>
       `;
 
-      readingBodyEl.querySelector('[data-reading-demo="retrograde"]')?.addEventListener("click", () => {
-        if (isRxDemoActive) {
+      const rxGuideBtn = readingBodyEl.querySelector('[data-reading-demo="retrograde"]');
+      rxGuideBtn?.addEventListener("click", () => {
+        const liveActive = rxGuideBtn.classList.contains("is-active") || currentDemoState?.kind === "retrograde";
+        if (liveActive) {
           onClearSkyDemo?.();
         } else if (typeof onStartSkyDemo === "function") {
           onStartSkyDemo({ kind: "retrograde", planetName: demoPlanetName });
@@ -5774,7 +5862,7 @@ export function createStearnsMargins({
           if (activeReadingContext && makeReadingContextKey(activeReadingContext) === nextKey) {
             runSkyPlacementSync();
           }
-        }, isFullMobileSheet ? 40 : 0);
+        }, 16);
       });
     } else {
       runSkyPlacementSync();
@@ -5881,7 +5969,7 @@ export function createStearnsMargins({
           if (activeReadingContext && makeReadingContextKey(activeReadingContext, { isGlobalAspect: effectiveGlobal }) === nextKey) {
             runSkyAspectSync();
           }
-        }, 45);
+        }, 16);
       });
     } else {
       const validIds = (entityIds || []).filter((x) => x != null);
@@ -7244,7 +7332,7 @@ export function createStearnsMargins({
         prevBirthFirst !== currentBirthFirstName ||
         prevSample !== currentIsSampleBirth ||
         prevSpan !== currentTimelineSpan ||
-        prevAlerts !== currentOutlookAlerts;
+        (!sheetInteractivePlayback && prevAlerts !== currentOutlookAlerts);
 
       if (structuralChanged) {
         lastEphemSig = "";
