@@ -5,7 +5,7 @@
   "brand_scope": {
     "featured_product_lines": [
       "3D Raytraced Vintage Relief Prints (Hawaii Historic Surveys + Upcoming Mainland National Parks)",
-      "Map of the Heavens (Live Interactive Web Engine, Custom Archival Celestial Plates, Metallic Gold Foil, Heavyweight Birth-Sky Tees, Geodesic Star-Dome Visuals)",
+      "Pathfindr (Live Interactive Web Engine, Custom Archival Celestial Plates, Metallic Gold Foil, Heavyweight Birth-Sky Tees, Geodesic Star-Dome Visuals)",
       "Pathfindr Browser Street-Routing Game"
     ],
     "excluded_legacy_lines": [
@@ -131,8 +131,8 @@
         }
       },
       "coupons": {
-        "FOLIO10": "$10 off Map of the Heavens physical orders",
-        "ORACLE15": "15% off Map of the Heavens physical orders"
+        "FOLIO10": "$10 off Pathfindr physical orders",
+        "ORACLE15": "15% off Pathfindr physical orders"
       },
       "us_free_shipping_threshold_usd": 49,
       "sub_49_us_shipping_usd": 6.95,
@@ -695,7 +695,7 @@
         "fps": 24,
         "duration_sec": 5.0,
         "size_mb": 14.97,
-        "depicts": "Live coded Map of the Heavens zenith local sky dome over Maui in Holo Indigo palette"
+        "depicts": "Live coded Pathfindr zenith local sky dome over Maui in Holo Indigo palette"
       },
       {
         "id": "heavens_web_astro_switch",

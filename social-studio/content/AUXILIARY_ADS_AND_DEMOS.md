@@ -5,7 +5,7 @@
 
 ---
 
-## Ad/Demo D1: Map of the Heavens (Live Interactive Sky Engine and Custom Prints)
+## Ad/Demo D1: Pathfindr (Live Interactive Sky Engine and Custom Prints)
 
 - **Target Runtime:** 26 seconds (~60 spoken words)
 - **Objective:** Direct traffic and live conversion to `https://www.pathfindr.world/heavens/` (LIVE interactive sky dome + custom celestial plates & heavyweight birth-sky tees)
@@ -25,17 +25,17 @@
 
 ### Voiceover Script (60 words)
 
-> Map of the Heavens is live in your browser right now. Spin a real-time 3D star dome over any city, switch straight from live Astronomy into your personal birth sky, and turn your exact coordinates into an archival sky plate, metallic gold-foil print, or heavyweight birth-sky tee. Plates start at $29, tees from $49 with free US shipping at $49+. Explore pathfindr.world/heavens.
+> Pathfindr is live in your browser right now. Spin a real-time 3D star dome over any city, switch straight from live Astronomy into your personal birth sky, and turn your exact coordinates into an archival sky plate, metallic gold-foil print, or heavyweight birth-sky tee. Plates start at $29, tees from $49 with free US shipping at $49+. Explore pathfindr.world/heavens.
 
 ### Shot-by-Shot Edit Sheet (26s)
 
 | Cut | Time | Visual Action | Exact Asset Path | On-Screen Super / CTA |
 |---|---|---|---|---|
-| 01 | 0:00 to 0:05 | Full-bleed live coded zenith star dome rotating over Maui in luminous Holo Indigo palette. | `video-studio/web-engine-captures/heavens_web_maui_live.mp4` | `MAP OF THE HEAVENS · LIVE NOW` |
+| 01 | 0:00 to 0:05 | Full-bleed live coded zenith star dome rotating over Maui in luminous Holo Indigo palette. | `video-studio/web-engine-captures/heavens_web_maui_live.mp4` | `PATHFINDR · LIVE NOW` |
 | 02 | 0:05 to 0:10 | Top discipline pill toggles live from `ASTRONOMY` to `ASTROLOGY` birth-chart mode mid-rotation. | `video-studio/web-engine-captures/heavens_web_astro_switch.mp4` | `LIVE SKY ↔ YOUR BIRTH CHART` |
 | 03 | 0:10 to 0:15 | 14-day lunar trajectory gliding across Orion, Gemini, Cancer, and Taurus in macro 3/4 view. | `video-studio/web-engine-captures/heavens_web_lunar_cycles.mp4` | `CUSTOM ARCHIVAL PLATES · $29 TO $179` |
 | 04 | 0:15 to 0:20 | 90-day planetary motion sweep along the golden zodiac ecliptic ring. | `video-studio/web-engine-captures/heavens_web_planets_ecliptic.mp4` | `GOLD FOIL & HEAVYWEIGHT TEES ($49 TO $64)` |
-| 05 | 0:20 to 0:26 | Crisp transition into the archival Map of the Heavens print face (`render_archival_full.png`) with verified promo code & live URL. | `output/celestial-heavens/renders/render_archival_full.png` | `Free US Shipping $49+ · Code FOLIO10 or ORACLE15 · pathfindr.world/heavens` |
+| 05 | 0:20 to 0:26 | Crisp transition into the archival Pathfindr print face (`render_archival_full.png`) with verified promo code & live URL. | `output/celestial-heavens/renders/render_archival_full.png` | `Free US Shipping $49+ · Code FOLIO10 or ORACLE15 · pathfindr.world/heavens` |
 
 ---
 
@@ -144,13 +144,13 @@
 
 ### Voiceover Script (51 words)
 
-> Real star catalogs deserve better than flat black-and-white charts. Every constellation in Map of the Heavens is plotted from true astronomical coordinates inside a luminous geodesic star dome, then printed on archival cotton rag, metallic gold foil, or heavyweight tees. Create your sky now at pathfindr.world/heavens with code FOLIO10 or ORACLE15.
+> Real star catalogs deserve better than flat black-and-white charts. Every constellation in Pathfindr is plotted from true astronomical coordinates inside a luminous geodesic star dome, then printed on archival cotton rag, metallic gold foil, or heavyweight tees. Create your sky now at pathfindr.world/heavens with code FOLIO10 or ORACLE15.
 
 ### Shot-by-Shot Edit Sheet (22s)
 
 | Cut | Time | Visual Action | Internal Local Asset Path | On-Screen Super / CTA |
 |---|---|---|---|---|
-| 01 | 0:00 to 0:06 | Center-cropped 9:16 interior orbit inside the glowing deep-teal-and-gold geodesic star dome with real mag 1 to 6 star tiers pulsing softly. | `output/celestial-ahsoka-dome/ahsoka_geodesic_stardome_demo.mp4` | `GEODESIC STAR-DOME · MAP OF THE HEAVENS` |
+| 01 | 0:00 to 0:06 | Center-cropped 9:16 interior orbit inside the glowing deep-teal-and-gold geodesic star dome with real mag 1 to 6 star tiers pulsing softly. | `output/celestial-ahsoka-dome/ahsoka_geodesic_stardome_demo.mp4` | `GEODESIC STAR-DOME · PATHFINDR` |
 | 02 | 0:06 to 0:12 | Smooth 2x speed-ramp of Maui sunset-to-sunrise night sky timelapse (`maui_night_sunset_to_sunrise_2026_12_13.mp4`) as constellations wheel overhead. | `output/celestial-heavens/renders/maui_night_sunset_to_sunrise_2026_12_13.mp4` | `REAL HYG V4.1 STAR COORDINATES` |
 | 03 | 0:12 to 0:17 | Macro glide across gilded celestial ink and metallic gold-foil constellation detail (`render_drip_gold_macro.png`). | `output/celestial-heavens/renders/render_drip_gold_macro.png` | `SKY PLATES $29 TO $179 · HEAVYWEIGHT TEES $49 TO $64` |
 | 04 | 0:17 to 0:22 | Full vertical reveal of `render_archival_full.png` with live URL and verified coupon callout. | `output/celestial-heavens/renders/render_archival_full.png` | `Free US Shipping $49+ · Code FOLIO10 / ORACLE15 · pathfindr.world/heavens` |
