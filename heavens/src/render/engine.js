@@ -551,15 +551,26 @@ export function createHeavensEngine({
   let mobileBroadsheet = false;
   let mobileSheetFraming = false;
   let mobileSheetCompact = false;
-  let mobileSheetDynamicBounds = null; // null | { topSafePx, bottomEdgePx, cutoffPx, immersionT, dissolveT, pushFromResting, curtainOnly, disableCurtain }
+  let mobileSheetDynamicBounds = null; // null | { topSafePx, bottomEdgePx, cutoffPx, timelineBottomPx, crownBottomPx, immersionT, dissolveT, pushFromResting, curtainOnly, disableCurtain }
   let mobileSheetFocusTargetX = 0.0; // world offset from discCxM in meters
   let mobileSheetFocusTargetY = 0.0; // world offset from discCyM in meters
   let mobileSheetFocusCurX = 0.0;
   let mobileSheetFocusCurY = 0.0;
   let mobileSheetFocusActive = false;
   let mobileSheetFocusSettling = false;
+  let lastAppliedFocusWorldX = 0.0;
+  let lastAppliedFocusWorldY = 0.0;
   let mobileSheetFocusVec = null; // null | Float64Array(3) J2000 unit vector for live spin re-projection
   const _mobileSheetFocusVecBuf = new Float64Array(3);
+  let wheelViewPaperOnly = false;
+  const _topBlurTintScratch = [0.11, 0.10, 0.08];
+  const _topBlurOpts = {
+    enabled: false,
+    timelineBottomPx: 116,
+    crownBottomPx: 70,
+    strength: 0,
+    tintRgb: _topBlurTintScratch,
+  };
   let lastAppliedCanvasDissolveOpacity = "";
   paperPlate.visible = true;
   stageBackdropMesh.visible = false;
@@ -1533,11 +1544,16 @@ export function createHeavensEngine({
 
   function clampPanForCurrentMode() {
     if (layoutMode === "stage") {
-      if (zenithZoom <= 1.002) {
+      const immT = (mobileSheetDynamicBounds && !mobileSheetDynamicBounds.curtainOnly)
+        ? Math.max(0, Math.min(1, mobileSheetDynamicBounds.immersionT ?? 0))
+        : 0;
+      const immPanRadius = immT > 0.02 ? SHEET.discRM * 0.88 * Math.min(1, immT * 1.15) : 0;
+      const zoomPanRadius = zenithZoom > 1.002 ? SHEET.discRM * (1.0 - 1.0 / zenithZoom) * 0.96 : 0;
+      const maxPan = Math.max(zoomPanRadius, immPanRadius);
+      if (maxPan <= 1e-4) {
         zenithPanX = 0.0;
         zenithPanY = 0.0;
       } else {
-        const maxPan = SHEET.discRM * (1.0 - 1.0 / zenithZoom) * 0.96;
         const dist = Math.hypot(zenithPanX, zenithPanY);
         if (dist > maxPan && dist > 1e-9) {
           const s = maxPan / dist;
@@ -1567,7 +1583,12 @@ export function createHeavensEngine({
     const stageCollarFrame = Boolean(
       layoutMode === "stage" && !cleanPrintActive && cameraBlend <= 0.05
     );
-    const stageZoomLocked = Boolean(stageCollarFrame && tracking.isApertureLocked);
+    const isPushedInFullBleed = Boolean(
+      mobileSheetDynamicBounds &&
+      !mobileSheetDynamicBounds.curtainOnly &&
+      (mobileSheetDynamicBounds.immersionT ?? 0) > 0.15
+    );
+    const stageZoomLocked = Boolean(stageCollarFrame && tracking.isApertureLocked && !isPushedInFullBleed);
 
     const collarZ = (currentZStack?.typography?.zTop ?? 0.004) + 0.000030;
     const baseOrder = (currentZStack?.typography?.renderOrder ?? 19) + 2;
@@ -2051,8 +2072,13 @@ export function createHeavensEngine({
         shiftX *= s;
         shiftY *= s;
       }
-      camCenterX += shiftX * immEased;
-      camCenterY += shiftY * immEased;
+      lastAppliedFocusWorldX = shiftX * immEased;
+      lastAppliedFocusWorldY = shiftY * immEased;
+      camCenterX += lastAppliedFocusWorldX;
+      camCenterY += lastAppliedFocusWorldY;
+    } else {
+      lastAppliedFocusWorldX = 0.0;
+      lastAppliedFocusWorldY = 0.0;
     }
 
     orthoCam.left = -halfW * invZ;
@@ -2152,10 +2178,68 @@ export function createHeavensEngine({
       sheetCutoffCurtainMat.uniforms.uCurtainFadeNdcH.value = 2.0 * (fadePx / safeH);
     }
 
+    // Pure WebGL 2-Zone Progressive Top-Edge Atmospheric Blur (zero GPU cost when inactive)
+    const canShowTopBlur = Boolean(
+      layoutMode === "stage" &&
+      isPortraitMobile &&
+      !cleanPrintActive &&
+      !isPosterCapture &&
+      !forceDesktopSheet &&
+      !wheelViewPaperOnly &&
+      cameraBlend <= 0.05 &&
+      (mobileSheetDynamicBounds?.dissolveT ?? 0) < 0.985 &&
+      !mobileSheetDynamicBounds?.disableCurtain
+    );
+    if (canShowTopBlur) {
+      const immT = (mobileSheetDynamicBounds && !mobileSheetDynamicBounds.curtainOnly)
+        ? Math.max(0, Math.min(1, mobileSheetDynamicBounds.immersionT ?? 0))
+        : 0;
+      const zoomBlurT = zenithZoom > 1.02 ? Math.min(1, (zenithZoom - 1.02) / 0.35) : 0;
+      const blurStrength = Math.max(immT > 0.01 ? Math.min(1, immT * 1.45) : 0, zoomBlurT);
+      const timelineBottomPx =
+        toFiniteNumberOrNull(mobileSheetDynamicBounds?.timelineBottomPx) ??
+        toFiniteNumberOrNull(mobileSheetDynamicBounds?.topSafePx) ??
+        116;
+      const crownBottomPx =
+        toFiniteNumberOrNull(mobileSheetDynamicBounds?.crownBottomPx) ??
+        Math.max(54, timelineBottomPx - 46);
+      _topBlurOpts.enabled = blurStrength > 0.002;
+      _topBlurOpts.timelineBottomPx = timelineBottomPx;
+      _topBlurOpts.crownBottomPx = crownBottomPx;
+      _topBlurOpts.strength = blurStrength;
+      computeTopBlurTintRgb(_topBlurTintScratch);
+      bloomPipeline.setTopChromeBlur?.(_topBlurOpts);
+    } else {
+      _topBlurOpts.enabled = false;
+      _topBlurOpts.strength = 0;
+      bloomPipeline.setTopChromeBlur?.(_topBlurOpts);
+    }
+
     // Update mobile-aware & zoom-aware graticule/boundary opacity restraint (preserving active Sky Veil!)
     applyVeilMultipliers(isPortraitMobile);
 
     bloomPipeline.setCamera(activeCamera);
+  }
+
+  function computeTopBlurTintRgb(out) {
+    const holo = currentVisualState?.holo;
+    if (holo && (holo.enabled ?? 0) > 0.5) {
+      out[0] = 0.015;
+      out[1] = 0.035;
+      out[2] = 0.065;
+      return out;
+    }
+    const baseRgb = currentVisualState?.paper?.baseRgb;
+    if (baseRgb && baseRgb.length >= 3) {
+      out[0] = Math.pow(Math.max(0, Math.min(1, baseRgb[0])), 1 / 2.2);
+      out[1] = Math.pow(Math.max(0, Math.min(1, baseRgb[1])), 1 / 2.2);
+      out[2] = Math.pow(Math.max(0, Math.min(1, baseRgb[2])), 1 / 2.2);
+      return out;
+    }
+    out[0] = 0.11;
+    out[1] = 0.10;
+    out[2] = 0.08;
+    return out;
   }
 
   // Clean Print Mode state (strips all cyan overlays, tracking rings, focus dim, and optional layers)
@@ -2441,6 +2525,12 @@ export function createHeavensEngine({
         });
       }
       layoutInstance.onPresetChange?.(s, currentZStack, renderContext);
+    }
+
+    // Keep top-edge atmospheric blur wash tint synchronized with live theme preset
+    if (_topBlurOpts.enabled) {
+      computeTopBlurTintRgb(_topBlurTintScratch);
+      bloomPipeline.setTopChromeBlur?.(_topBlurOpts);
     }
   }
 
@@ -2882,6 +2972,9 @@ export function createHeavensEngine({
       lockedApertureCollarGroup.visible = false;
       sheetCutoffCurtainGroup.visible = false;
       sheetCutoffCurtainMesh.visible = false;
+      _topBlurOpts.enabled = false;
+      _topBlurOpts.strength = 0;
+      bloomPipeline.setTopChromeBlur?.(_topBlurOpts);
       demoDimCur = 1.0;
       demoDimTarget = 1.0;
       sharedUniforms.uFocusActive.value = 0.0;
@@ -3235,6 +3328,8 @@ export function createHeavensEngine({
       const rawTop = toFiniteNumberOrNull(boundsOrNull.topSafePx);
       const rawBot = toFiniteNumberOrNull(boundsOrNull.bottomEdgePx);
       const rawCutoff = toFiniteNumberOrNull(boundsOrNull.cutoffPx);
+      const timelineBottomPx = toFiniteNumberOrNull(boundsOrNull.timelineBottomPx);
+      const crownBottomPx = toFiniteNumberOrNull(boundsOrNull.crownBottomPx);
       const curtainOnly = Boolean(boundsOrNull.curtainOnly);
       const pushFromResting = Boolean(boundsOrNull.pushFromResting);
       const disableCurtain = Boolean(boundsOrNull.disableCurtain);
@@ -3250,11 +3345,19 @@ export function createHeavensEngine({
         const immersionT = rawImm !== null ? Math.max(0, Math.min(1, rawImm)) : 0;
         const rawDis = toFiniteNumberOrNull(boundsOrNull.dissolveT);
         const dissolveT = rawDis !== null ? Math.max(0, Math.min(1, rawDis)) : 0;
+        const prevTl = mobileSheetDynamicBounds?.timelineBottomPx ?? null;
+        const prevCr = mobileSheetDynamicBounds?.crownBottomPx ?? null;
+        const tlSame = (prevTl === null && timelineBottomPx === null) ||
+          (prevTl !== null && timelineBottomPx !== null && Math.abs(prevTl - timelineBottomPx) < 0.5);
+        const crSame = (prevCr === null && crownBottomPx === null) ||
+          (prevCr !== null && crownBottomPx !== null && Math.abs(prevCr - crownBottomPx) < 0.5);
         if (
           mobileSheetDynamicBounds &&
           Math.abs(mobileSheetDynamicBounds.topSafePx - topSafePx) < 0.5 &&
           Math.abs(mobileSheetDynamicBounds.bottomEdgePx - bottomEdgePx) < 0.5 &&
           Math.abs((mobileSheetDynamicBounds.cutoffPx ?? mobileSheetDynamicBounds.bottomEdgePx) - cutoffPx) < 0.5 &&
+          tlSame &&
+          crSame &&
           Math.abs((mobileSheetDynamicBounds.immersionT ?? 0) - immersionT) < 0.004 &&
           Math.abs((mobileSheetDynamicBounds.dissolveT ?? 0) - dissolveT) < 0.004 &&
           Boolean(mobileSheetDynamicBounds.pushFromResting) === pushFromResting &&
@@ -3267,6 +3370,8 @@ export function createHeavensEngine({
           topSafePx,
           bottomEdgePx,
           cutoffPx,
+          timelineBottomPx,
+          crownBottomPx,
           immersionT,
           dissolveT,
           pushFromResting,
@@ -3276,6 +3381,7 @@ export function createHeavensEngine({
         applyMobileSheetDissolveOpacity(dissolveT);
       }
     }
+    clampPanForCurrentMode();
     const st = bloomPipeline.getStatus();
     updateCameras(st.width, st.height);
     occludedDirtyReleaseAt = 0;
@@ -3353,6 +3459,46 @@ export function createHeavensEngine({
     mobileSheetFocusTargetY = 0.0;
     selectionRenderPending = true;
     markDirty();
+  }
+
+  function bakeMobileSheetFocusIntoPan() {
+    if (
+      !mobileSheetFocusActive &&
+      Math.hypot(mobileSheetFocusCurX, mobileSheetFocusCurY) <= 1e-4 &&
+      Math.hypot(lastAppliedFocusWorldX, lastAppliedFocusWorldY) <= 1e-4
+    ) {
+      return { x: zenithPanX, y: zenithPanY };
+    }
+    const wx = lastAppliedFocusWorldX;
+    const wy = lastAppliedFocusWorldY;
+    const hasCompass = layoutMode === "stage" && compassBearingDeg !== null && Number.isFinite(compassBearingDeg);
+    if (hasCompass) {
+      const bearRad = (compassBearingDeg * Math.PI) / 180.0;
+      const upX = -Math.sin(bearRad);
+      const upY = Math.cos(bearRad);
+      const rightX = upY;
+      const rightY = -upX;
+      zenithPanX += rightX * wx + rightY * wy;
+      zenithPanY += upX * wx + upY * wy;
+    } else {
+      zenithPanX += wx;
+      zenithPanY += wy;
+    }
+    mobileSheetFocusActive = false;
+    mobileSheetFocusVec = null;
+    mobileSheetFocusTargetX = 0.0;
+    mobileSheetFocusTargetY = 0.0;
+    mobileSheetFocusCurX = 0.0;
+    mobileSheetFocusCurY = 0.0;
+    mobileSheetFocusSettling = false;
+    lastAppliedFocusWorldX = 0.0;
+    lastAppliedFocusWorldY = 0.0;
+    clampPanForCurrentMode();
+    const st = bloomPipeline.getStatus();
+    updateCameras(st.width, st.height);
+    selectionRenderPending = true;
+    markDirty();
+    return { x: zenithPanX, y: zenithPanY };
   }
 
   function setStageShiftY(yM, { immediate = false } = {}) {
@@ -3489,12 +3635,13 @@ export function createHeavensEngine({
 
   function setZoom(zoom) {
     const parsedZoom = toFiniteNumberOrNull(zoom);
-    zenithZoom = Math.max(0.82, Math.min(10.0, parsedZoom !== null ? parsedZoom : 1.0));
+    zenithZoom = Math.max(0.72, Math.min(10.0, parsedZoom !== null ? parsedZoom : 1.0));
     clampPanForCurrentMode();
     sharedUniforms.uApertureZoom.value = zenithZoom;
     layoutInstance?.setApertureZoom?.(zenithZoom);
     const st = bloomPipeline.getStatus();
     updateCameras(st.width, st.height);
+    selectionRenderPending = true;
     markDirty();
   }
 
@@ -3506,6 +3653,7 @@ export function createHeavensEngine({
     clampPanForCurrentMode();
     const st = bloomPipeline.getStatus();
     updateCameras(st.width, st.height);
+    selectionRenderPending = true;
     markDirty();
   }
 
@@ -3523,6 +3671,7 @@ export function createHeavensEngine({
     layoutInstance?.setCompassBearing?.(layoutMode === "stage" ? compassBearingDeg : null);
     const st = bloomPipeline.getStatus();
     updateCameras(st.width, st.height);
+    selectionRenderPending = true;
     markDirty();
     return compassBearingDeg;
   }
@@ -3560,8 +3709,13 @@ export function createHeavensEngine({
       compassBearingDeg,
       discRM: SHEET.discRM,
     });
+    const isPushedInFullBleed = Boolean(
+      mobileSheetDynamicBounds &&
+      !mobileSheetDynamicBounds.curtainOnly &&
+      (mobileSheetDynamicBounds.immersionT ?? 0) > 0.15
+    );
     const apertureLocked = Boolean(
-      layoutMode === "stage" && !cleanPrintActive && cameraBlend <= 0.05 && tracking.isApertureLocked
+      layoutMode === "stage" && !cleanPrintActive && cameraBlend <= 0.05 && tracking.isApertureLocked && !isPushedInFullBleed
     );
     const worldRim = layoutInstance?.root?.getObjectByName?.("heavens_horizon_rim") || null;
     return {
@@ -4395,12 +4549,13 @@ export function createHeavensEngine({
   let contextLost = false;
   let wasRunningBeforeContextLoss = false;
   let wasRunningBeforeHidden = false;
-  let wheelViewPaperOnly = false;
 
   function setWheelViewPaperOnly(active) {
     const next = Boolean(active);
     if (next === wheelViewPaperOnly) return;
     wheelViewPaperOnly = next;
+    const st = bloomPipeline.getStatus();
+    updateCameras(st.width, st.height);
     renderOnce(0);
   }
 
@@ -4854,6 +5009,8 @@ export function createHeavensEngine({
     setMobileSheetFraming,
     setMobileSheetDynamicFrame,
     setMobileSheetFocusTarget,
+    bakeMobileSheetFocusIntoPan,
+    getTopChromeBlurState: () => bloomPipeline.getTopChromeBlurState?.(),
     setStageShiftY,
     getOrthoFrustumHeight,
     getPosterScreenBounds,

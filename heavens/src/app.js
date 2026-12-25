@@ -1795,6 +1795,15 @@ async function main() {
   let mobileSheetCustomHeightPx = null;
   let mobileDynamicFrameActive = false;
   let mobileSheetCutoffPx = null;
+  let preDrawerZoomBaseline = 1.0;
+  let preDrawerPanXBaseline = 0;
+  let preDrawerPanYBaseline = 0;
+  let drawerSessionUserZoomed = false;
+  let drawerSessionUserPanned = false;
+  let dragStartZoomSnap = null;
+  let dragStartPanXSnap = 0;
+  let dragStartPanYSnap = 0;
+  let dragStartImmTSnap = 0;
   let mobileSheetAnimRaf = null;
   let mobileSheetAnimTargetDetent = null;
   let mobileSheetDragging = false;
@@ -1836,6 +1845,16 @@ async function main() {
     const sheetBottomPx = getMobileSheetBottomClearancePx();
     const dockH = sheetBottomPx;
     const topSafePx = getMobileFixedTopSafePx();
+    const crownEl = document.getElementById("mobile-crown");
+    const edgeEl = document.getElementById("mobile-edge-timeline");
+    const crownRect = (crownEl && !crownEl.hidden) ? crownEl.getBoundingClientRect() : null;
+    const crownBottomPx = (crownRect && crownRect.bottom > 20)
+      ? Math.ceil(crownRect.bottom)
+      : Math.max(54, topSafePx - 46);
+    const edgeRect = (edgeEl && !edgeEl.hidden) ? edgeEl.getBoundingClientRect() : null;
+    const timelineBottomPx = (edgeRect && edgeRect.bottom > crownBottomPx)
+      ? Math.ceil(edgeRect.bottom)
+      : topSafePx;
     // Always read pure unshrunk resting aperture bounds (ZERO feedback loop on URL-bar resize!)
     const restAp = engine?.getRestingApertureState?.();
     const restingClearBottomY = toFiniteNumberOrNull(restAp?.restingClearBottomY)
@@ -1859,6 +1878,8 @@ async function main() {
       dockH,
       sheetBottomPx,
       topSafePx,
+      crownBottomPx,
+      timelineBottomPx,
       restingClearBottomY,
       peek: peekH,
       half: desiredHalf,
@@ -1919,6 +1940,8 @@ async function main() {
       mobileSheetBodyEl.style.opacity = "";
     }
     syncMobileDynamicMapScale(clampedH, metrics);
+    dragStartZoomSnap = null;
+    dragStartImmTSnap = 0;
     syncMobileApertureCollar();
     mobileInstruments?.refreshScrollCue?.();
   }
@@ -1932,6 +1955,13 @@ async function main() {
     if (!mobileSheetEl || Math.abs(targetH - startH) < 2) {
       commitMobileSheetSettled(finalDetent, targetH, metrics);
       return;
+    }
+
+    if (dragStartZoomSnap === null) {
+      dragStartZoomSnap = zenithZoom;
+      dragStartPanXSnap = zenithPanX;
+      dragStartPanYSnap = zenithPanY;
+      dragStartImmTSnap = Math.max(0, toFiniteNumberOrNull(engine.getApertureState?.()?.immersionT) ?? 0);
     }
 
     // Never apply [data-detent="peek"] CSS on frame 0 — keep sheet body visible & fading smoothly until spring settles!
@@ -2118,6 +2148,32 @@ async function main() {
     return rect && rect.top > 0 ? Math.floor(rect.top) : null;
   }
 
+  function settleDrawerCameraSessionIfAtResting({ force = false } = {}) {
+    if (force || drawerSessionUserZoomed || zenithZoom < 1.0) {
+      if (drawerSessionUserZoomed || zenithZoom < 1.0) {
+        zenithZoom = preDrawerZoomBaseline;
+        engine.setZoom(zenithZoom);
+        if (preDrawerZoomBaseline <= 1.02) {
+          zenithPanX = 0;
+          zenithPanY = 0;
+          engine.setPan(0, 0);
+        } else {
+          zenithPanX = preDrawerPanXBaseline;
+          zenithPanY = preDrawerPanYBaseline;
+          engine.setPan(zenithPanX, zenithPanY);
+        }
+        clampZenithPanForZoom();
+      } else if (drawerSessionUserPanned) {
+        clampZenithPanForZoom();
+      }
+      drawerSessionUserZoomed = false;
+      drawerSessionUserPanned = false;
+    } else if (drawerSessionUserPanned) {
+      clampZenithPanForZoom();
+      drawerSessionUserPanned = false;
+    }
+  }
+
   function syncMobileDynamicMapScale(currentSheetH = null, metricsOverride = null) {
     const isMotion = Boolean(mobileSheetDragging || mobileSheetAnimRaf !== null);
     if (!isMobileViewport() || isGuidedTourOpen || isPrintStudioOpen || isTarotIntro || !activeMobileSheet || !mobileSheetEl || mobileSheetEl.hidden) {
@@ -2159,6 +2215,24 @@ async function main() {
       const overFrac = Math.max(0, Math.min(1, (sheetH - metrics.full) / Math.max(24, maxImmersiveH - metrics.full)));
       dissolveT = overFrac > 0.35 ? Math.min(1, (overFrac - 0.35) / 0.65) : 0;
     }
+    if (
+      isMotion
+      && (drawerSessionUserZoomed || drawerSessionUserPanned || zenithZoom < 1.0)
+      && dragStartZoomSnap !== null
+      && dragStartImmTSnap > 0.05
+      && immersionT < dragStartImmTSnap
+    ) {
+      const keepFrac = Math.max(0, Math.min(1, immersionT / dragStartImmTSnap));
+      const nextZoom = preDrawerZoomBaseline + (dragStartZoomSnap - preDrawerZoomBaseline) * keepFrac;
+      if (Math.abs(nextZoom - zenithZoom) > 1e-4) {
+        zenithZoom = nextZoom;
+        engine.setZoom(zenithZoom);
+      }
+      zenithPanX = preDrawerPanXBaseline + (dragStartPanXSnap - preDrawerPanXBaseline) * keepFrac;
+      zenithPanY = preDrawerPanYBaseline + (dragStartPanYSnap - preDrawerPanYBaseline) * keepFrac;
+      engine.setPan(zenithPanX, zenithPanY);
+      syncZoomUiState();
+    }
     const atRestingOrBelow = (
       cutoffPx >= metrics.restingClearBottomY
       && sheetH <= metrics.half + 0.5
@@ -2169,6 +2243,8 @@ async function main() {
       mobileDynamicFrameActive = true;
       const curtainFrame = {
         topSafePx: metrics.topSafePx,
+        crownBottomPx: metrics.crownBottomPx,
+        timelineBottomPx: metrics.timelineBottomPx,
         bottomEdgePx: cutoffPx,
         cutoffPx,
         immersionT: 0,
@@ -2177,6 +2253,9 @@ async function main() {
         curtainOnly: true,
       };
       engine.setMobileSheetDynamicFrame?.(curtainFrame);
+      if (!isMotion && immersionT <= 0.001) {
+        settleDrawerCameraSessionIfAtResting();
+      }
       if (appView === "wheel" && natalWheelController) {
         const b = engine.getPosterScreenBounds?.();
         if (b) natalWheelController.syncBounds(b, { dynamicFrame: null, isActiveMotion: isMotion });
@@ -2186,6 +2265,8 @@ async function main() {
     mobileDynamicFrameActive = true;
     const dynFrame = {
       topSafePx: metrics.topSafePx,
+      crownBottomPx: metrics.crownBottomPx,
+      timelineBottomPx: metrics.timelineBottomPx,
       bottomEdgePx: cutoffPx,
       cutoffPx,
       immersionT,
@@ -2194,6 +2275,9 @@ async function main() {
       curtainOnly: false,
     };
     engine.setMobileSheetDynamicFrame?.(dynFrame);
+    if (!isMotion && immersionT <= 0.001) {
+      settleDrawerCameraSessionIfAtResting();
+    }
     if (appView === "wheel" && natalWheelController) {
       const b = engine.getPosterScreenBounds?.();
       if (b) natalWheelController.syncBounds(b, { dynamicFrame: dynFrame, isActiveMotion: isMotion });
@@ -2482,6 +2566,9 @@ async function main() {
       mobileDynamicFrameActive = false;
       engine.setMobileSheetDynamicFrame?.(null);
     }
+    dragStartZoomSnap = null;
+    dragStartImmTSnap = 0;
+    settleDrawerCameraSessionIfAtResting({ force: true });
     document.body.classList.remove("is-mobile-sheet-dragging", "is-mobile-sheet-animating", "is-mobile-sheet-full");
     if (appView === "wheel" && natalWheelController) {
       const b = engine.getPosterScreenBounds?.();
@@ -2542,6 +2629,17 @@ async function main() {
     }
     const wasAlreadyOpen = Boolean(activeMobileSheet);
     const prevPanel = activeMobileSheet;
+    if (!wasAlreadyOpen) {
+      preDrawerZoomBaseline = Math.max(1.0, toFiniteNumberOrNull(zenithZoom) ?? 1.0);
+      preDrawerPanXBaseline = preDrawerZoomBaseline <= 1.02 ? 0 : zenithPanX;
+      preDrawerPanYBaseline = preDrawerZoomBaseline <= 1.02 ? 0 : zenithPanY;
+      drawerSessionUserZoomed = false;
+      drawerSessionUserPanned = false;
+      dragStartZoomSnap = null;
+      dragStartPanXSnap = 0;
+      dragStartPanYSnap = 0;
+      dragStartImmTSnap = 0;
+    }
     const prevDetent = sheetDetent;
     const prevCustomH = mobileSheetCustomHeightPx;
     const resolvedDetent = panelId === "time"
@@ -2862,6 +2960,10 @@ async function main() {
       // Snapshot layout metrics ONCE at gesture start — ZERO getBoundingClientRect() during drag!
       dragMetrics = snapshotMobileSheetMetrics();
       mobileSheetActiveMetrics = dragMetrics;
+      dragStartZoomSnap = zenithZoom;
+      dragStartPanXSnap = zenithPanX;
+      dragStartPanYSnap = zenithPanY;
+      dragStartImmTSnap = Math.max(0, toFiniteNumberOrNull(engine.getApertureState?.()?.immersionT) ?? 0);
 
       dragging = true;
       mobileSheetDragging = true;
@@ -19755,8 +19857,13 @@ async function main() {
   });
 
   function clampZenithPanForZoom() {
+    const isPushedIn = Boolean(
+      isMobileViewport()
+      && activeMobileSheet
+      && (engine.getApertureState?.()?.immersionT ?? 0) > 0.02
+    );
     canvas?.classList.toggle("is-zoomed", zenithZoom > 1.02);
-    if (zenithZoom <= 1.02) {
+    if (zenithZoom <= 1.02 && !isPushedIn) {
       zenithPanX = 0;
       zenithPanY = 0;
       engine.setPan(0, 0);
@@ -19827,7 +19934,18 @@ async function main() {
     return false;
   }
 
+  function bakeMobileDrawerFocusBeforeGrab() {
+    if (isMobileViewport() && activeMobileSheet && typeof engine.bakeMobileSheetFocusIntoPan === "function") {
+      const baked = engine.bakeMobileSheetFocusIntoPan();
+      if (baked && Number.isFinite(baked.x) && Number.isFinite(baked.y)) {
+        zenithPanX = baked.x;
+        zenithPanY = baked.y;
+      }
+    }
+  }
+
   function beginSingleDrag(pointerId, x, y) {
+    bakeMobileDrawerFocusBeforeGrab();
     primaryPointerId = pointerId;
     dragStartX = x;
     dragStartY = y;
@@ -19842,6 +19960,7 @@ async function main() {
   function beginPinch() {
     const pts = Array.from(activePointers.values());
     if (pts.length < 2) return;
+    bakeMobileDrawerFocusBeforeGrab();
     multiTouchUsed = true;
     pointerMoved = true;
     pinchStartDist = Math.max(12, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
@@ -19860,6 +19979,16 @@ async function main() {
 
   canvas.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (
+      isMobileViewport()
+      && activeMobileSheet
+      && mobileSheetEl
+      && !mobileSheetEl.hidden
+      && mobileSheetCutoffPx !== null
+      && e.clientY > mobileSheetCutoffPx + 2
+    ) {
+      return;
+    }
     activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const allowPassiveScroll = isMobileBroadsheet()
       && e.pointerType === "touch"
@@ -19926,8 +20055,19 @@ async function main() {
       const scale = dist / Math.max(12, pinchStartDist);
 
       if (currentView === "zenith") {
-        const minZenithZoom = engine.getLayoutMode?.() === "stage" ? 1.0 : 0.88;
+        const isPushedIn = Boolean(
+          isMobileViewport()
+          && activeMobileSheet
+          && (engine.getApertureState?.()?.immersionT ?? 0) > 0.05
+        );
+        const minZenithZoom = engine.getLayoutMode?.() === "stage" ? (isPushedIn ? 0.74 : 1.0) : 0.88;
         zenithZoom = Math.max(minZenithZoom, Math.min(10.0, pinchStartZoom * scale));
+        if (isMobileViewport() && activeMobileSheet) {
+          if (Math.abs(zenithZoom - pinchStartZoom) > 0.015) {
+            drawerSessionUserZoomed = true;
+          }
+          drawerSessionUserPanned = true;
+        }
         engine.setZoom(zenithZoom);
         const curMpp = engine.getOrthoFrustumHeight() / Math.max(1, rect.height);
         zenithPanX = pinchStartPanX - (midX - pinchStartMidX) * curMpp;
@@ -19981,6 +20121,9 @@ async function main() {
       if (clampedPan) {
         zenithPanX = clampedPan.x;
         zenithPanY = clampedPan.y;
+      }
+      if (isMobileViewport() && activeMobileSheet) {
+        drawerSessionUserPanned = true;
       }
       syncMobileApertureCollar();
       if (isGuidedTourOpen) guidedState.userManualTapOverride = true;
@@ -20199,8 +20342,17 @@ async function main() {
       e.preventDefault();
       const factor = Math.exp(-e.deltaY * 0.0014);
       if (currentView === "zenith") {
-        const minZenithZoom = engine.getLayoutMode?.() === "stage" ? 1.0 : 0.88;
+        const isPushedIn = Boolean(
+          isMobileViewport()
+          && activeMobileSheet
+          && (engine.getApertureState?.()?.immersionT ?? 0) > 0.05
+        );
+        const minZenithZoom = engine.getLayoutMode?.() === "stage" ? (isPushedIn ? 0.74 : 1.0) : 0.88;
+        const prevZ = zenithZoom;
         zenithZoom = Math.max(minZenithZoom, Math.min(10.0, zenithZoom * factor));
+        if (isMobileViewport() && activeMobileSheet && Math.abs(zenithZoom - prevZ) > 0.015) {
+          drawerSessionUserZoomed = true;
+        }
         engine.setZoom(zenithZoom);
         clampZenithPanForZoom();
         if (isGuidedTourOpen) guidedState.userManualTapOverride = true;

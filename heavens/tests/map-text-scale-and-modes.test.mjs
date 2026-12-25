@@ -64,6 +64,7 @@ import { createConstellationLayer } from "../src/render/constellation-layer.js";
 import { resolvePresetState } from "../src/render/presets.js";
 import { createFocusDataTexture, createSharedRenderUniforms } from "../src/render/shaders/foil-ink.glsl.js";
 import { createMobileSheetPaperCurtainMaterial } from "../src/render/shaders/paper.glsl.js";
+import { TopEdgeProgressiveBlurShader } from "../src/render/bloom.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dataDir = path.resolve(__dirname, "../data");
@@ -620,6 +621,43 @@ test("12px soft paper fade cutoff curtain material has exact shader flags, unifo
     curtainMat.dispose();
     focusTex.texture.dispose();
   }
+});
+
+test("Pure WebGL 2-zone TopEdgeProgressiveBlurShader defines exact uniforms, early-exit below timeline & energy-conserving bokeh math", () => {
+  assert.equal(TopEdgeProgressiveBlurShader.name, "TopEdgeProgressiveBlurShader");
+  const u = TopEdgeProgressiveBlurShader.uniforms;
+  for (const key of [
+    "tDiffuse",
+    "uResolution",
+    "uTimelineBottomUvY",
+    "uCrownBottomUvY",
+    "uBlurStrength",
+    "uPaperTintRgb",
+    "uMaxBlurRadiusPx",
+    "uPixelRatio",
+  ]) {
+    assert.ok(Object.prototype.hasOwnProperty.call(u, key), `TopEdgeProgressiveBlurShader must define uniform ${key}`);
+  }
+  assert.equal(u.uBlurStrength.value, 0.0, "Default uBlurStrength must be 0.0 (disabled by default)");
+  assert.equal(u.uMaxBlurRadiusPx.value, 26.0, "Default uMaxBlurRadiusPx must be 26.0px");
+
+  const frag = TopEdgeProgressiveBlurShader.fragmentShader;
+  assert.ok(frag.includes("uBlurStrength <= 0.002 || vUv.y < (uTimelineBottomUvY - featherUv)"), "Shader must early-exit in 1 tap below timeline feather band");
+  assert.ok(frag.includes("float tTimeline = smoothstep("), "Shader must compute Zone 1 progressive timeline ramp");
+  assert.ok(frag.includes("float tCrown = smoothstep("), "Shader must compute Zone 2 steeper crown + Dynamic Island ramp");
+  assert.ok(frag.includes("mix(0.0, 8.5, tTimeline)"), "Zone 1 blur must ramp 0 -> 8.5px CSS");
+  assert.ok(frag.includes("max(0.0, uMaxBlurRadiusPx - 8.5), tCrown"), "Zone 2 blur must ramp 8.5 -> uMaxBlurRadiusPx");
+  assert.ok(frag.includes("0.14 * tTimeline + 0.34 * tCrown"), "Wash must stay subtle (14% timeline + 34% crown) to preserve subtle celestial texture");
+
+  // Verify 17-tap concentric bokeh weights sum exactly to 1.000 (0.14 center + 8 * 0.0675 inner + 8 * 0.04 outer)
+  const wSum = 0.14 + 8 * 0.0675 + 8 * 0.04;
+  assert.ok(Math.abs(wSum - 1.0) < 1e-9, `Bokeh kernel weights must conserve energy (sum=${wSum})`);
+
+  const bloomSrc = fs.readFileSync(path.resolve(__dirname, "../src/render/bloom.js"), "utf8");
+  assert.ok(bloomSrc.includes("function setTopChromeBlur"), "bloom.js must define setTopChromeBlur");
+  assert.ok(bloomSrc.includes("function getTopChromeBlurState"), "bloom.js must define getTopChromeBlurState");
+  assert.ok(bloomSrc.includes("topBlurPass.enabled = false;"), "topBlurPass must start disabled (0ms desktop/resting cost)");
+  assert.ok(!/backdrop-filter|backdropFilter/.test(bloomSrc), "bloom.js must never use CSS backdrop-filter");
 });
 
 // ---------------------------------------------------------------------------

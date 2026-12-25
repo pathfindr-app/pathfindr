@@ -1045,6 +1045,23 @@ test("Wave 2 ux27 SSOT Integration: View sliders/toggles & store CTA, Compass no
   assert.match(appSrc, /const sheetBottomPx = getMobileSheetBottomClearancePx\(\);/, "snapshotMobileSheetMetrics must use sheetBottomPx from getMobileSheetBottomClearancePx()");
   assert.match(appSrc, /Math\.min\(cutoffPx,\s*Math\.floor\(sheetRect\.top\)\)/, "syncMobileDynamicMapScale must lock settled cutoffPx to Math.floor(sheetRect.top) for 0px hairline alignment");
   assert.match(appSrc, /engine\.setMobileSheetFocusTarget\?\.\(/, "app.js must wire focused Reading/Chart/Aspects targets into engine.setMobileSheetFocusTarget");
+
+  // 3c. Open-drawer pan/pinch/twist gestures, collar suppression, zoom-down continuity & 2-zone WebGL top-edge blur
+  const bloomSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/render/bloom.js"), "utf8");
+  assert.match(bloomSrc, /export const TopEdgeProgressiveBlurShader = \{/, "bloom.js must export TopEdgeProgressiveBlurShader");
+  assert.match(bloomSrc, /function setTopChromeBlur\(opts = \{\}\)/, "bloom.js must expose setTopChromeBlur");
+  assert.match(engSrc, /bloomPipeline\.setTopChromeBlur\?\.\(_topBlurOpts\);/, "engine.js must drive bloomPipeline.setTopChromeBlur from pushed-in sky bounds");
+  assert.match(engSrc, /getTopChromeBlurState:\s*\(\)\s*=>\s*bloomPipeline\.getTopChromeBlurState\?\.\(\)/, "engine.js must expose getTopChromeBlurState()");
+  assert.match(engSrc, /function bakeMobileSheetFocusIntoPan\(\)/, "engine.js must define bakeMobileSheetFocusIntoPan()");
+  assert.match(engSrc, /const isPushedInFullBleed = Boolean\([\s\S]*?!mobileSheetDynamicBounds\.curtainOnly[\s\S]*?\(mobileSheetDynamicBounds\.immersionT \?\? 0\) > 0\.15/, "engine.js must compute isPushedInFullBleed to suppress circular collar during pushed-in gestures");
+  assert.match(engSrc, /const stageZoomLocked = Boolean\(stageCollarFrame && tracking\.isApertureLocked && !isPushedInFullBleed\);/, "syncLockedApertureCollar must suppress circular collar when isPushedInFullBleed");
+  assert.match(engSrc, /const immPanRadius = immT > 0\.02 \? SHEET\.discRM \* 0\.88 \* Math\.min\(1, immT \* 1\.15\) : 0;/, "clampPanForCurrentMode must unlock 1.0x pan via immPanRadius when pushed in");
+  assert.match(engSrc, /function setZoom\(zoom\)[\s\S]{0,600}selectionRenderPending = true;/, "setZoom must flag selectionRenderPending for live open-drawer zoom");
+  assert.match(engSrc, /function setPan\(xM, yM\)[\s\S]{0,600}selectionRenderPending = true;/, "setPan must flag selectionRenderPending for live open-drawer pan");
+  assert.match(engSrc, /function setCompassBearing\(degOrNull\)[\s\S]{0,900}selectionRenderPending = true;/, "setCompassBearing must flag selectionRenderPending for live open-drawer twist");
+  assert.match(appSrc, /let preDrawerZoomBaseline = 1\.0;/, "app.js must track preDrawerZoomBaseline for smooth zoom-down continuity");
+  assert.match(appSrc, /const keepFrac = Math\.max\(0, Math\.min\(1, immersionT \/ dragStartImmTSnap\)\);/, "app.js must smoothly blend zoom/pan back to preDrawerZoomBaseline via keepFrac during drag-down");
+  assert.match(appSrc, /engine\.bakeMobileSheetFocusIntoPan\(\)/, "app.js must bake mobile drawer focus offset into pan on finger grab");
   assert.match(engSrc, /sheetCutoffCurtainMat\.uniforms\.uCurtainCutoffNdcY\.value\s*=/, "updateCameras must update uCurtainCutoffNdcY uniform");
   assert.match(engSrc, /sheetCutoffCurtainMat\.uniforms\.uCurtainFadeNdcH\.value\s*=/, "updateCameras must update uCurtainFadeNdcH uniform");
   assert.match(engSrc, /!mobileSheetDynamicBounds\.disableCurtain/, "sheetCutoffCurtainMesh must respect disableCurtain flag");
