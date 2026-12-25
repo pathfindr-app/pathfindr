@@ -27,7 +27,7 @@
       <div class="top-left">
         <label class="sr-only" for="persona-select">Chart profile</label>
         <select id="persona-select" class="hairline-select" aria-label="Select birth chart profile"></select>
-        <button id="scope-toggle" class="hairline-btn" type="button" aria-label="Toggle time span between 90 years and 1 year">90y</button>
+        <button id="scope-toggle" class="hairline-btn" type="button" aria-label="Toggle time span between 100 years and 1 year">100y</button>
       </div>
       <div class="top-right">
         <canvas id="audio-scope" width="120" height="28" aria-label="Live harmonic oscilloscope" hidden></canvas>
@@ -74,6 +74,7 @@
         <div class="morph-anchors" role="group" aria-label="View projection">
           <button class="morph-btn active" type="button" data-morph="0" aria-pressed="true">Wheel</button>
           <button class="morph-btn" type="button" data-morph="0.5" aria-pressed="false">Helix</button>
+          <button class="morph-btn" type="button" data-torus="1" aria-pressed="false">Torus</button>
           <button class="morph-btn" type="button" data-morph="1" aria-pressed="false">Wave</button>
         </div>
         <label class="morph-slider-wrap" aria-label="Continuous projection morph">

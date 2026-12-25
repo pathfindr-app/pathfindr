@@ -53,6 +53,10 @@ const PHOTON_SILVER_HEX = "#eef3fa";
 const PHOTON_RX_HEX = "#f08a72";
 const PHOTON_RING_HEX = "#e6ecf5";
 const PHOTON_CYAN_HEX = "#c9e4f2";
+const TORUS_MAJOR_R = 4.6;
+const TORUS_MINOR_R = 1.65;
+const TORUS_TUBE_SCALE = TORUS_MINOR_R / CYLINDER_RADIUS;
+const TWO_PI = Math.PI * 2;
 function smoothstepLocal(e0, e1, x) {
   const t = clamp((x - e0) / (e1 - e0), 0, 1);
   return t * t * (3 - 2 * t);
@@ -121,6 +125,8 @@ const RIBBON_VERT = /* glsl */ `
 
   uniform float uAxialScale;
   uniform float uFlowOffsetBase;
+  uniform float uTorusFactor;
+  uniform float uTorusAngleOffset;
   uniform float uStratifyScale;
   uniform float uWheelFlatFactor;
   uniform vec3 uCamPos;
@@ -138,14 +144,37 @@ const RIBBON_VERT = /* glsl */ `
   varying float vWorldX;
   varying float vBaseX;
 
-  vec3 applyCylinderTransform(vec3 p) {
-    return vec3((p.x - uFlowOffsetBase) * uAxialScale, p.y * uStratifyScale, p.z * uStratifyScale);
+  vec3 applyDualTopology(vec3 p, out vec3 outRadialDir) {
+    vec3 cylW = vec3((p.x - uFlowOffsetBase) * uAxialScale, p.y * uStratifyScale, p.z * uStratifyScale);
+    float cylYz = max(length(cylW.yz), 1e-4);
+    vec3 cylRad = vec3(0.0, cylW.y / cylYz, cylW.z / cylYz);
+
+    if (uTorusFactor <= 0.0005) {
+      outRadialDir = cylRad;
+      return cylW;
+    }
+
+    // Exact 100-year 2-Torus (S^1_time x S^1_zodiac): R_maj = 4.6, R_min = 1.65.
+    float u = p.x / 12.0 + 0.5;
+    float theta = u * 6.28318530718 - uTorusAngleOffset;
+    float sinT = sin(theta);
+    float cosT = cos(theta);
+    float tubeScale = 0.825 * uStratifyScale;
+    float localR = 4.6 + p.z * tubeScale;
+    vec3 torW = vec3(localR * sinT, p.y * tubeScale, localR * cosT);
+    vec3 spine = vec3(4.6 * sinT, 0.0, 4.6 * cosT);
+    vec3 torRad = normalize(torW - spine + vec3(0.0, 0.0, 1e-5));
+
+    outRadialDir = normalize(mix(cylRad, torRad, uTorusFactor));
+    return mix(cylW, torW, uTorusFactor);
   }
 
   void main() {
-    vec3 currW = applyCylinderTransform(position);
-    vec3 prevW = applyCylinderTransform(aPrev);
-    vec3 nextW = applyCylinderTransform(aNext);
+    vec3 radialDir;
+    vec3 dummyRad;
+    vec3 currW = applyDualTopology(position, radialDir);
+    vec3 prevW = applyDualTopology(aPrev, dummyRad);
+    vec3 nextW = applyDualTopology(aNext, dummyRad);
 
     vec4 currClip = projectionMatrix * modelViewMatrix * vec4(currW, 1.0);
     vec4 prevClip = projectionMatrix * modelViewMatrix * vec4(prevW, 1.0);
@@ -172,12 +201,10 @@ const RIBBON_VERT = /* glsl */ `
     }
     vec2 normalPx = vec2(-tangent.y, tangent.x);
 
-    float yzLen = max(length(currW.yz), 1e-4);
-    vec3 radialDir = vec3(0.0, currW.y / yzLen, currW.z / yzLen);
     vec3 viewDir = normalize(uCamPos - currW);
     float facing = dot(radialDir, viewDir);
     float depthT = smoothstep(-0.75, 0.75, facing);
-    vFront = mix(depthT, 1.0, uWheelFlatFactor);
+    vFront = mix(depthT, 1.0, uWheelFlatFactor * (1.0 - uTorusFactor));
 
     float archW = (mix(0.75, 2.0, vFront) + uWidthBoost) * uWidthScale;
     float photW = (mix(1.3, 3.6, vFront) + uWidthBoost * 1.45) * uWidthScale;
@@ -207,6 +234,9 @@ const RIBBON_FRAG = /* glsl */ `
   uniform float uSelectedBoost;
   uniform float uVisualMode;
   uniform float uFlowMode;
+  uniform float uTorusFactor;
+  uniform float uFlowFadeStart;
+  uniform float uFlowFadeEnd;
   uniform float uExtrudeMode;
   uniform float uFocusXBase;
   uniform float uTime;
@@ -221,7 +251,7 @@ const RIBBON_FRAG = /* glsl */ `
   varying float vBaseX;
 
   void main() {
-    // Progressive straight linear extrusion along X: reveal strictly up to uFocusXBase as years advance.
+    // Progressive straight/toroidal extrusion: reveal strictly up to uFocusXBase as years advance.
     float tipMask = 1.0;
     float extrudeTipGlow = 0.0;
     if (uExtrudeMode > 0.5) {
@@ -231,11 +261,15 @@ const RIBBON_FRAG = /* glsl */ `
       extrudeTipGlow = exp(-ahead * ahead * 22.0) * 0.44;
     }
 
-    // In Flow mode: soft obsidian void dissolve at far ends without bending the straight cylinder.
-    float flowEdge = uFlowMode > 0.5 ? (1.0 - smoothstep(5.2, 7.2, abs(vWorldX))) : 1.0;
+    // Camera-space zoom-adaptive fade in Cylinder Flow mode; disabled in Torus so all 100y stays visible!
+    float flowEdge = (uFlowMode > 0.5 && uTorusFactor < 0.5)
+      ? (1.0 - smoothstep(uFlowFadeStart, uFlowFadeEnd, abs(vWorldX)))
+      : 1.0;
     if (flowEdge < 0.008) discard;
-    float flowFutureMul = uFlowMode > 0.5 && uExtrudeMode < 0.5 ? mix(1.0, 0.78, smoothstep(-0.1, 0.45, vWorldX)) : 1.0;
-    float nowFlare = max(uFlowMode > 0.5 ? exp(-vWorldX * vWorldX * 3.4) * 0.28 : 0.0, extrudeTipGlow);
+    float flowFutureMul = (uFlowMode > 0.5 && uExtrudeMode < 0.5 && uTorusFactor < 0.5)
+      ? mix(1.0, 0.78, smoothstep(-0.1, 0.45, vWorldX))
+      : 1.0;
+    float nowFlare = max((uFlowMode > 0.5 && uTorusFactor < 0.5) ? exp(-vWorldX * vWorldX * 3.4) * 0.28 : 0.0, extrudeTipGlow);
 
     if (uVisualMode > 0.5) {
       float d = abs(vCross);
@@ -453,6 +487,10 @@ const TRACK_BEADS_VERT = /* glsl */ `
   uniform float uAxialScale;
   uniform float uFlowOffsetBase;
   uniform float uFlowMode;
+  uniform float uTorusFactor;
+  uniform float uTorusAngleOffset;
+  uniform float uFlowFadeStart;
+  uniform float uFlowFadeEnd;
   uniform float uExtrudeMode;
   uniform float uFocusXBase;
   uniform float uStratifyAmp;
@@ -471,9 +509,6 @@ const TRACK_BEADS_VERT = /* glsl */ `
   varying float vAlpha;
 
   void main() {
-    float rScale = (2.0 + aStratify * uStratifyAmp) / 2.0;
-    vec3 currW = vec3((position.x - uFlowOffsetBase) * uAxialScale, position.y * rScale, position.z * rScale);
-
     float ahead = position.x - uFocusXBase;
     float tipMask = uExtrudeMode > 0.5 ? (1.0 - smoothstep(-0.025, 0.018, ahead)) : 1.0;
     if (tipMask <= 0.01) {
@@ -483,17 +518,39 @@ const TRACK_BEADS_VERT = /* glsl */ `
       vAlpha = 0.0;
       return;
     }
+
+    float rScale = (2.0 + aStratify * uStratifyAmp) / 2.0;
+    vec3 cylW = vec3((position.x - uFlowOffsetBase) * uAxialScale, position.y * rScale, position.z * rScale);
+    float cylYz = max(length(cylW.yz), 1e-4);
+    vec3 radialDir = vec3(0.0, cylW.y / cylYz, cylW.z / cylYz);
+    vec3 currW = cylW;
+
+    if (uTorusFactor > 0.0005) {
+      float u = position.x / 12.0 + 0.5;
+      float theta = u * 6.28318530718 - uTorusAngleOffset;
+      float sinT = sin(theta);
+      float cosT = cos(theta);
+      float tubeScale = 0.825 * rScale;
+      float localR = 4.6 + position.z * tubeScale;
+      vec3 torW = vec3(localR * sinT, position.y * tubeScale, localR * cosT);
+      vec3 spine = vec3(4.6 * sinT, 0.0, 4.6 * cosT);
+      vec3 torRad = normalize(torW - spine + vec3(0.0, 0.0, 1e-5));
+      currW = mix(cylW, torW, uTorusFactor);
+      radialDir = normalize(mix(radialDir, torRad, uTorusFactor));
+    }
+
     float extrudeTipGlow = uExtrudeMode > 0.5 ? exp(-ahead * ahead * 22.0) * 0.45 : 0.0;
+    float flowEdge = (uFlowMode > 0.5 && uTorusFactor < 0.5)
+      ? (1.0 - smoothstep(uFlowFadeStart, uFlowFadeEnd, abs(currW.x)))
+      : 1.0;
+    float flowFutureMul = (uFlowMode > 0.5 && uExtrudeMode < 0.5 && uTorusFactor < 0.5)
+      ? mix(1.0, 0.78, smoothstep(-0.1, 0.45, currW.x))
+      : 1.0;
+    float nowFlare = max((uFlowMode > 0.5 && uTorusFactor < 0.5) ? exp(-currW.x * currW.x * 3.4) * 0.32 : 0.0, extrudeTipGlow);
 
-    float flowEdge = uFlowMode > 0.5 ? (1.0 - smoothstep(5.2, 7.2, abs(currW.x))) : 1.0;
-    float flowFutureMul = uFlowMode > 0.5 && uExtrudeMode < 0.5 ? mix(1.0, 0.78, smoothstep(-0.1, 0.45, currW.x)) : 1.0;
-    float nowFlare = max(uFlowMode > 0.5 ? exp(-currW.x * currW.x * 3.4) * 0.32 : 0.0, extrudeTipGlow);
-
-    float yzLen = max(length(currW.yz), 1e-4);
-    vec3 radialDir = vec3(0.0, currW.y / yzLen, currW.z / yzLen);
     vec3 viewDir = normalize(uCamPos - currW);
     float depthT = smoothstep(-0.75, 0.75, dot(radialDir, viewDir));
-    float front = mix(depthT, 1.0, uWheelFlatFactor);
+    float front = mix(depthT, 1.0, uWheelFlatFactor * (1.0 - uTorusFactor));
 
     vec4 mvPos = modelViewMatrix * vec4(currW, 1.0);
     gl_Position = projectionMatrix * mvPos;
@@ -826,6 +883,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
   const celestialRollGroup = new THREE.Group();
   const ribbonGroup = new THREE.Group();
   const railGroup = new THREE.Group();
+  const torusGuideGroup = new THREE.Group();
   const natalRefGroup = new THREE.Group();
   const returnPinsGroup = new THREE.Group();
   const wheelGroup = new THREE.Group();
@@ -833,7 +891,58 @@ export function createWaveformScene(canvas, callbacks = {}) {
   const beadGroup = new THREE.Group();
   const photonGroup = new THREE.Group();
   celestialRollGroup.add(natalRefGroup, ribbonGroup, returnPinsGroup, wheelGroup, chordGroup, beadGroup);
-  scene.add(photonGroup, railGroup, celestialRollGroup);
+  scene.add(photonGroup, railGroup, torusGuideGroup, celestialRollGroup);
+
+  // 100-year Lifetime Torus architectural equator ring, silhouette guides, and decade markers.
+  torusGuideGroup.visible = false;
+  const torusGuideMats = [];
+  const torusDecadeSprites = [];
+  {
+    const makeRingXZ = (radius, opacity) => {
+      const segs = 128;
+      const pts = [];
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * TWO_PI;
+        pts.push(new THREE.Vector3(radius * Math.sin(a), 0, radius * Math.cos(a)));
+      }
+      const m = new THREE.LineBasicMaterial({ color: PHOTON_RING_HEX, transparent: true, opacity });
+      m.userData.baseOpacity = opacity;
+      torusGuideMats.push(m);
+      torusGuideGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), m));
+    };
+    makeRingXZ(TORUS_MAJOR_R, 0.14);
+    makeRingXZ(TORUS_MAJOR_R + TORUS_MINOR_R, 0.10);
+    makeRingXZ(TORUS_MAJOR_R - TORUS_MINOR_R, 0.08);
+
+    const tickPts = [];
+    for (let d = 0; d < 10; d++) {
+      const a = (d / 10) * TWO_PI;
+      const r0 = TORUS_MAJOR_R + TORUS_MINOR_R;
+      const r1 = r0 + (d === 0 ? 0.42 : 0.22);
+      tickPts.push(
+        new THREE.Vector3(r0 * Math.sin(a), 0, r0 * Math.cos(a)),
+        new THREE.Vector3(r1 * Math.sin(a), 0, r1 * Math.cos(a))
+      );
+      const lbl = d === 0 ? "BIRTH" : `${d * 10}y`;
+      const sp = makeTextSprite(lbl, {
+        fontSize: d === 0 ? 34 : 30,
+        color: d === 0 ? "#ffffff" : "rgba(230, 236, 245, 0.72)",
+        worldHeight: d === 0 ? 0.26 : 0.21,
+        shadow: true,
+        shadowColor: "rgba(2, 3, 5, 0.96)",
+        opacity: d === 0 ? 0.92 : 0.68,
+      });
+      const rLbl = r1 + 0.36;
+      sp.position.set(rLbl * Math.sin(a), 0, rLbl * Math.cos(a));
+      sp.userData.baseOpacity = d === 0 ? 0.92 : 0.68;
+      torusGuideGroup.add(sp);
+      torusDecadeSprites.push(sp);
+    }
+    const tm = new THREE.LineBasicMaterial({ color: PHOTON_RING_HEX, transparent: true, opacity: 0.34 });
+    tm.userData.baseOpacity = 0.34;
+    torusGuideMats.push(tm);
+    torusGuideGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(tickPts), tm));
+  }
 
   // Photon Mode GPU assets (1 draw call each, hidden in Archival mode).
   const MAX_VORTEX_POINTS = 9600;
@@ -1022,6 +1131,10 @@ export function createWaveformScene(canvas, callbacks = {}) {
     uAxialScale: { value: 0 },
     uFlowOffsetBase: { value: 0 },
     uFlowMode: { value: 1 },
+    uTorusFactor: { value: 0 },
+    uTorusAngleOffset: { value: 0 },
+    uFlowFadeStart: { value: 5.4 },
+    uFlowFadeEnd: { value: 7.4 },
     uExtrudeMode: { value: 1 },
     uFocusXBase: { value: 0 },
     uStratifyAmp: { value: 0 },
@@ -1351,6 +1464,10 @@ export function createWaveformScene(canvas, callbacks = {}) {
     pixelRatio,
     targetMorph: 0,
     currentMorph: 0,
+    targetTorus: 0,
+    currentTorus: 0,
+    flowFadeStart: 5.4,
+    flowFadeEnd: 7.4,
     targetOrbitAz: 0,
     currentOrbitAz: 0,
     targetOrbitEl: 0,
@@ -2074,6 +2191,10 @@ export function createWaveformScene(canvas, callbacks = {}) {
         uAxialScale: { value: axialScale },
         uFlowOffsetBase: { value: 0 },
         uFlowMode: { value: state.timeFrame === "flow" ? 1.0 : 0.0 },
+        uTorusFactor: { value: state.currentTorus },
+        uTorusAngleOffset: { value: 0 },
+        uFlowFadeStart: { value: state.flowFadeStart },
+        uFlowFadeEnd: { value: state.flowFadeEnd },
         uExtrudeMode: { value: state.extrudeTrail ? 1.0 : 0.0 },
         uFocusXBase: { value: 0 },
         uStratifyScale: { value: getBodyStratifyScale(body) },
@@ -2221,10 +2342,37 @@ export function createWaveformScene(canvas, callbacks = {}) {
     }
   }
 
+  function mapBasePointToDualWorld(xBase, yCyl, zCyl, axialScale, flowOffsetBase, torusFactor, torusAngleOffset, stratifyScale, outVec) {
+    const cx = (xBase - flowOffsetBase) * axialScale;
+    const cy = yCyl * stratifyScale;
+    const cz = zCyl * stratifyScale;
+    if (torusFactor <= 0.0005) {
+      outVec.set(cx, cy, cz);
+      return outVec;
+    }
+    const u = xBase / CYLINDER_LENGTH + 0.5;
+    const theta = u * TWO_PI - torusAngleOffset;
+    const sinT = Math.sin(theta);
+    const cosT = Math.cos(theta);
+    const tubeScale = TORUS_TUBE_SCALE * stratifyScale;
+    const localR = TORUS_MAJOR_R + zCyl * tubeScale;
+    const tx = localR * sinT;
+    const ty = yCyl * tubeScale;
+    const tz = localR * cosT;
+    outVec.set(
+      cx + (tx - cx) * torusFactor,
+      cy + (ty - cy) * torusFactor,
+      cz + (tz - cz) * torusFactor
+    );
+    return outVec;
+  }
+
   function updateReturnPinTransforms(axialScale, flowOffsetBase = 0, focusXBase = 0) {
     const isFlow = state.timeFrame === "flow";
     const isExtrude = state.extrudeTrail;
-    const stratKey = `${state.showNestedRings ? `1:${state.currentMorph.toFixed(3)}` : "0"}|${isFlow ? flowOffsetBase.toFixed(3) : "s"}|${isExtrude ? focusXBase.toFixed(3) : "f"}`;
+    const tF = state.currentTorus;
+    const torusAngleOffset = isFlow ? (focusXBase / CYLINDER_LENGTH + 0.5) * TWO_PI : 0.0;
+    const stratKey = `${state.showNestedRings ? `1:${state.currentMorph.toFixed(3)}` : "0"}|${isFlow ? flowOffsetBase.toFixed(3) : "s"}|${isExtrude ? focusXBase.toFixed(3) : "f"}|${tF.toFixed(3)}|${state.flowFadeEnd.toFixed(1)}`;
     if (
       Math.abs(axialScale - state.lastPinAxialScale) < 1e-5 &&
       stratKey === state.lastPinStratifyKey
@@ -2239,17 +2387,17 @@ export function createWaveformScene(canvas, callbacks = {}) {
       for (let i = 0; i < entries.length; i++) {
         const e = entries[i];
         const s = getBodyStratifyScale(e.body);
-        const worldX = axialScale * (e.baseX - flowOffsetBase);
+        mapBasePointToDualWorld(e.baseX, e.baseY, e.baseZ, axialScale, flowOffsetBase, tF, torusAngleOffset, s, _tmpVecA);
         const aheadHidden = isExtrude && e.baseX > focusXBase + 0.02;
         const edgeFade = aheadHidden
           ? 0.0
-          : isFlow
-            ? 1.0 - smoothstepLocal(5.2, 6.8, Math.abs(worldX))
+          : isFlow && tF < 0.5
+            ? 1.0 - smoothstepLocal(state.flowFadeStart, state.flowFadeEnd, Math.abs(_tmpVecA.x))
             : 1.0;
         if (edgeFade <= 0.02) {
           _tmpMat4.makeScale(0, 0, 0);
         } else {
-          _tmpMat4.makeTranslation(axialScale * e.baseX, e.baseY * s, e.baseZ * s);
+          _tmpMat4.makeTranslation(_tmpVecA.x, _tmpVecA.y, _tmpVecA.z);
           if (edgeFade < 0.99) {
             _tmpScale.setScalar(edgeFade);
             _tmpMat4.scale(_tmpScale);
@@ -2265,16 +2413,16 @@ export function createWaveformScene(canvas, callbacks = {}) {
       for (let i = 0; i < entries.length; i++) {
         const e = entries[i];
         const s = getBodyStratifyScale(e.body);
-        const worldX = axialScale * (e.baseX - flowOffsetBase);
+        mapBasePointToDualWorld(e.baseX, e.baseY, e.baseZ, axialScale, flowOffsetBase, tF, torusAngleOffset, s, _tmpVecA);
         const aheadHidden = isExtrude && e.baseX > focusXBase + 0.02;
-        if (aheadHidden || (isFlow && Math.abs(worldX) > 6.5)) {
+        if (aheadHidden || (isFlow && tF < 0.5 && Math.abs(_tmpVecA.x) > state.flowFadeEnd)) {
           arr[i * 3] = 0;
           arr[i * 3 + 1] = 1e5;
           arr[i * 3 + 2] = 0;
         } else {
-          arr[i * 3] = axialScale * e.baseX;
-          arr[i * 3 + 1] = e.baseY * s;
-          arr[i * 3 + 2] = e.baseZ * s;
+          arr[i * 3] = _tmpVecA.x;
+          arr[i * 3 + 1] = _tmpVecA.y;
+          arr[i * 3 + 2] = _tmpVecA.z;
         }
       }
       state.returnHaloPosAttr.needsUpdate = true;
@@ -2283,13 +2431,10 @@ export function createWaveformScene(canvas, callbacks = {}) {
 
   function updateBeadsAndChordsInPlace() {
     state.beadMap.clear();
-    const axialScale = computeAxialScale(state.currentMorph);
-    const focusXBase = jdToBaseX(state.focusJdUtc, state.jdStart, state.jdEnd, CYLINDER_LENGTH);
-    const flowOffsetBase = state.timeFrame === "flow" ? focusXBase : 0.0;
-    const focusX = axialScale * (focusXBase - flowOffsetBase);
     const isPhoton = state.visualMode === "photon";
 
-    // Update persistent transit bead + glow sprite pool IN-PLACE (zero allocations / disposals!).
+    // Beads, glows, and chords live in local NOW-plane coordinates (x = 0) so `beadGroup`
+    // and `chordGroup` share the exact `wheelGroup` transform in both Cylinder and Torus modes!
     let poolIdx = 0;
     for (const body of state.visibleBodies) {
       if (poolIdx >= MAX_BEAD_POOL) break;
@@ -2312,7 +2457,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
       if (lon === null) continue;
 
       const rOff = getBodyStratifyOffset(body);
-      const p = projectToCylinder(lon, focusXBase - flowOffsetBase, state.anchorLonDeg, state.currentMorph, rOff);
+      const p = projectToCylinder(lon, 0, state.anchorLonDeg, state.currentMorph, rOff);
       const isSelected = state.selectedBody === body;
       const col = getBodyDisplayColor(body, isSelected);
       const coreCol = isPhoton ? blendHex(col, "#ffffff", isSelected ? 0.55 : 0.35) : col;
@@ -2323,7 +2468,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
       slot.isRx = isRx;
       slot.labelColor = col;
       slot.mesh.visible = true;
-      slot.mesh.position.set(focusX, p.y, p.z);
+      slot.mesh.position.set(0, p.y, p.z);
       slot.mesh.scale.setScalar(isSelected ? 1.38 : 1.0);
       slot.mesh.userData = { pickType: "transit_body", body, lonDeg: lon };
       if (slot.colorHex !== coreCol + "|" + col + "|" + (isSelected ? "1" : "0") + "|" + (isPhoton ? "p" : "a")) {
@@ -2336,7 +2481,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
         slot.colorHex = coreCol + "|" + col + "|" + (isSelected ? "1" : "0") + "|" + (isPhoton ? "p" : "a");
       }
       slot.glow.visible = true;
-      slot.glow.position.set(focusX, p.y, p.z);
+      slot.glow.position.set(0, p.y, p.z);
       state.beadMap.set(body, slot.mesh);
     }
     for (let i = poolIdx; i < MAX_BEAD_POOL; i++) {
@@ -2345,7 +2490,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
       beadPool[i].glow.visible = false;
     }
 
-    // Update single-draw-call aspect chords & conjunction halos IN-PLACE (zero allocations!).
+    // Update single-draw-call aspect chords & conjunction halos IN-PLACE (local x = 0).
     chordLineMat.blending = isPhoton ? THREE.AdditiveBlending : THREE.NormalBlending;
     let lineVertCount = 0;
     let haloIdx = 0;
@@ -2359,8 +2504,8 @@ export function createWaveformScene(canvas, callbacks = {}) {
       const asp = state.activeAspects[i];
       const rOffA = getBodyStratifyOffset(asp.bodyA);
       const rOffB = asp.isNatalB ? 0.0 : getBodyStratifyOffset(asp.bodyB);
-      const pA = projectToCylinder(asp.lonA, focusXBase, state.anchorLonDeg, state.currentMorph, rOffA);
-      const pB = projectToCylinder(asp.lonB, focusXBase, state.anchorLonDeg, state.currentMorph, rOffB);
+      const pA = projectToCylinder(asp.lonA, 0, state.anchorLonDeg, state.currentMorph, rOffA);
+      const pB = projectToCylinder(asp.lonB, 0, state.anchorLonDeg, state.currentMorph, rOffB);
       const tightness = clamp(1.0 - asp.orbDeg / Math.max(asp.maxOrb || 8, 1), 0.25, 1.0);
 
       if (asp.aspectName === "Conjunction") {
@@ -2376,17 +2521,17 @@ export function createWaveformScene(canvas, callbacks = {}) {
         const hSize = 0.25 + tightness * 0.14;
         hSlot.sprite.scale.set(hSize, hSize, 1);
         hSlot.mat.opacity = 0.26 + tightness * 0.28;
-        hSlot.sprite.position.set(focusX, midY, midZ);
+        hSlot.sprite.position.set(0, midY, midZ);
         hSlot.sprite.visible = true;
       } else {
         const colHex = getAspectDisplayColor(asp.aspectName);
         const alphaMul = (isPhoton ? 0.28 : 0.34) + tightness * (isPhoton ? 0.72 : 0.66);
         _tmpCol.set(colHex).multiplyScalar(alphaMul);
         const o = lineVertCount * 3;
-        chordPosArr[o] = focusX;
+        chordPosArr[o] = 0;
         chordPosArr[o + 1] = pA.y;
         chordPosArr[o + 2] = pA.z;
-        chordPosArr[o + 3] = focusX;
+        chordPosArr[o + 3] = 0;
         chordPosArr[o + 4] = pB.y;
         chordPosArr[o + 5] = pB.z;
         chordColArr[o] = _tmpCol.r;
@@ -2414,10 +2559,6 @@ export function createWaveformScene(canvas, callbacks = {}) {
   }
 
   function syncLazyChordHitMeshes() {
-    const axialScale = computeAxialScale(state.currentMorph);
-    const focusXBase = jdToBaseX(state.focusJdUtc, state.jdStart, state.jdEnd, CYLINDER_LENGTH);
-    const flowOffsetBase = state.timeFrame === "flow" ? focusXBase : 0.0;
-    const focusX = axialScale * (focusXBase - flowOffsetBase);
     const shownCount =
       state.chordMode !== "off" && Array.isArray(state.activeAspects)
         ? Math.min(state.activeAspects.length, MAX_CHORDS)
@@ -2433,15 +2574,14 @@ export function createWaveformScene(canvas, callbacks = {}) {
       const asp = state.activeAspects[i];
       const rOffA = getBodyStratifyOffset(asp.bodyA);
       const rOffB = asp.isNatalB ? 0.0 : getBodyStratifyOffset(asp.bodyB);
-      const pA = projectToCylinder(asp.lonA, focusXBase, state.anchorLonDeg, state.currentMorph, rOffA);
-      const pB = projectToCylinder(asp.lonB, focusXBase, state.anchorLonDeg, state.currentMorph, rOffB);
-      _tmpVecA.set(focusX, pA.y, pA.z);
-      _tmpVecB.set(focusX, pB.y, pB.z);
-      const midX = focusX;
+      const pA = projectToCylinder(asp.lonA, 0, state.anchorLonDeg, state.currentMorph, rOffA);
+      const pB = projectToCylinder(asp.lonB, 0, state.anchorLonDeg, state.currentMorph, rOffB);
+      _tmpVecA.set(0, pA.y, pA.z);
+      _tmpVecB.set(0, pB.y, pB.z);
       const midY = (pA.y + pB.y) * 0.5;
       const midZ = (pA.z + pB.z) * 0.5;
 
-      slot.hitSphere.position.set(midX, midY, midZ);
+      slot.hitSphere.position.set(0, midY, midZ);
       slot.hitSphere.userData = { pickType: "aspect", aspect: asp };
       slot.hitSphere.visible = true;
       activeHits.push(slot.hitSphere);
@@ -2451,7 +2591,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
         const len = _tmpVecDir.length();
         if (len > 0.05) {
           slot.hitCyl.scale.set(1, len, 1);
-          slot.hitCyl.position.set(midX, midY, midZ);
+          slot.hitCyl.position.set(0, midY, midZ);
           _tmpQuat.setFromUnitVectors(_tmpUpY, _tmpVecDir.divideScalar(len));
           slot.hitCyl.quaternion.copy(_tmpQuat);
           slot.hitCyl.userData = { pickType: "aspect", aspect: asp };
@@ -2469,20 +2609,57 @@ export function createWaveformScene(canvas, callbacks = {}) {
 
   function applyMorphTransforms() {
     const morph = state.currentMorph;
+    const tF = state.currentTorus;
     const axialScale = computeAxialScale(morph);
-    const trailOpacity = computeTrailOpacity(morph);
+    const trailOpacity = Math.max(computeTrailOpacity(morph), tF);
     const flatFactor = computeWheelFlatFactor(morph);
     const focusXBase = jdToBaseX(state.focusJdUtc, state.jdStart, state.jdEnd, CYLINDER_LENGTH);
     const isFlow = state.timeFrame === "flow";
     const flowOffsetBase = isFlow ? focusXBase : 0.0;
     const focusX = axialScale * (focusXBase - flowOffsetBase);
 
-    const morphChanged = Math.abs(morph - state.lastAppliedMorph) > 1e-5;
+    // Exact Torus cross-section pose for NOW plane (wheelGroup + beadGroup + chordGroup + chordHitGroup).
+    const uFocus = focusXBase / CYLINDER_LENGTH + 0.5;
+    const torusAngleOffset = isFlow ? uFocus * TWO_PI : 0.0;
+    const thetaNow = isFlow ? 0.0 : uFocus * TWO_PI;
+    const torWheelX = TORUS_MAJOR_R * Math.sin(thetaNow);
+    const torWheelZ = TORUS_MAJOR_R * Math.cos(thetaNow);
+
+    const nowX = focusX + (torWheelX - focusX) * tF;
+    const nowZ = torWheelZ * tF;
+    const nowRotY = thetaNow * tF;
+    const nowScale = 1.0 + (TORUS_TUBE_SCALE - 1.0) * tF;
+
+    wheelGroup.position.set(nowX, 0, nowZ);
+    wheelGroup.rotation.y = nowRotY;
+    wheelGroup.scale.setScalar(nowScale);
+    beadGroup.position.set(nowX, 0, nowZ);
+    beadGroup.rotation.y = nowRotY;
+    beadGroup.scale.setScalar(nowScale);
+    chordGroup.position.set(nowX, 0, nowZ);
+    chordGroup.rotation.y = nowRotY;
+    chordGroup.scale.setScalar(nowScale);
+    chordHitGroup.position.set(nowX, 0, nowZ);
+    chordHitGroup.rotation.y = nowRotY;
+    chordHitGroup.scale.setScalar(nowScale);
+
+    // Torus 100-year decade guide ring rotates with the torus in Flow mode.
+    torusGuideGroup.visible = tF > 0.03;
+    if (torusGuideGroup.visible) {
+      torusGuideGroup.rotation.y = -torusAngleOffset;
+      const gFade = smoothstepLocal(0.05, 0.72, tF);
+      for (const m of torusGuideMats) {
+        m.opacity = (m.userData.baseOpacity ?? 0.14) * gFade;
+      }
+      for (const sp of torusDecadeSprites) {
+        sp.material.opacity = (sp.userData.baseOpacity ?? 0.7) * gFade;
+      }
+    }
+
+    const morphChanged = Math.abs(morph - state.lastAppliedMorph) > 1e-5 || tF > 0.001;
     const focusChanged = Math.abs(focusXBase - state.lastAppliedFocusXBase) > 1e-5;
 
-    wheelGroup.position.set(focusX, 0, 0);
     if (morphChanged) {
-      // Fade ALL wheel sprites & zodiac constellation art smoothly: 1.0 in Wheel -> ~0.52 in Helix -> 0.0 by morph 0.84.
       let wheelLabelOpacity = 1.0;
       if (morph <= 0.5) {
         wheelLabelOpacity = 1.0 - (morph / 0.5) * 0.48;
@@ -2492,6 +2669,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
       } else {
         wheelLabelOpacity = 0.0;
       }
+      wheelLabelOpacity = wheelLabelOpacity * (1.0 - tF) + 0.56 * tF;
       for (const sp of state.wheelLabelSprites) {
         const op = (sp.userData.baseOpacity ?? 0.9) * wheelLabelOpacity;
         sp.material.opacity = op;
@@ -2508,19 +2686,21 @@ export function createWaveformScene(canvas, callbacks = {}) {
       }
 
       railGroup.scale.set(Math.max(axialScale, 0.0001), 1, 1);
-      railGroup.visible = morph > 0.03;
+      railGroup.visible = morph > 0.03 && tF < 0.35;
       natalRefGroup.scale.set(Math.max(axialScale, 0.0001), 1, 1);
-      natalRefGroup.visible = morph > 0.08;
-      returnPinsGroup.visible = morph > 0.06;
+      natalRefGroup.visible = morph > 0.08 && tF < 0.35;
+      returnPinsGroup.visible = morph > 0.06 || tF > 0.05;
     }
 
-    if (morphChanged || (focusChanged && (isFlow || (morph >= 0.25 && morph <= 0.72)))) {
-      const railLabelFade = clamp((morph - 0.14) / 0.32, 0, 1);
+    if (railGroup.visible && (morphChanged || (focusChanged && (isFlow || (morph >= 0.25 && morph <= 0.72))))) {
+      const railLabelFade = clamp((morph - 0.14) / 0.32, 0, 1) * (1.0 - smoothstepLocal(0.05, 0.35, tF));
       for (const sp of state.railLabelSprites) {
         const helixFade = sp.userData.hideInHelix ? smoothstepLocal(0.68, 0.88, morph) : 1.0;
         const shiftedX = sp.userData.isYearTick ? sp.userData.baseX - flowOffsetBase : sp.userData.baseX;
         const flowTickEdge =
-          isFlow && sp.userData.isYearTick ? 1.0 - smoothstepLocal(4.6, 5.9, Math.abs(shiftedX)) : 1.0;
+          isFlow && sp.userData.isYearTick
+            ? 1.0 - smoothstepLocal(state.flowFadeStart, state.flowFadeEnd, Math.abs(shiftedX))
+            : 1.0;
         const nearFocusWheelFade =
           sp.userData.isYearTick && morph >= 0.25 && morph <= 0.72 && Math.abs(sp.userData.baseX - focusXBase) < 1.35
             ? 0.28
@@ -2529,7 +2709,6 @@ export function createWaveformScene(canvas, callbacks = {}) {
         sp.material.opacity = op;
         sp.visible = op > 0.015;
         if (morphChanged) {
-          // Undo parent X scale so text sprites never squash horizontally!
           sp.scale.x = sp.userData.origScaleX ?? sp.scale.x;
           if (sp.userData.origScaleX === undefined) sp.userData.origScaleX = sp.scale.x;
           sp.scale.x = sp.userData.origScaleX / Math.max(axialScale, 0.05);
@@ -2540,7 +2719,8 @@ export function createWaveformScene(canvas, callbacks = {}) {
       }
     }
 
-    returnPinsGroup.position.set(-axialScale * flowOffsetBase, 0, 0);
+    // Return pins are already transformed directly into world space by updateReturnPinTransforms!
+    returnPinsGroup.position.set(0, 0, 0);
     if (returnPinsGroup.visible) {
       updateReturnPinTransforms(axialScale, flowOffsetBase, focusXBase);
     }
@@ -2553,12 +2733,11 @@ export function createWaveformScene(canvas, callbacks = {}) {
     const farColObj = getActiveFarColor();
     const rxColObj = getActiveRxColor();
 
-    // Update GPU-illuminated zodiac constellation uniforms + smooth armillary sky roll.
+    // Update GPU-illuminated zodiac constellation uniforms + smooth armillary sky roll (cylinder only).
     const helixPeakAll = Math.sin(clamp(morph, 0, 1) * Math.PI);
-    const rollMask = 1.0 - smoothstepLocal(0.68, 0.92, morph);
+    const rollMask = (1.0 - smoothstepLocal(0.68, 0.92, morph)) * (1.0 - smoothstepLocal(0.05, 0.45, tF));
     const effRoll = state.skyRollRad * rollMask;
     celestialRollGroup.rotation.x = effRoll;
-    // Transform camera position into celestialRollGroup local space so near/far ribbon shading stays exact at any roll angle.
     if (Math.abs(effRoll) > 1e-5) {
       const cr = Math.cos(-effRoll);
       const sr = Math.sin(-effRoll);
@@ -2574,7 +2753,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
     if (state.zodiacArtMesh && state.zodiacArtUniforms) {
       state.zodiacArtUniforms.uTime.value = state.animTimeSec;
       state.zodiacArtUniforms.uMotionNoise.value = noiseVal;
-      state.zodiacArtUniforms.uHelixFactor.value = helixPeakAll;
+      state.zodiacArtUniforms.uHelixFactor.value = helixPeakAll * (1.0 - tF);
       state.zodiacArtUniforms.uConstellationMotion.value = state.skySpin ? 1.0 : 0.22;
       const uArr = state.zodiacArtUniforms.uSignEnergy.value;
       for (let si = 0; si < 12; si++) {
@@ -2587,34 +2766,40 @@ export function createWaveformScene(canvas, callbacks = {}) {
     dustGroup.visible = !isPhoton;
 
     if (isPhoton) {
-      const planeFade = 1.0 - smoothstepLocal(0.58, 0.90, morph);
-      const waveFade = smoothstepLocal(0.62, 0.92, morph);
+      const planeFade = (1.0 - smoothstepLocal(0.58, 0.90, morph)) * (1.0 - smoothstepLocal(0.15, 0.72, tF));
+      const waveFade = smoothstepLocal(0.62, 0.92, morph) * (1.0 - smoothstepLocal(0.05, 0.35, tF));
       const helixPeak = Math.sin(clamp(morph, 0, 1) * Math.PI);
 
       photonVortexPoints.visible = planeFade > 0.01;
-      photonVortexUniforms.uFocusX.value = focusX;
+      photonVortexUniforms.uFocusX.value = nowX;
       photonVortexUniforms.uMorph.value = morph;
       photonVortexUniforms.uTime.value = state.animTimeSec;
       photonVortexUniforms.uMotionNoise.value = noiseVal;
       photonVortexUniforms.uPlaneOpacity.value = planeFade * (0.86 + helixPeak * 0.14);
 
-      photonRingGlowMesh.position.set(focusX, 0, 0);
-      photonRingGlowMesh.visible = planeFade > 0.01;
-      photonRingUniforms.uOpacity.value = planeFade * (0.76 + helixPeak * 0.16);
+      const ringFade = Math.max(planeFade, tF * 0.85);
+      photonRingGlowMesh.position.set(nowX, 0, nowZ);
+      photonRingGlowMesh.rotation.y = Math.PI * 0.5 + nowRotY;
+      photonRingGlowMesh.scale.setScalar(nowScale);
+      photonRingGlowMesh.visible = ringFade > 0.01;
+      photonRingUniforms.uOpacity.value = ringFade * (0.76 + helixPeak * 0.16);
 
-      photonBeamMesh.position.set(focusX, 0, 0);
-      photonBeamMesh.rotation.y = Math.atan2(camera.position.x - focusX, camera.position.z);
+      photonBeamMesh.position.set(nowX, 0, nowZ);
+      photonBeamMesh.rotation.y = Math.atan2(camera.position.x - nowX, camera.position.z - nowZ);
       photonBeamUniforms.uTime.value = state.animTimeSec;
       photonBeamUniforms.uMotionNoise.value = noiseVal;
-      // Clear wheel center in flat Wheel mode so aspect chords stay razor sharp; blaze in Helix; subtle cursor in Wave.
       const centerClearMask = 1.0 - smoothstepLocal(0.06, 0.36, morph) + smoothstepLocal(0.72, 0.96, morph) * 0.62;
-      photonBeamUniforms.uCenterMask.value = clamp(centerClearMask, 0.0, 1.0);
-      photonBeamUniforms.uIntensity.value = 0.44 + helixPeak * 0.50 + waveFade * 0.06;
+      photonBeamUniforms.uCenterMask.value = clamp(centerClearMask * (1.0 - tF * 0.55), 0.0, 1.0);
+      photonBeamUniforms.uIntensity.value = (0.44 + helixPeak * 0.50 + waveFade * 0.06) * (1.0 - tF * 0.25);
 
       photonTrackBeads.visible = trailOpacity > 0.01 && state.photonBeadCount > 0;
       photonBeadUniforms.uAxialScale.value = axialScale;
       photonBeadUniforms.uFlowOffsetBase.value = flowOffsetBase;
       photonBeadUniforms.uFlowMode.value = isFlow ? 1.0 : 0.0;
+      photonBeadUniforms.uTorusFactor.value = tF;
+      photonBeadUniforms.uTorusAngleOffset.value = torusAngleOffset;
+      photonBeadUniforms.uFlowFadeStart.value = state.flowFadeStart;
+      photonBeadUniforms.uFlowFadeEnd.value = state.flowFadeEnd;
       photonBeadUniforms.uExtrudeMode.value = state.extrudeTrail ? 1.0 : 0.0;
       photonBeadUniforms.uFocusXBase.value = focusXBase;
       photonBeadUniforms.uStratifyAmp.value = state.showNestedRings ? computeEffectiveStratifyAmp(1.0, morph) : 0.0;
@@ -2637,6 +2822,10 @@ export function createWaveformScene(canvas, callbacks = {}) {
       entry.uniforms.uAxialScale.value = axialScale;
       entry.uniforms.uFlowOffsetBase.value = flowOffsetBase;
       entry.uniforms.uFlowMode.value = isFlow ? 1.0 : 0.0;
+      entry.uniforms.uTorusFactor.value = tF;
+      entry.uniforms.uTorusAngleOffset.value = torusAngleOffset;
+      entry.uniforms.uFlowFadeStart.value = state.flowFadeStart;
+      entry.uniforms.uFlowFadeEnd.value = state.flowFadeEnd;
       entry.uniforms.uExtrudeMode.value = state.extrudeTrail ? 1.0 : 0.0;
       entry.uniforms.uFocusXBase.value = focusXBase;
       entry.uniforms.uStratifyScale.value = getBodyStratifyScale(body);
@@ -2692,14 +2881,61 @@ export function createWaveformScene(canvas, callbacks = {}) {
     const tgtY = pose.target.y + shiftWorldY;
     const tgtZ = pose.target.z;
 
-    camera.position.set(tgtX + dirX * finalDist, tgtY + dirY * finalDist, tgtZ + dirZ * finalDist);
+    let camX = tgtX + dirX * finalDist;
+    let camY = tgtY + dirY * finalDist;
+    let camZ = tgtZ + dirZ * finalDist;
+    let lookX = tgtX;
+    let lookY = tgtY;
+    let lookZ = tgtZ;
+    let effFov = pose.fovDeg;
+
+    // Smooth camera blend into elevated 100-year Lifetime Torus overview (zoomable & 360-orbitable).
+    const tF = smoothstepLocal(0.0, 1.0, state.currentTorus);
+    if (tF > 0.0005) {
+      const torFov = 30.0;
+      const torAz = 0.26 + state.currentOrbitAz;
+      const torEl = clamp(0.56 + state.currentOrbitEl, -1.42, 1.42);
+      const tanV = Math.tan((torFov * DEG2RAD) * 0.5);
+      const tanH = tanV * aspect;
+      const torBoundR = TORUS_MAJOR_R + TORUS_MINOR_R + 0.95;
+      const torDistV = (torBoundR * (aspect < 0.75 ? 1.38 : 1.18)) / Math.max(tanV, 1e-4);
+      const torDistH = (torBoundR * (aspect < 0.75 ? 1.12 : 1.16)) / Math.max(tanH, 1e-4);
+      const torFitDist = Math.max(torDistV, torDistH) * insetDistMul;
+      const torDist = torFitDist / clamp(state.currentZoom, 0.26, 3.4);
+      const torShiftY = normShiftY * torDist * tanV;
+      const cosE = Math.cos(torEl);
+      const tx = cosE * Math.sin(torAz) * torDist;
+      const ty = Math.sin(torEl) * torDist + torShiftY;
+      const tz = cosE * Math.cos(torAz) * torDist;
+      camX = camX + (tx - camX) * tF;
+      camY = camY + (ty - camY) * tF;
+      camZ = camZ + (tz - camZ) * tF;
+      lookX = lookX * (1.0 - tF);
+      lookY = lookY + (torShiftY - lookY) * tF;
+      lookZ = lookZ * (1.0 - tF);
+      effFov = effFov + (torFov - effFov) * tF;
+    }
+
+    // Camera-space adaptive Flow fade: zooming out automatically reveals the ENTIRE 100y straight Helix!
+    const effDist = Math.hypot(camX - lookX, camY - lookY, camZ - lookZ);
+    const visHalfW = effDist * Math.tan((effFov * DEG2RAD) * 0.5) * aspect;
+    if (state.currentZoom < 0.88) {
+      const zoomOutBoost = 1.0 + (0.88 - state.currentZoom) * 3.8;
+      state.flowFadeStart = Math.max(6.0, visHalfW * 0.88 * zoomOutBoost);
+      state.flowFadeEnd = state.flowFadeStart + Math.max(2.2, visHalfW * 0.26);
+    } else {
+      state.flowFadeStart = Math.max(5.4, visHalfW * 0.78);
+      state.flowFadeEnd = Math.max(7.4, visHalfW * 1.06);
+    }
+
+    camera.position.set(camX, camY, camZ);
     camera.up.set(pose.up.x, pose.up.y, pose.up.z);
-    camera.lookAt(tgtX, tgtY, tgtZ);
-    if (Math.abs(pose.fovDeg - state.lastCamFov) > 1e-4 || Math.abs(aspect - state.lastCamAspect) > 1e-4) {
-      camera.fov = pose.fovDeg;
+    camera.lookAt(lookX, lookY, lookZ);
+    if (Math.abs(effFov - state.lastCamFov) > 1e-4 || Math.abs(aspect - state.lastCamAspect) > 1e-4) {
+      camera.fov = effFov;
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
-      state.lastCamFov = pose.fovDeg;
+      state.lastCamFov = effFov;
       state.lastCamAspect = aspect;
     }
     state.lastPose = pose;
@@ -2787,13 +3023,15 @@ export function createWaveformScene(canvas, callbacks = {}) {
       };
 
       const mStep = stepToward(state.currentMorph, state.targetMorph, 0.0008);
+      const tStep = stepToward(state.currentTorus, state.targetTorus, 0.0008);
       const azStep = stepToward(state.currentOrbitAz, state.targetOrbitAz, 0.0008);
       const elStep = stepToward(state.currentOrbitEl, state.targetOrbitEl, 0.0008);
       const zStep = stepToward(state.currentZoom, state.targetZoom, 0.001);
       const fxStep = stepToward(state.currentFocusX, state.targetFocusX, 0.002);
 
-      anyMoved = mStep.moved || azStep.moved || elStep.moved || zStep.moved || fxStep.moved;
+      anyMoved = mStep.moved || tStep.moved || azStep.moved || elStep.moved || zStep.moved || fxStep.moved;
       state.currentMorph = mStep.val;
+      state.currentTorus = tStep.val;
       state.currentOrbitAz = azStep.val;
       state.currentOrbitEl = elStep.val;
       state.currentZoom = zStep.val;
@@ -3094,8 +3332,25 @@ export function createWaveformScene(canvas, callbacks = {}) {
     scheduleRender();
   }
 
+  function setTorus(enabled, immediate = false) {
+    const next = enabled ? 1.0 : 0.0;
+    state.targetTorus = next;
+    if (next > 0.5) {
+      state.targetOrbitAz = 0;
+      state.targetOrbitEl = 0;
+    }
+    if (immediate) {
+      state.currentTorus = next;
+      state.needsBeadsUpdate = true;
+      state.needsChordsUpdate = true;
+    }
+    state.lastAppliedMorph = -1;
+    state.lastPinAxialScale = -1;
+    scheduleRender();
+  }
+
   function setZoom(zoomFactor, immediate = false) {
-    state.targetZoom = clamp(zoomFactor, 0.35, 3.2);
+    state.targetZoom = clamp(zoomFactor, 0.26, 3.4);
     if (immediate) state.currentZoom = state.targetZoom;
     scheduleRender();
   }
@@ -3229,6 +3484,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
     return {
       morph: state.currentMorph,
       targetMorph: state.targetMorph,
+      torusFactor: state.currentTorus,
       axialScale: ax,
       zoom: state.currentZoom,
       cameraPos: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
@@ -3277,6 +3533,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
     disposeGroup(dustGroup);
     disposeGroup(photonGroup);
     disposeGroup(railGroup);
+    disposeGroup(torusGuideGroup);
     disposeGroup(natalRefGroup);
     disposeGroup(ribbonGroup);
     disposeGroup(returnPinsGroup, sharedGeoSet, sharedMatSet);
@@ -3305,6 +3562,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
     setDisplayOptions,
     setVisualOptions,
     setMorph,
+    setTorus,
     nudgeOrbit,
     setZoom,
     setFocusX,

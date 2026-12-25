@@ -220,7 +220,7 @@ export function getScopeWindow(scope, birthJdUtc, centerJdUtc = null) {
   return {
     scope: "decade",
     jdStart: validBirth,
-    jdEnd: validBirth + 90 * DAYS_PER_JULIAN_YEAR,
+    jdEnd: validBirth + 100 * DAYS_PER_JULIAN_YEAR,
     centerJdUtc: toFiniteNumberOrNull(centerJdUtc) ?? validBirth + 30 * DAYS_PER_JULIAN_YEAR,
     bodies: [...DECADE_BODIES],
   };

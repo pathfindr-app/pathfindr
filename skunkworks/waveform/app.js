@@ -80,6 +80,7 @@ const appState = {
   showNestedRings: false,
   showRx: true,
   extrudeTrail: true,
+  torusMode: false,
   timeFrame: "flow",
   playDirection: 1,
   playSpeed: 1,
@@ -605,7 +606,13 @@ function renderAxisMeta() {
   const meta = getVerticalAxisMeta(appState.natalChart);
   el.axisFrameLabel.textContent = meta.frameSummary;
   el.axisHintLabel.textContent =
-    appState.scope === "decade" ? "90y · Outer Cycles" : "1y · Inner & Retrograde";
+    appState.scope === "decade"
+      ? appState.torusMode
+        ? "100y · Lifetime Torus"
+        : "100y · Lifetime Cycles"
+      : appState.torusMode
+        ? "1y · Annual Torus"
+        : "1y · Inner & Retrograde";
 
   const rows = [
     ["Anchor", meta.anchorLabel],
@@ -1044,15 +1051,41 @@ function updateSonificationFromState() {
   sonification.updateHarmony(body, topAspect?.aspectName || null);
 }
 
-function setMorphUI(val, immediate = false) {
-  const m = clamp(val, 0, 1);
-  el.morphSlider.value = String(m);
+function updateMorphButtonsUI(m) {
   for (const btn of el.morphBtns) {
-    const target = Number.parseFloat(btn.dataset.morph || "0");
-    const active = Math.abs(m - target) < 0.12;
+    const isTorusBtn = btn.dataset.torus === "1";
+    const active = isTorusBtn
+      ? appState.torusMode
+      : !appState.torusMode && Math.abs(m - Number.parseFloat(btn.dataset.morph || "0")) < 0.12;
     btn.classList.toggle("active", active);
     btn.setAttribute("aria-pressed", String(active));
   }
+}
+
+function setTorusModeUI(on, immediate = false) {
+  appState.torusMode = Boolean(on);
+  if (appState.torusMode) {
+    el.morphSlider.value = "0.5";
+    sceneApi.setMorph(0.5, immediate);
+  }
+  sceneApi.setTorus(appState.torusMode, immediate);
+  updateMorphButtonsUI(sceneApi.getMorph());
+  renderAxisMeta();
+  if (appState.torusMode) {
+    sceneApi.setZoom(1.0, immediate);
+    sceneApi.setFocusX(0, immediate);
+  }
+}
+
+function setMorphUI(val, immediate = false) {
+  const m = clamp(val, 0, 1);
+  if (appState.torusMode) {
+    appState.torusMode = false;
+    sceneApi.setTorus(false, immediate);
+    renderAxisMeta();
+  }
+  el.morphSlider.value = String(m);
+  updateMorphButtonsUI(m);
   sceneApi.setMorph(m, immediate);
 
   // Smooth portrait framing across 0 -> 0.5 -> 1.0 (no abrupt jump at 0.85).
@@ -1104,7 +1137,7 @@ function selectProfile(profileId) {
 function setScope(nextScope) {
   if (nextScope === appState.scope) return;
   appState.scope = nextScope;
-  el.scopeToggle.textContent = nextScope === "decade" ? "90y" : "1y";
+  el.scopeToggle.textContent = nextScope === "decade" ? "100y" : "1y";
   appState.visibleBodies = new Set(
     nextScope === "decade" ? DEFAULT_DECADE_VISIBLE : DEFAULT_YEAR_VISIBLE
   );
@@ -1373,8 +1406,12 @@ function bindEvents() {
 
   for (const btn of el.morphBtns) {
     btn.addEventListener("click", () => {
-      const m = Number.parseFloat(btn.dataset.morph || "0");
-      setMorphUI(m);
+      if (btn.dataset.torus === "1") {
+        setTorusModeUI(true);
+      } else {
+        const m = Number.parseFloat(btn.dataset.morph || "0");
+        setMorphUI(m);
+      }
     });
   }
 
@@ -1605,12 +1642,7 @@ function bindEvents() {
     } else {
       sceneApi.nudgeOrbit(-dx * 0.0065, dy * 0.0055);
       el.morphSlider.value = String(sceneApi.getMorph());
-      for (const btn of el.morphBtns) {
-        const target = Number.parseFloat(btn.dataset.morph || "0");
-        const active = Math.abs(sceneApi.getMorph() - target) < 0.12;
-        btn.classList.toggle("active", active);
-        btn.setAttribute("aria-pressed", String(active));
-      }
+      updateMorphButtonsUI(sceneApi.getMorph());
     }
   });
 
@@ -1710,6 +1742,7 @@ function init() {
       signalTint: appState.signalTint,
       motionNoise: appState.motionNoise,
       timeFrame: appState.timeFrame,
+      torusMode: appState.torusMode,
       extrudeTrail: appState.extrudeTrail,
       playDirection: appState.playDirection,
       playSpeed: appState.playSpeed,
@@ -1727,6 +1760,7 @@ function init() {
       scene: sceneApi.getDebugState(),
     }),
     setMorph: (m, immediate = false) => setMorphUI(m, immediate),
+    setTorusMode: (on, immediate = false) => setTorusModeUI(on, immediate),
     setScope: (s) => setScope(s),
     setVisualMode: (mode) => {
       if (mode === "photon" || mode === "archival") {
