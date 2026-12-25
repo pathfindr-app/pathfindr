@@ -164,12 +164,15 @@ body {
   color: var(--gold);
   border-bottom-color: var(--hairline);
   padding-left: 2px;
-  padding-right: 14px;
+  padding-right: 20px;
   max-width: 148px;
   text-overflow: ellipsis;
   font-size: 16px;
   letter-spacing: 0.06em;
   cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23e5c578' stroke-width='1.2' stroke-linecap='square'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 2px center;
 }
 
 .hairline-select option {
@@ -599,11 +602,37 @@ body {
   padding: 0 10px;
 }
 
+.option-row-click {
+  cursor: pointer;
+}
+
 .hairline-check {
+  appearance: none;
+  -webkit-appearance: none;
   width: 22px;
   height: 22px;
-  accent-color: var(--gold);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 0;
+  background: rgba(7, 11, 20, 0.85);
   cursor: pointer;
+  position: relative;
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+}
+
+.hairline-check:checked {
+  border-color: var(--gold);
+  background: rgba(229, 197, 120, 0.14);
+}
+
+.hairline-check:checked::after {
+  content: "";
+  width: 10px;
+  height: 5px;
+  border-left: 1.5px solid var(--gold-bright);
+  border-bottom: 1.5px solid var(--gold-bright);
+  transform: rotate(-45deg) translate(1px, -1px);
 }
 
 .sheet-note {
@@ -708,7 +737,7 @@ body {
   }
 
   .hairline-select {
-    max-width: 98px;
+    max-width: 112px;
     font-size: 15px;
   }
 
@@ -745,9 +774,9 @@ body {
   .sheet-drawer {
     left: auto;
     right: 20px;
-    bottom: 132px;
+    bottom: calc(var(--dock-height, 168px) + 12px);
     width: 400px;
-    max-height: min(68dvh, 580px);
+    max-height: min(64dvh, calc(100dvh - var(--dock-height, 168px) - 96px));
     border: 0;
     border-top: 1px solid var(--hairline-strong);
     border-bottom: 1px solid var(--hairline);

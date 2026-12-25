@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {
   DAYS_PER_JULIAN_YEAR,
   toFiniteNumberOrNull,
+  getSignName,
+  getNatalTargets,
   sampleScopeTracks,
   scanNatalReturns,
   scanRetrogradeStations,
@@ -10,7 +12,11 @@ import {
   computeCoustoFrequencies,
   getPtolemaicAspectRatio,
   computeBirthChart,
+  lonToTropicalSignParts,
+  ZODIAC_SIGNS,
 } from "../ephemeris-sampler.js";
+
+const VALID_SIGN_NAMES = new Set(ZODIAC_SIGNS.map((s) => s.name));
 import { SHOWCASE_PERSONAS } from "../../../heavens/src/ephemeris/astrology.js";
 import { signedWrap180 } from "../geometry-math.js";
 
@@ -40,12 +46,10 @@ test("Rowan verified 90y Saturn, Uranus, and True North Node returns match SSOT 
     .filter((r) => r.body === "Saturn" && r.exact)
     .map((r) => `${r.dateIso}${r.isRetrograde ? ":Rx" : ""}`);
   const satGraze = returns.filter((r) => r.body === "Saturn" && !r.exact);
-  const uraDates = returns
-    .filter((r) => r.body === "Uranus" && r.exact)
-    .map((r) => `${r.dateIso}${r.isRetrograde ? ":Rx" : ""}`);
-  const nnDates = returns
-    .filter((r) => r.body === "North Node" && r.exact)
-    .map((r) => r.dateIso);
+  const uraReturns = returns.filter((r) => r.body === "Uranus" && r.exact);
+  const uraDates = uraReturns.map((r) => `${r.dateIso}${r.isRetrograde ? ":Rx" : ""}`);
+  const nnAll = returns.filter((r) => r.body === "North Node");
+  const nnDates = nnAll.map((r) => r.dateIso);
 
   assert.deepEqual(satExact, [
     "2023-05-14",
@@ -56,22 +60,33 @@ test("Rowan verified 90y Saturn, Uranus, and True North Node returns match SSOT 
     "2082-08-25:Rx",
     "2083-01-11",
   ]);
-  // Real 2053-11-10 retrograde station graze within orb (1.60 deg), flagged exact: false.
+  // Real 2053-11-10 retrograde station graze within orb (1.60 deg), flagged exact: false, graze: true, passIndex: null.
   assert.equal(satGraze.length, 1);
   assert.equal(satGraze[0].dateIso, "2053-11-10");
   assert.equal(satGraze[0].isRetrograde, true);
+  assert.equal(satGraze[0].graze, true);
+  assert.equal(satGraze[0].passIndex, null);
   assert.ok(satGraze[0].orbDeg > 1.4 && satGraze[0].orbDeg < 1.8);
   assert.deepEqual(uraDates, [
     "2077-03-11",
     "2077-06-14:Rx",
     "2077-12-27",
   ]);
+  // Exact Uranus triple return MUST be numbered P1, P2, P3 (never bumped by grazes).
+  assert.deepEqual(uraReturns.map((r) => r.passIndex), [1, 2, 3]);
+  // True North Node must contain ZERO wobble grazes — exact 4 nodal returns only.
+  assert.equal(nnAll.every((r) => r.exact === true), true);
   assert.deepEqual(nnDates, [
     "2013-07-08",
     "2032-01-28",
     "2050-08-19",
     "2069-03-09",
   ]);
+
+  // Every single return MUST carry a valid non-empty zodiac sign name.
+  for (const r of returns) {
+    assert.ok(VALID_SIGN_NAMES.has(r.signName), `Invalid return signName for ${r.body} ${r.dateIso}: "${r.signName}"`);
+  }
 });
 
 test("Zero false aspects from sin(theta) = sin(180 - theta) pairs (10 deg vs 170 deg is NOT conjunction)", () => {
@@ -135,6 +150,32 @@ test("1y scope detects real Mercury retrograde inversions (dLon/dt < 0) and stat
   assert.ok(stations.length >= 4, `Expected >= 4 Mercury stations in 2024, got ${stations.length}`);
   assert.ok(stations.some((s) => s.direction === "retrograde"));
   assert.ok(stations.some((s) => s.direction === "direct"));
+  for (const s of stations) {
+    assert.ok(VALID_SIGN_NAMES.has(s.signName), `Invalid station signName: "${s.signName}"`);
+  }
+});
+
+test("getSignName, South Node, and scanActiveAspectsAtJd always populate valid zodiac sign names", () => {
+  assert.equal(getSignName(lonToTropicalSignParts(225.48)), "Scorpio");
+  const rowan = computeBirthChart(SHOWCASE_PERSONAS.rowan);
+  const natalTargets = getNatalTargets(rowan, "true");
+  const southNode = natalTargets.find((t) => t.name === "South Node");
+  assert.ok(southNode && VALID_SIGN_NAMES.has(southNode.sign), `Invalid South Node sign: "${southNode?.sign}"`);
+  for (const t of natalTargets) {
+    assert.ok(VALID_SIGN_NAMES.has(t.sign), `Invalid natal target sign for ${t.name}: "${t.sign}"`);
+  }
+
+  const jd = rowan.timeState.jdUtc + 29.45 * DAYS_PER_JULIAN_YEAR;
+  const aspects = scanActiveAspectsAtJd(null, rowan, jd, "transit_natal", {
+    bodies: ["Jupiter", "Saturn", "Uranus", "Neptune", "Pluto", "North Node"],
+    nodeMode: "true",
+    exactEval: true,
+  });
+  assert.ok(aspects.length > 0);
+  for (const a of aspects) {
+    assert.ok(VALID_SIGN_NAMES.has(a.signA), `Invalid signA for ${a.bodyA}: "${a.signA}"`);
+    assert.ok(VALID_SIGN_NAMES.has(a.signB), `Invalid signB for ${a.bodyB}: "${a.signB}"`);
+  }
 });
 
 test("Cousto orbital frequencies stay in [130.8, 261.7) Hz and Ptolemaic ratios are exact", () => {

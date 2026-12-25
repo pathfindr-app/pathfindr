@@ -283,6 +283,14 @@ export function sampleScopeTracks({
 }
 
 /**
+ * Extract tropical zodiac sign name from `lonToTropicalSignParts()` safely.
+ * Note: `lonToTropicalSignParts()` returns `{ sign: { name, ... }, degFormatted }`.
+ */
+export function getSignName(lonParts) {
+  return lonParts?.sign?.name || "";
+}
+
+/**
  * Extract verified astrological natal targets (Law 2 + Law 3 gated).
  */
 export function getNatalTargets(natalChart, nodeMode = "true") {
@@ -297,7 +305,7 @@ export function getNatalTargets(natalChart, nodeMode = "true") {
       kind: "natal",
       isNatal: true,
       eclLonDeg: mod360(lon),
-      sign: p.name && p.sign ? p.sign : lonToTropicalSignParts(lon)?.name || "",
+      sign: p.name && p.sign ? p.sign : getSignName(lonToTropicalSignParts(lon)),
       isRetrograde: p.isRetrograde === true,
     });
   }
@@ -311,7 +319,7 @@ export function getNatalTargets(natalChart, nodeMode = "true") {
       kind: "natal",
       isNatal: true,
       eclLonDeg: mod360(nnLon),
-      sign: nnSource.name || lonToTropicalSignParts(nnLon)?.name || "",
+      sign: nnSource.name || getSignName(lonToTropicalSignParts(nnLon)),
       isRetrograde: nodeMode === "mean",
     });
     const snLon = mod360(nnLon + 180);
@@ -320,7 +328,7 @@ export function getNatalTargets(natalChart, nodeMode = "true") {
       kind: "natal",
       isNatal: true,
       eclLonDeg: snLon,
-      sign: lonToTropicalSignParts(snLon)?.name || "",
+      sign: getSignName(lonToTropicalSignParts(snLon)),
       isRetrograde: nodeMode === "mean",
     });
   }
@@ -340,7 +348,7 @@ export function getNatalTargets(natalChart, nodeMode = "true") {
         kind: "natal",
         isNatal: true,
         eclLonDeg: mod360(lon),
-        sign: obj.name || lonToTropicalSignParts(lon)?.name || "",
+        sign: obj.name || getSignName(lonToTropicalSignParts(lon)),
         isRetrograde: false,
       });
     }
@@ -479,16 +487,21 @@ export function scanNatalReturns(
               });
             }
           }
-        } else if (prevAbs <= conjOrb || currAbs <= conjOrb) {
-          // Near-grazing pass where a body turns around within the orb window.
+        } else if (
+          body !== "North Node" &&
+          body !== "South Node" &&
+          (prevAbs <= Math.min(conjOrb, 3.0) || currAbs <= Math.min(conjOrb, 3.0))
+        ) {
+          // Near-grazing outer-planet turnaround within <= 3.0 deg orb (exclude osculating True Node wobble flood).
+          const grazeCap = Math.min(conjOrb, 3.0);
           const gMid = deltaFn(0.5 * (tPrev + tc));
           if (
             Number.isFinite(gMid) &&
             Math.abs(gMid) < Math.min(prevAbs, currAbs) &&
-            Math.abs(gMid) <= conjOrb
+            Math.abs(gMid) <= grazeCap
           ) {
             const minRes = goldenSectionMinAbs(deltaFn, tPrev, tc, 18);
-            if (minRes.absErr <= conjOrb) {
+            if (minRes.absErr <= grazeCap) {
               const lonHit = evaluateBodyLonDegAtJdUtc(body, minRes.jd, nodeMode);
               if (lonHit !== null) {
                 const motion = evaluateBodyMotionAtJdUtc(body, minRes.jd, nodeMode);
@@ -500,6 +513,7 @@ export function scanNatalReturns(
                   orbDeg: minRes.absErr,
                   isRetrograde: motion.isRetrograde === true,
                   exact: minRes.absErr < 0.05,
+                  graze: minRes.absErr >= 0.05,
                   dateIso: jdToIsoDate(minRes.jd),
                 });
               }
@@ -526,24 +540,33 @@ export function scanNatalReturns(
       }
     }
 
-    // Group sequential passes separated by < 450 days (e.g. 3-pass Saturn/Uranus returns).
+    // Group exact crossings separated by < 450 days into P1/P2/P3 cycles; grazes never bump pass numbers.
     let cycleIndex = 0;
     let passInCycle = 0;
+    let lastExactJd = -Infinity;
     for (let i = 0; i < deduped.length; i++) {
       const h = deduped[i];
-      if (i === 0 || h.jdUtc - deduped[i - 1].jdUtc > 450) {
-        cycleIndex += 1;
-        passInCycle = 1;
-      } else {
-        passInCycle += 1;
+      let assignedCycle = cycleIndex || 1;
+      let assignedPass = null;
+      if (h.exact) {
+        if (lastExactJd === -Infinity || h.jdUtc - lastExactJd > 450) {
+          cycleIndex += 1;
+          passInCycle = 1;
+        } else {
+          passInCycle += 1;
+        }
+        assignedCycle = cycleIndex;
+        assignedPass = passInCycle;
+        lastExactJd = h.jdUtc;
       }
-      const sign = lonToTropicalSignParts(h.lonDeg);
+      const signParts = lonToTropicalSignParts(h.lonDeg);
       allReturns.push({
         ...h,
-        cycleIndex,
-        passIndex: passInCycle,
-        signName: sign?.name || "",
-        degFormatted: sign?.degFormatted || "",
+        graze: h.exact ? false : true,
+        cycleIndex: assignedCycle,
+        passIndex: assignedPass,
+        signName: getSignName(signParts),
+        degFormatted: signParts?.degFormatted || "",
         ageYears: birthJd !== null ? (h.jdUtc - birthJd) / DAYS_PER_JULIAN_YEAR : null,
       });
     }
@@ -593,7 +616,7 @@ export function scanRetrogradeStations(jdStart, jdEnd, bodies = YEAR_BODIES) {
         }
         const jdHit = 0.5 * (lo + hi);
         const lonHit = evaluateBodyLonDegAtJdUtc(body, jdHit);
-        const sign = lonHit !== null ? lonToTropicalSignParts(lonHit) : null;
+        const signParts = lonHit !== null ? lonToTropicalSignParts(lonHit) : null;
         stations.push({
           body,
           direction: rxCurr ? "retrograde" : "direct",
@@ -601,8 +624,8 @@ export function scanRetrogradeStations(jdStart, jdEnd, bodies = YEAR_BODIES) {
           jdUtc: jdHit,
           dateIso: jdToIsoDate(jdHit),
           lonDeg: lonHit,
-          signName: sign?.name || "",
-          degFormatted: sign?.degFormatted || "",
+          signName: getSignName(signParts),
+          degFormatted: signParts?.degFormatted || "",
         });
       }
       tPrev = tc;
@@ -664,7 +687,7 @@ export function scanActiveAspectsAtJd(
       kind: name === "North Node" || name === "South Node" ? "node" : "planet",
       isNatal: false,
       eclLonDeg: mod360(lon),
-      sign: lonToTropicalSignParts(lon)?.name || "",
+      sign: getSignName(lonToTropicalSignParts(lon)),
     };
     if (isAstrologicalTarget(pt)) {
       transitTargets.push(pt);

@@ -4,7 +4,7 @@
  * Key craft elements:
  *   - Custom GPU billboarded triangle-strip ribbons with camera-relative
  *     dot(radialDir, viewDir) depth cueing (resolving sin(t) = sin(180-t)).
- *   - Crisp dashed retrograde segments blended toward ember #E86B58.
+ *   - Continuous retrograde segments tinted toward ember #E86B58 with subtle shimmer.
  *   - Live Wheel ring riding at uAxialScale * focusXBase with zodiac glyphs,
  *     Whole-Sign house spokes (timed charts only), true quadrant MC/IC chord,
  *     natal placement diamonds, and focus beads pinned to exact R_0.
@@ -42,12 +42,17 @@ import { ZODIAC_SIGNS } from "../../heavens/src/ephemeris/astrology.js";
 import { toFiniteNumberOrNull, mod360 } from "../../heavens/src/ephemeris/compass-engine.js";
 
 const FAR_COOL_HEX = "#0b1222";
+function smoothstepLocal(e0, e1, x) {
+  const t = clamp((x - e0) / (e1 - e0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
 const GOLD_HEX = "#e5c578";
 const GOLD_BRIGHT_HEX = "#f6d479";
 const CYAN_HEX = "#7ceeff";
 const GREEN_HEX = "#6ee2a8";
 const EMBER_HEX = "#e86b58";
 const MC_HEX = "#a896ff";
+const DIM_ALPHA_FACTOR = 0.24;
 
 const ASPECT_COLORS = Object.freeze({
   Conjunction: GOLD_BRIGHT_HEX,
@@ -617,7 +622,21 @@ export function createWaveformScene(canvas, callbacks = {}) {
       addLabel(meta.topLabel, xMin, CYLINDER_RADIUS + 0.30, 0, GOLD_HEX, 0.25, "right", -0.36);
       addLabel(meta.bottomLabel, xMin, -CYLINDER_RADIUS - 0.32, 0, GOLD_HEX, 0.25, "right", -0.36);
       addLabel(meta.midFrontLabel, xMin, 0.20, CYLINDER_RADIUS, CYAN_HEX, 0.22, "right", -0.34);
-      addLabel(meta.midBackLabel, xMin, -0.24, -CYLINDER_RADIUS, "#8aa0be", 0.20, "right", -0.96);
+      const backLbl = makeTextSprite(meta.midBackLabel, {
+        fontSize: 44,
+        color: "#8aa0be",
+        worldHeight: 0.20,
+        shadow: true,
+        opacity: 0.9,
+        align: "right",
+      });
+      backLbl.position.set(xMin, -0.24, -CYLINDER_RADIUS);
+      backLbl.userData.baseX = xMin;
+      backLbl.userData.baseOffset = -1.04;
+      backLbl.userData.baseOpacity = 0.9;
+      backLbl.userData.hideInHelix = true;
+      railGroup.add(backLbl);
+      state.railLabelSprites.push(backLbl);
     }
 
     // Subtle year/month timeline labels along the bottom rail.
@@ -951,7 +970,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
         uTrailOpacity: { value: trailOpacity },
         uShowRx: { value: state.showRx ? 1.0 : 0.0 },
         uDimFactor: {
-          value: state.selectedBody && state.selectedBody !== body ? 0.28 : 1.0,
+          value: state.selectedBody && state.selectedBody !== body ? DIM_ALPHA_FACTOR : 1.0,
         },
         uSelectedBoost: { value: state.selectedBody === body ? 1.0 : 0.0 },
       };
@@ -1095,10 +1114,9 @@ export function createWaveformScene(canvas, callbacks = {}) {
           chordGroup.add(hit);
           state.pickables.push(hit);
         } else {
-          const g = new THREE.BufferGeometry().setFromPoints([
-            new THREE.Vector3(focusX, pA.y, pA.z),
-            new THREE.Vector3(focusX, pB.y, pB.z),
-          ]);
+          const vA = new THREE.Vector3(focusX, pA.y, pA.z);
+          const vB = new THREE.Vector3(focusX, pB.y, pB.z);
+          const g = new THREE.BufferGeometry().setFromPoints([vA, vB]);
           const m = new THREE.LineBasicMaterial({
             color: col,
             transparent: true,
@@ -1107,8 +1125,24 @@ export function createWaveformScene(canvas, callbacks = {}) {
           const line = new THREE.Line(g, m);
           chordGroup.add(line);
 
+          // Full-length invisible cylinder hit mesh so tapping anywhere along a chord selects it.
+          const chordVec = new THREE.Vector3().subVectors(vB, vA);
+          const chordLen = chordVec.length();
+          if (chordLen > 0.05) {
+            const cylGeo = new THREE.CylinderGeometry(0.065, 0.065, chordLen, 6, 1, true);
+            const hitCyl = new THREE.Mesh(cylGeo, sharedHitMat);
+            hitCyl.position.copy(vA).add(vB).multiplyScalar(0.5);
+            hitCyl.quaternion.setFromUnitVectors(
+              new THREE.Vector3(0, 1, 0),
+              chordVec.normalize()
+            );
+            hitCyl.userData = { pickType: "aspect", aspect: asp };
+            chordGroup.add(hitCyl);
+            state.pickables.push(hitCyl);
+          }
+
           const hit = new THREE.Mesh(sharedHitGeo, sharedHitMat);
-          hit.position.set(focusX, (pA.y + pB.y) * 0.5, (pA.z + pB.z) * 0.5);
+          hit.position.copy(vA).add(vB).multiplyScalar(0.5);
           hit.userData = { pickType: "aspect", aspect: asp };
           chordGroup.add(hit);
           state.pickables.push(hit);
@@ -1149,7 +1183,10 @@ export function createWaveformScene(canvas, callbacks = {}) {
     railGroup.visible = morph > 0.03;
     const railLabelFade = clamp((morph - 0.14) / 0.32, 0, 1);
     for (const sp of state.railLabelSprites) {
-      sp.material.opacity = (sp.userData.baseOpacity ?? 0.88) * railLabelFade;
+      const helixFade = sp.userData.hideInHelix ? smoothstepLocal(0.68, 0.88, morph) : 1.0;
+      const op = (sp.userData.baseOpacity ?? 0.88) * railLabelFade * helixFade;
+      sp.material.opacity = op;
+      sp.visible = op > 0.015;
       // Undo parent X scale so text sprites never squash horizontally!
       sp.scale.x = sp.userData.origScaleX ?? sp.scale.x;
       if (sp.userData.origScaleX === undefined) sp.userData.origScaleX = sp.scale.x;
@@ -1181,7 +1218,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
       entry.uniforms.uCamPos.value.copy(camera.position);
       entry.uniforms.uDimFactor.value =
         state.selectedBody && state.selectedBody !== body
-          ? 0.24
+          ? DIM_ALPHA_FACTOR
           : state.scope === "decade" && body === "Jupiter" && !state.selectedBody
             ? 0.56
             : 1.0;
@@ -1201,11 +1238,14 @@ export function createWaveformScene(canvas, callbacks = {}) {
       state.currentFocusX,
       aspect
     );
+    // Compensate asymmetric top-bar (69px) vs bottom-dock (167px) on desktop so Wheel centers at ~401px.
+    const deskWheelShift =
+      state.width >= 680 ? -0.46 * (1.0 - smoothstepLocal(0.0, 0.45, state.currentMorph)) : 0.0;
     camera.fov = pose.fovDeg;
     camera.aspect = aspect;
-    camera.position.set(pose.position.x, pose.position.y, pose.position.z);
+    camera.position.set(pose.position.x, pose.position.y + deskWheelShift, pose.position.z);
     camera.up.set(pose.up.x, pose.up.y, pose.up.z);
-    camera.lookAt(pose.target.x, pose.target.y, pose.target.z);
+    camera.lookAt(pose.target.x, pose.target.y + deskWheelShift, pose.target.z);
     camera.updateProjectionMatrix();
     state.lastPose = pose;
   }
@@ -1400,7 +1440,12 @@ export function createWaveformScene(canvas, callbacks = {}) {
 
   function setPlaying(playing) {
     state.isPlaying = Boolean(playing);
-    if (state.isPlaying) scheduleRender();
+    if (state.isPlaying) {
+      scheduleRender();
+    } else if (!state.needsRender && state.rafId !== null) {
+      cancelAnimationFrame(state.rafId);
+      state.rafId = null;
+    }
   }
 
   function setSuspended(suspended) {

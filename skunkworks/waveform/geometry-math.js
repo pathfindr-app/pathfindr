@@ -172,9 +172,9 @@ export function computeCameraPose(
   const projHalfD =
     Math.abs(dir.x) * cylHalfX + Math.abs(dir.y) * cylHalfY + Math.abs(dir.z) * cylHalfZ;
 
-  // Extra clearance keeps top bar, bottom dock, and left-margin axis labels unclipped.
-  const portraitPad = safeAspect < 0.75 ? (m > 0.7 ? 1.05 : 1.15) : m > 0.7 ? 1.24 : 1.16;
-  const vPad = safeAspect < 0.75 ? 1.32 : 1.18;
+  // Extra clearance keeps top bar, bottom dock, Wheel outer labels, and left-margin axis labels unclipped.
+  const portraitPad = safeAspect < 0.75 ? (m > 0.7 ? 1.05 : 1.15) : m > 0.7 ? 1.26 : 1.18;
+  const vPad = safeAspect < 0.75 ? 1.32 : m < 0.3 ? 1.48 : 1.22;
   const vFovRad = fovDeg * DEG2RAD;
   const tanHalfV = Math.tan(vFovRad * 0.5);
   const tanHalfH = tanHalfV * safeAspect;

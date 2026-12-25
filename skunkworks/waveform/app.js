@@ -29,6 +29,7 @@ import {
   evaluateBodyLonDegAtJdUtc,
   evaluateBodyMotionAtJdUtc,
   jdToIsoDate,
+  getSignName,
   getPtolemaicAspectRatio,
   toFiniteNumberOrNull,
 } from "./ephemeris-sampler.js";
@@ -140,6 +141,8 @@ const el = {
   chordBtns: Array.from(document.querySelectorAll("[data-chords]")),
   toggleRings: document.getElementById("toggle-rings"),
   toggleRx: document.getElementById("toggle-rx"),
+  resetViewBtn: document.getElementById("reset-view-btn"),
+  bottomDock: document.getElementById("bottom-dock"),
   returnList: document.getElementById("return-list"),
 };
 
@@ -228,7 +231,8 @@ function populateProfileSelect() {
   for (const p of appState.profiles) {
     const opt = document.createElement("option");
     opt.value = p.id;
-    opt.textContent = p.timeUnknown ? `${p.displayName} · Noon` : p.displayName;
+    // Keep selector concise on mobile (axis readout clearly states "Noon Chart").
+    opt.textContent = p.displayName;
     if (p.id === appState.activeProfileId) opt.selected = true;
     el.personaSelect.appendChild(opt);
   }
@@ -373,8 +377,14 @@ function requestSampling() {
     return;
   }
 
-  // Paint instant Wheel geometry from computeBirthChart while sampling runs.
+  // Reset stale worker payload counts immediately during scope/profile switch.
   appState.sampledTracks = null;
+  appState.returns = [];
+  appState.stations = [];
+  appState.activeAspects = [];
+  renderScrubMarkers();
+  renderReturnList();
+  renderFocusReadout(false);
   sceneApi.setChartData({
     natalChart: appState.natalChart,
     jdStart: appState.jdStart,
@@ -472,7 +482,7 @@ function renderAxisMeta() {
       )
       .join("") +
     `<p class="sheet-note">${meta.axisNote}</p>` +
-    `<p class="sheet-note">Near-side tracks render bright at 3.2 px; far-side tracks dim to 1.25 px so pairs with equal vertical height remain distinct in depth.</p>`;
+    `<p class="sheet-note">Near-side tracks render bright at 2.0 px; far-side tracks dim to 0.75 px on desktop (1.24 px / 0.47 px on compact phones) so pairs with equal vertical height remain distinct in depth.</p>`;
 }
 
 function renderBodyToggles() {
@@ -537,7 +547,11 @@ function renderScrubMarkers() {
 
 function renderReturnList() {
   el.returnList.innerHTML = "";
-  const shown = appState.returns.filter((r) => appState.visibleBodies.has(r.body)).slice(0, 24);
+  const eligible = appState.returns.filter((r) => appState.visibleBodies.has(r.body));
+  const exactReturns = eligible.filter((r) => r.exact);
+  const grazeReturns = eligible.filter((r) => !r.exact);
+  const shown = [...exactReturns, ...grazeReturns].slice(0, 48);
+  shown.sort((a, b) => a.jdUtc - b.jdUtc);
   if (shown.length === 0) {
     el.returnList.innerHTML = `<p class="sheet-note">No exact returns in this span for active bodies.</p>`;
     return;
@@ -549,7 +563,7 @@ function renderReturnList() {
     const passTag = !ret.exact
       ? `${ret.orbDeg.toFixed(1)}° graze`
       : ret.isRetrograde
-        ? `<span class="return-tag-rx">Rx</span>`
+        ? `P${ret.passIndex} <span class="return-tag-rx">Rx</span>`
         : `P${ret.passIndex}`;
     btn.innerHTML = `<span>${PLANET_GLYPHS[ret.body] || ""} ${ret.body} · ${ret.dateIso}</span><span>${ret.signName} ${ret.degFormatted} · ${passTag}</span>`;
     btn.addEventListener("click", () => {
@@ -597,12 +611,13 @@ function renderFocusReadout(exactEval = false) {
           )
         : evaluateBodyLonDegAtJdUtc(appState.selectedBody, appState.focusJdUtc, appState.nodeMode);
     if (lon !== null) {
-      const sign = lonToTropicalSignParts(lon);
+      const signParts = lonToTropicalSignParts(lon);
+      const signName = getSignName(signParts);
       const motion = exactEval
         ? evaluateBodyMotionAtJdUtc(appState.selectedBody, appState.focusJdUtc, appState.nodeMode)
         : { isRetrograde: null };
       const rxTag = motion.isRetrograde ? " Rx" : "";
-      el.focusDetail.textContent = `${appState.selectedBody} ${sign.name} ${sign.degFormatted}${rxTag}`;
+      el.focusDetail.textContent = `${appState.selectedBody} ${signName} ${signParts?.degFormatted || ""}${rxTag}`;
       return;
     }
   }
@@ -722,7 +737,8 @@ function inspectBody(pick) {
   const body = pick.body;
   appState.selectedBody = body;
   const lon = evaluateBodyLonDegAtJdUtc(body, appState.focusJdUtc, appState.nodeMode);
-  const sign = lon !== null ? lonToTropicalSignParts(lon) : null;
+  const signParts = lon !== null ? lonToTropicalSignParts(lon) : null;
+  const signName = getSignName(signParts);
   const motion = evaluateBodyMotionAtJdUtc(body, appState.focusJdUtc, appState.nodeMode);
   const natalTarget =
     body === "North Node"
@@ -731,23 +747,24 @@ function inspectBody(pick) {
         : appState.natalChart?.northNodeSign
       : appState.natalChart?.placements?.find((p) => p.name === body);
   const natalLon = toFiniteNumberOrNull(natalTarget?.eclLonDeg);
-  const natalSign = natalLon !== null ? lonToTropicalSignParts(natalLon) : null;
-  const matchingReturns = appState.returns.filter((r) => r.body === body).slice(0, 8);
+  const natalParts = natalLon !== null ? lonToTropicalSignParts(natalLon) : null;
+  const natalSignName = getSignName(natalParts);
+  const matchingReturns = appState.returns.filter((r) => r.body === body).slice(0, 12);
   const ratioFreq = sonification.getTable()[body]?.freqHz ?? null;
 
   el.inspectorTitle.textContent = `${PLANET_GLYPHS[body] || ""} ${body}`;
   el.inspectorBody.innerHTML = `
     <div class="kv-line"><span>Focus Date</span><strong>${jdToIsoDate(appState.focusJdUtc)}</strong></div>
-    <div class="kv-line"><span>Transit Longitude</span><strong>${sign ? `${sign.name} ${sign.degFormatted}` : "Unavailable"}</strong></div>
+    <div class="kv-line"><span>Transit Longitude</span><strong>${signParts ? `${signName} ${signParts.degFormatted}` : "Unavailable"}</strong></div>
     <div class="kv-line"><span>Motion</span><strong>${motion.isRetrograde === true ? "Retrograde" : motion.isRetrograde === false ? "Direct" : "Unknown"}${motion.dLonDegPerDay !== null ? ` (${motion.dLonDegPerDay.toFixed(3)}°/d)` : ""}</strong></div>
-    <div class="kv-line"><span>Natal Position</span><strong>${natalSign ? `${natalSign.name} ${natalSign.degFormatted}` : "Unavailable"}</strong></div>
+    <div class="kv-line"><span>Natal Position</span><strong>${natalParts ? `${natalSignName} ${natalParts.degFormatted}` : "Unavailable"}</strong></div>
     ${ratioFreq !== null ? `<div class="kv-line"><span>Orbital Octave</span><strong>${ratioFreq.toFixed(2)} Hz</strong></div>` : ""}
     ${
       matchingReturns.length > 0
         ? `<section class="sheet-section"><h3>Returns</h3><div class="return-list">${matchingReturns
             .map(
               (r) =>
-                `<div class="kv-line"><span>${r.dateIso} (${r.isRetrograde ? "Rx" : "P" + r.passIndex})</span><strong>${r.signName} ${r.degFormatted}</strong></div>`
+                `<div class="kv-line"><span>${r.dateIso} (${!r.exact ? `${r.orbDeg.toFixed(1)}° graze` : r.isRetrograde ? `P${r.passIndex} Rx` : `P${r.passIndex}`})</span><strong>${r.signName} ${r.degFormatted}</strong></div>`
             )
             .join("")}</div></section>`
         : ""
@@ -777,19 +794,13 @@ function setMorphUI(val, immediate = false) {
   }
   sceneApi.setMorph(m, immediate);
 
-  // Portrait framing: keep Wave readable (~50% usable stage height) centered on t_focus.
+  // Smooth portrait framing across 0 -> 0.5 -> 1.0 (no abrupt jump at 0.85).
   if (el.stage.clientWidth < 600) {
-    if (m >= 0.85) {
-      const fx = jdToBaseX(appState.focusJdUtc, appState.jdStart, appState.jdEnd, CYLINDER_LENGTH);
-      sceneApi.setZoom(2.1, immediate);
-      sceneApi.setFocusX(clamp(fx, -2.9, 2.9), immediate);
-    } else if (m >= 0.35 && m <= 0.65) {
-      sceneApi.setZoom(1.38, immediate);
-      sceneApi.setFocusX(0, immediate);
-    } else if (m <= 0.1) {
-      sceneApi.setZoom(1.0, immediate);
-      sceneApi.setFocusX(0, immediate);
-    }
+    const zTarget = m <= 0.5 ? 1.0 + (m / 0.5) * 0.38 : 1.38 + ((m - 0.5) / 0.5) * 0.72;
+    const fxRaw = jdToBaseX(appState.focusJdUtc, appState.jdStart, appState.jdEnd, CYLINDER_LENGTH);
+    const fxBlend = m <= 0.5 ? 0 : ((m - 0.5) / 0.5) * clamp(fxRaw, -2.9, 2.9);
+    sceneApi.setZoom(zTarget, immediate);
+    sceneApi.setFocusX(fxBlend, immediate);
   } else if (m === 0 || m === 1) {
     sceneApi.setZoom(1.0, immediate);
     sceneApi.setFocusX(0, immediate);
@@ -853,8 +864,10 @@ function onPlayTick(now) {
 function drawAudioScope() {
   scopeRafId = null;
   if (!sonification.isEnabled() || document.hidden) return;
-  const samples = sonification.getWaveformSamples();
   const c = el.audioScope;
+  const rect = c.getBoundingClientRect();
+  if (c.hidden || rect.width <= 0 || rect.height <= 0) return;
+  const samples = sonification.getWaveformSamples();
   const ctx = c.getContext("2d");
   if (samples && ctx) {
     ctx.clearRect(0, 0, c.width, c.height);
@@ -870,6 +883,29 @@ function drawAudioScope() {
     ctx.stroke();
   }
   scopeRafId = requestAnimationFrame(drawAudioScope);
+}
+
+function safeSetPointerCapture(target, pointerId) {
+  try {
+    target?.setPointerCapture?.(pointerId);
+  } catch {
+    // Ignore synthetic or cancelled pointer IDs.
+  }
+}
+
+function safeReleasePointerCapture(target, pointerId) {
+  try {
+    if (target?.hasPointerCapture?.(pointerId)) {
+      target.releasePointerCapture(pointerId);
+    }
+  } catch {
+    // Ignore synthetic or already-released pointer IDs.
+  }
+}
+
+function syncDockHeightVar() {
+  const h = Math.ceil(el.bottomDock?.getBoundingClientRect?.().height || 168);
+  document.documentElement.style.setProperty("--dock-height", `${h}px`);
 }
 
 function bindEvents() {
@@ -909,11 +945,12 @@ function bindEvents() {
   });
 
   el.playBtn.addEventListener("click", () => {
-    appState.isPlaying = !appState.isPlaying;
+    const next = !appState.isPlaying;
+    appState.isPlaying = next;
     appState.lastPlayTs = 0;
-    el.playBtn.textContent = appState.isPlaying ? "Pause" : "Play";
-    el.playBtn.setAttribute("aria-pressed", String(appState.isPlaying));
-    sceneApi.setPlaying(appState.isPlaying);
+    el.playBtn.textContent = next ? "Pause" : "Play";
+    el.playBtn.setAttribute("aria-pressed", String(next));
+    sceneApi.setPlaying(next);
   });
 
   for (const btn of el.morphBtns) {
@@ -967,6 +1004,16 @@ function bindEvents() {
     sceneApi.setDisplayOptions({ showRx: appState.showRx });
   });
 
+  el.resetViewBtn?.addEventListener("click", () => {
+    sceneApi.resetView();
+    if (el.stage.clientWidth < 600 && sceneApi.getMorph() >= 0.85) {
+      const fx = jdToBaseX(appState.focusJdUtc, appState.jdStart, appState.jdEnd, CYLINDER_LENGTH);
+      sceneApi.setZoom(2.1, false);
+      sceneApi.setFocusX(clamp(fx, -2.9, 2.9), false);
+    }
+    closeAllDrawers();
+  });
+
   // Timeline scrub rail pointer + keyboard support.
   const applyScrubClientX = (clientX, exactEval) => {
     const rect = el.scrubContainer.getBoundingClientRect();
@@ -988,7 +1035,7 @@ function bindEvents() {
 
   el.scrubContainer.addEventListener("pointerdown", (e) => {
     appState.isScrubbing = true;
-    el.scrubContainer.setPointerCapture?.(e.pointerId);
+    safeSetPointerCapture(el.scrubContainer, e.pointerId);
     applyScrubClientX(e.clientX, false);
   });
   el.scrubContainer.addEventListener("pointermove", (e) => {
@@ -998,7 +1045,7 @@ function bindEvents() {
   const endScrub = (e) => {
     if (!appState.isScrubbing) return;
     appState.isScrubbing = false;
-    el.scrubContainer.releasePointerCapture?.(e.pointerId);
+    safeReleasePointerCapture(el.scrubContainer, e.pointerId);
     applyScrubClientX(e.clientX, true);
   };
   el.scrubContainer.addEventListener("pointerup", endScrub);
@@ -1029,8 +1076,9 @@ function bindEvents() {
   el.canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
   el.canvas.addEventListener("pointerdown", (e) => {
-    el.canvas.setPointerCapture?.(e.pointerId);
+    // Register pointer before capture so cancelled/synthetic IDs never drop tracking.
     appState.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button, shift: e.shiftKey });
+    safeSetPointerCapture(el.canvas, e.pointerId);
 
     if (appState.activePointers.size === 1) {
       appState.tapCandidate = { x: e.clientX, y: e.clientY, time: performance.now() };
@@ -1089,7 +1137,7 @@ function bindEvents() {
       performance.now() - appState.tapCandidate.time < 320;
     appState.activePointers.delete(e.pointerId);
     if (appState.activePointers.size < 2) appState.pinchStartDist = null;
-    el.canvas.releasePointerCapture?.(e.pointerId);
+    safeReleasePointerCapture(el.canvas, e.pointerId);
 
     if (wasSingleTap) {
       const pick = sceneApi.pickAtClientPoint(e.clientX, e.clientY);
@@ -1134,12 +1182,15 @@ function bindEvents() {
   );
 
   const handleResize = () => {
+    syncDockHeightVar();
     sceneApi.resize(el.stage.clientWidth, el.stage.clientHeight);
   };
   window.addEventListener("resize", handleResize);
   if (typeof ResizeObserver !== "undefined") {
     new ResizeObserver(handleResize).observe(el.stage);
+    if (el.bottomDock) new ResizeObserver(syncDockHeightVar).observe(el.bottomDock);
   }
+  syncDockHeightVar();
 
   document.addEventListener("visibilitychange", () => {
     const hidden = document.hidden;
