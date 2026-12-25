@@ -107,4 +107,9 @@ Local render engine: **`C:\Program Files\Blender Foundation\Blender 4.2\blender.
      - **X (`@pathfindr_app`):** Put direct UTM link in immediate self-reply #2 to protect native video reach.
      - **TikTok / IG:** Link in bio + clean plain-text `pathfindr.world/heavens` or `/prints`.
      - **YouTube Shorts:** Clickable UTM URL in description + pinned comment.
-- **Review Delivery:** Present rendered masters, contact sheets, and cover frames via clickable Google Drive links or Tailscale URLs (`https://kylepc.tail276c7c.ts.net:<port>`).
+- **Review Delivery & Permanent "Melting Pot" Queue Rule (MANDATORY):**
+  - Every newly QA-passed video master (+ custom 9:16 cover + contact sheet + `POST_PACK.md`) MUST be uploaded into the permanent Google Drive Melting Pot folder **`Pathfindr_Ready_To_Post_Queue`** via `python social-studio/scripts/drive_melting_pot.py upload ...` (folder ID & URL stored in `social-studio/DRIVE_MELTING_POT.json`).
+  - **Post-Publish Cleanup Rule:** The moment any video is published live across channels, IMMEDIATELY move it out of `Pathfindr_Ready_To_Post_Queue` into `Pathfindr_Posted_Archive` (`python social-studio/scripts/drive_melting_pot.py archive-posted --match "<episode>"`) so the Melting Pot ONLY ever holds fresh, unposted, ready-to-drop masters.
+  - Always present clickable Google Drive links or Tailscale URLs (`https://kylepc.tail276c7c.ts.net:<port>`).
+- **Dedicated Beat Coordinator & Zero-Overlap Audio Gate:** Every multi-beat or clip-remix episode MUST include a strict `beat_timeline.json` and programmatic overlap verifier (`assert prev_voice_end + 0.06 <= next_voice_start`) guaranteeing ZERO spoken-word overlap between `Leda`, `Laomedeia`, and YouTube/film soundbites.
+- **Workstation Hardware Watchdog:** Always run local Blender 4.2 EEVEE GPU renders through `python social-studio/scripts/hardware_guard.py run-gpu --tag <id> -- ...` (strictly `MAX_CONCURRENT = 1` Blender process, GPU `< 81°C`, RAM `< 86%`).
