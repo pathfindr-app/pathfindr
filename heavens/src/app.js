@@ -2174,6 +2174,35 @@ async function main() {
     }
   }
 
+  function resetInDrawerCameraForFocusSelection() {
+    if (!isMobileViewport() || !activeMobileSheet || isGuidedTourOpen) return;
+    const curZoom = toFiniteNumberOrNull(zenithZoom) ?? 1.0;
+    const curPanX = toFiniteNumberOrNull(zenithPanX) ?? 0;
+    const curPanY = toFiniteNumberOrNull(zenithPanY) ?? 0;
+    const needsZoomReset = Boolean(drawerSessionUserZoomed || Math.abs(curZoom - 1.0) > 0.015);
+    const hadPan = Boolean(drawerSessionUserPanned || Math.abs(curPanX) > 1e-4 || Math.abs(curPanY) > 1e-4);
+    zenithPanX = 0;
+    zenithPanY = 0;
+    engine.setPan(0, 0);
+    if (needsZoomReset) {
+      zenithZoom = 1.0;
+      engine.setZoom(1.0);
+      drawerSessionUserZoomed = false;
+      preDrawerZoomBaseline = 1.0;
+      preDrawerPanXBaseline = 0;
+      preDrawerPanYBaseline = 0;
+      canvas?.classList.toggle("is-zoomed", false);
+    } else if (hadPan && preDrawerZoomBaseline <= 1.02) {
+      preDrawerPanXBaseline = 0;
+      preDrawerPanYBaseline = 0;
+    }
+    drawerSessionUserPanned = false;
+    syncZoomUiState();
+    if (needsZoomReset || hadPan) {
+      syncMobileApertureCollar();
+    }
+  }
+
   function syncMobileDynamicMapScale(currentSheetH = null, metricsOverride = null) {
     const isMotion = Boolean(mobileSheetDragging || mobileSheetAnimRaf !== null);
     if (!isMobileViewport() || isGuidedTourOpen || isPrintStudioOpen || isTarotIntro || !activeMobileSheet || !mobileSheetEl || mobileSheetEl.hidden) {
@@ -6347,6 +6376,144 @@ async function main() {
       startOffset: curMin,
       endOffset: refMin,
       elapsedSec: 0,
+      startPerfMs: (typeof performance !== "undefined" ? performance.now() : Date.now()),
+      durationSec: 1.35,
+      label,
+    };
+    engine.wakeForPlayback?.();
+    return true;
+  }
+
+  function spinSkyToRevealAspect({ vecA = null, vecB = null, lonADeg = null, lonBDeg = null, label = "" } = {}) {
+    if (activeMode !== "local" || isGuidedTourOpen || !localBaseTime || isMultiDayMode() || appView === "wheel") {
+      return false;
+    }
+    if (
+      isMobileViewport()
+      && activeMobileSheet
+      && (activeMobileSheet === "journal" || ((engine.getApertureState?.()?.dissolveT ?? 0) >= 0.95))
+    ) {
+      return false;
+    }
+    const baseJd = localBaseTime.jdUtc;
+    const latRad = (localProfile.latDeg * Math.PI) / 180.0;
+    const sinLat = Math.sin(latRad);
+    const cosLat = Math.cos(latRad);
+    const rawOff = toFiniteNumberOrNull(renderedOffset) ?? 0;
+    const anchor6h = toFiniteNumberOrNull(local6hAnchorMin);
+    const curMin = (timelineSpan === "6h" && anchor6h !== null)
+      ? (((anchor6h + rawOff) % 1440) + 1440) % 1440
+      : rawOff;
+
+    const normalizeUnitVec3 = (v) => {
+      if (!Array.isArray(v) || v.length < 3) return null;
+      const vx = toFiniteNumberOrNull(v[0]);
+      const vy = toFiniteNumberOrNull(v[1]);
+      const vz = toFiniteNumberOrNull(v[2]);
+      if (vx === null || vy === null || vz === null) return null;
+      const len = Math.hypot(vx, vy, vz);
+      return len > 1e-6 ? [vx / len, vy / len, vz / len] : null;
+    };
+
+    const targetJdUtc = baseJd + curMin / 1440.0;
+    const targetJdTt = targetJdUtc + computeDeltaTSec(targetJdUtc) / 86400.0;
+    const oblDeg = trueObliquityDeg(targetJdTt);
+    const lonA = toFiniteNumberOrNull(lonADeg);
+    const lonB = toFiniteNumberOrNull(lonBDeg);
+    const uA = normalizeUnitVec3(vecA)
+      || (lonA !== null ? normalizeUnitVec3(eclipticLonLatToJ2000Vec(lonA, 0, targetJdUtc, oblDeg)) : null);
+    const uB = normalizeUnitVec3(vecB)
+      || (lonB !== null ? normalizeUnitVec3(eclipticLonLatToJ2000Vec(lonB, 0, targetJdUtc, oblDeg)) : null);
+
+    if (!uA && !uB) return false;
+    if (!uA || !uB) {
+      return spinSkyToRevealTarget({
+        vec: uA || uB,
+        lonDeg: uA ? lonA : lonB,
+        label,
+      });
+    }
+
+    const P = buildPrecessionNutationMatrix(targetJdUtc);
+    const pAx = P[0] * uA[0] + P[3] * uA[1] + P[6] * uA[2];
+    const pAy = P[1] * uA[0] + P[4] * uA[1] + P[7] * uA[2];
+    const pAz = P[2] * uA[0] + P[5] * uA[1] + P[8] * uA[2];
+    const pBx = P[0] * uB[0] + P[3] * uB[1] + P[6] * uB[2];
+    const pBy = P[1] * uB[0] + P[4] * uB[1] + P[7] * uB[2];
+    const pBz = P[2] * uB[0] + P[5] * uB[1] + P[8] * uB[2];
+
+    const evalPairEnuZ = (minOff) => {
+      const ts = computeTimeState({ jdUtc: baseJd + minOff / 1440.0, lonDeg: localProfile.lonDeg });
+      const lstRad = (ts.lstDeg * Math.PI) / 180.0;
+      const cL = Math.cos(lstRad);
+      const sL = Math.sin(lstRad);
+      const ux = cosLat * cL;
+      const uy = cosLat * sL;
+      return [
+        ux * pAx + uy * pAy + sinLat * pAz,
+        ux * pBx + uy * pBy + sinLat * pBz,
+      ];
+    };
+
+    const scorePair = (zA, zB) => {
+      const minZ = Math.min(zA, zB);
+      const maxZ = Math.max(zA, zB);
+      if (minZ >= 0.04) {
+        return 2.0 + minZ * 2.0 + 0.35 * (zA + zB);
+      }
+      if (maxZ >= 0.06) {
+        return maxZ + 0.15 * minZ;
+      }
+      return -10.0 + maxZ;
+    };
+
+    const [curZA, curZB] = evalPairEnuZ(curMin);
+    if (curZA >= 0.08 && curZB >= 0.08) return false; // Already nicely visible together above horizon
+
+    const curScore = scorePair(curZA, curZB);
+    let bestMin = curMin;
+    let bestScore = curScore;
+    let bestZA = curZA;
+    let bestZB = curZB;
+
+    for (let m = 0; m <= 1440; m += 15) {
+      const [zA, zB] = evalPairEnuZ(m);
+      const sc = scorePair(zA, zB);
+      if (sc > bestScore) {
+        bestScore = sc;
+        bestMin = m;
+        bestZA = zA;
+        bestZB = zB;
+      }
+    }
+
+    let refMin = bestMin;
+    for (let dm = -14; dm <= 14; dm += 2) {
+      const cand = Math.max(0, Math.min(1440, bestMin + dm));
+      const [zA, zB] = evalPairEnuZ(cand);
+      const sc = scorePair(zA, zB);
+      if (sc > bestScore) {
+        bestScore = sc;
+        refMin = cand;
+        bestZA = zA;
+        bestZB = zB;
+      }
+    }
+
+    if (Math.max(bestZA, bestZB) < 0.06) return false;
+    if (bestScore <= curScore + 0.08) return false;
+    if (Math.abs(refMin - curMin) < 4) return false;
+
+    if (timelineSpan !== "24h") setTimelineSpan("24h");
+    if (isPlaying) setPlaying(false);
+    const startOffset = toFiniteNumberOrNull(renderedOffset) ?? curMin;
+    if (Math.abs(refMin - startOffset) < 4) return false;
+
+    skySpinAnim = {
+      startOffset,
+      endOffset: refMin,
+      elapsedSec: 0,
+      startPerfMs: (typeof performance !== "undefined" ? performance.now() : Date.now()),
       durationSec: 1.35,
       label,
     };
@@ -13656,6 +13823,7 @@ async function main() {
         currentSkyState?.timeState?.jdUtc,
         currentSkyState?.timeState?.obliquityDeg
       );
+      if (isInitialOpen) resetInDrawerCameraForFocusSelection();
       engine.setMobileSheetFocusTarget?.(focusNatalVec ? { vec: focusNatalVec } : null);
       // Smoothly ease-in-out spin the sky to reveal below-horizon Natal placements when tapped!
       if (isInitialOpen && activeMode === "local" && !isMultiDayMode() && !isGuidedTourOpen) {
@@ -13826,8 +13994,30 @@ async function main() {
       };
       activeDemo.lastSpec = spec;
       engine.setSkyDemo?.(spec);
-      const aspectFocusVec = resolveTransitAspectFocusVec(vecAJ2000, vecBJ2000, lonADeg, lonBDeg);
-      engine.setMobileSheetFocusTarget?.(aspectFocusVec ? { vec: aspectFocusVec } : null);
+      const jdUtcForFocus = currentSkyState?.timeState?.jdUtc;
+      const oblDegForFocus = currentSkyState?.timeState?.obliquityDeg;
+      const normalizeFocusVec3 = (v) => {
+        if (!Array.isArray(v) || v.length < 3) return null;
+        const vx = toFiniteNumberOrNull(v[0]);
+        const vy = toFiniteNumberOrNull(v[1]);
+        const vz = toFiniteNumberOrNull(v[2]);
+        if (vx === null || vy === null || vz === null) return null;
+        const len = Math.hypot(vx, vy, vz);
+        return len > 1e-6 ? [vx / len, vy / len, vz / len] : null;
+      };
+      const focusVecA = normalizeFocusVec3(vecAJ2000)
+        || (lonADeg !== null ? normalizeFocusVec3(eclipticLonLatToJ2000Vec(lonADeg, 0, jdUtcForFocus, oblDegForFocus)) : null);
+      const focusVecB = normalizeFocusVec3(vecBJ2000)
+        || (lonBDeg !== null ? normalizeFocusVec3(eclipticLonLatToJ2000Vec(lonBDeg, 0, jdUtcForFocus, oblDegForFocus)) : null);
+      if (isInitialOpen) resetInDrawerCameraForFocusSelection();
+      engine.setMobileSheetFocusTarget?.(
+        (focusVecA && focusVecB)
+          ? { vecA: focusVecA, vecB: focusVecB }
+          : (focusVecA || focusVecB ? { vec: focusVecA || focusVecB } : null)
+      );
+      if (isInitialOpen && activeMode === "local" && !isMultiDayMode() && !isGuidedTourOpen && appView !== "wheel") {
+        spinSkyToRevealAspect({ vecA: focusVecA, vecB: focusVecB, lonADeg, lonBDeg, label: title });
+      }
 
       renderSkyDemoStage({
         kicker,
@@ -13890,6 +14080,7 @@ async function main() {
       const rxFocusVec = Array.isArray(rxPath) && rxPath.length > 0
         ? rxPath[Math.floor(rxPath.length / 2)]
         : null;
+      if (isInitialOpen) resetInDrawerCameraForFocusSelection();
       engine.setMobileSheetFocusTarget?.(rxFocusVec ? { vec: rxFocusVec } : null);
 
       const baseNarration = phase.narration(pName);
@@ -15976,13 +16167,27 @@ async function main() {
     return dirs[Math.round(norm / 22.5) % 16];
   }
 
-  function syncSkyFocusPin() {
+  function syncSkyFocusPin({ forceClearBelow = false } = {}) {
     if (!skyFocusPinEl || !skyFocusPinLabelEl || !skyFocusPinGlyphEl) return;
     // Fast idle early-exit when no focus pin candidate is active & pin is already hidden
     const hasPinCandidate = activeDemo?.kind === "natal_placement" || inspectedEntityIndex != null;
-    if (!hasPinCandidate && skyFocusPinEl.hidden && !skyFocusPinEl.dataset.mobileBelowSig && !activeDemo && lastFocusPinBusSig === "0||0|") {
+    if (!forceClearBelow && !hasPinCandidate && skyFocusPinEl.hidden && !skyFocusPinEl.dataset.mobileBelowSig && !activeDemo && lastFocusPinBusSig === "0||0|") {
       return;
     }
+    const clearMobileBelowWhisper = (force = false) => {
+      const whisperEl = isMobileViewport() ? document.getElementById("mobile-focus-whisper") : null;
+      const hasStaleDomBelow = Boolean(force && whisperEl && !whisperEl.hidden && /\bbelow\b/i.test(whisperEl.textContent || ""));
+      if (!skyFocusPinEl.dataset.mobileBelowSig && !hasStaleDomBelow) return;
+      delete skyFocusPinEl.dataset.mobileBelowSig;
+      if (isMobileViewport()) {
+        const aspectHeadline = activeDemo?.kind === "transit_aspect"
+          ? String(activeDemo?.meta?.hit?.headline || activeDemo?.meta?.hit?.title || "").trim()
+          : "";
+        const patch = { belowHorizonText: "" };
+        if (aspectHeadline) patch.title = aspectHeadline;
+        mobileInstruments?.syncFocusContext?.(patch, { merge: true });
+      }
+    };
     const syncFocusPinBusIfChanged = (visible, label) => {
       const pinWedges = extractActiveWedgesForBus();
       const wedgeSigns = pinWedges.map((w) => w.signName).filter(Boolean);
@@ -16011,6 +16216,7 @@ async function main() {
       currentView !== "zenith" ||
       !currentSkyState?.skyMatrix
     ) {
+      clearMobileBelowWhisper(forceClearBelow);
       hideFocusPin();
       return;
     }
@@ -16076,12 +16282,14 @@ async function main() {
     }
 
     if (!targetVec || !pinText) {
+      clearMobileBelowWhisper(forceClearBelow);
       hideFocusPin();
       return;
     }
 
     const horiz = projectJ2000ToLiveAltAz(targetVec, currentSkyState.skyMatrix);
     if (!horiz) {
+      clearMobileBelowWhisper(forceClearBelow);
       hideFocusPin();
       return;
     }
@@ -16118,12 +16326,16 @@ async function main() {
       if (isMobileViewport()) {
         hideFocusPin();
         const mobileBelowTxt = `${dipDeg}\u00b0 below ${compass}`;
-        const sigKey = `${pinText}|${mobileBelowTxt}`;
+        const aspectHeadline = activeDemo?.kind === "transit_aspect"
+          ? String(activeDemo?.meta?.hit?.headline || activeDemo?.meta?.hit?.title || "").trim()
+          : "";
+        const whisperTitle = aspectHeadline || pinText;
+        const sigKey = `${whisperTitle}|${mobileBelowTxt}`;
         if (skyFocusPinEl.dataset.mobileBelowSig !== sigKey) {
           skyFocusPinEl.dataset.mobileBelowSig = sigKey;
           mobileInstruments?.syncFocusContext?.({
             domain: activeDemo?.kind === "natal_placement" ? "natal" : "tonight",
-            title: pinText,
+            title: whisperTitle,
             belowHorizonText: mobileBelowTxt,
           }, { merge: true });
         }
@@ -16140,9 +16352,7 @@ async function main() {
       pinText = `${pinText} \u00b7 ${dipDeg}\u00b0 below ${compass}`;
       isBelowRim = true;
     } else {
-      if (skyFocusPinEl.dataset.mobileBelowSig) {
-        delete skyFocusPinEl.dataset.mobileBelowSig;
-      }
+      clearMobileBelowWhisper(forceClearBelow);
       // Above-horizon live planets AND natal placements already have crisp engraved WebGL icons + labels —
       // NEVER stamp a redundant DOM popup right next to them! (Below-horizon targets still get the rim pin.)
       if (isLivePlanetPin || activeDemo?.kind === "natal_placement") {
@@ -16227,14 +16437,14 @@ async function main() {
     syncFocusPinBusIfChanged(!skyFocusPinEl.hidden, pinText);
   }
 
-  function syncTargetStatusBanner() {
+  function syncTargetStatusBanner({ forceRefreshWhisper = false } = {}) {
     if (!skyTargetStatusEl || !skyTargetTextEl || !skyTargetIconEl) return;
     if (isTarotIntro || isGuidedTourOpen || document.body.classList.contains("is-onboarding-tour-open") || isPrintStudioOpen || isFsPureSky || skySight?.isActive?.()) {
       skyTargetStatusEl.hidden = true;
       document.body.classList.remove("has-sky-target-status");
       skyTargetStatusEl.classList.remove("is-below", "is-visible-body");
       engine.setSelectionReticle?.(null);
-      syncSkyFocusPin();
+      syncSkyFocusPin({ forceClearBelow: forceRefreshWhisper });
       return;
     }
 
@@ -16263,7 +16473,7 @@ async function main() {
             btnSkyTargetAction.hidden = false;
           }
           document.body.classList.add("has-sky-target-status");
-          syncSkyFocusPin();
+          syncSkyFocusPin({ forceClearBelow: forceRefreshWhisper });
           return;
         }
         skyTargetStatusEl.hidden = false;
@@ -16273,7 +16483,7 @@ async function main() {
         skyTargetTextEl.textContent = `${lbl}`;
         if (btnSkyTargetAction) btnSkyTargetAction.hidden = true;
         document.body.classList.add("has-sky-target-status");
-        syncSkyFocusPin();
+        syncSkyFocusPin({ forceClearBelow: forceRefreshWhisper });
         return;
       }
     }
@@ -16283,7 +16493,7 @@ async function main() {
       document.body.classList.remove("has-sky-target-status");
       skyTargetStatusEl.classList.remove("is-below", "is-visible-body");
       engine.setSelectionReticle?.(null);
-      syncSkyFocusPin();
+      syncSkyFocusPin({ forceClearBelow: forceRefreshWhisper });
       return;
     }
 
@@ -16294,7 +16504,7 @@ async function main() {
       document.body.classList.remove("has-sky-target-status");
       skyTargetStatusEl.classList.remove("is-below", "is-visible-body");
       engine.setSelectionReticle?.(null);
-      syncSkyFocusPin();
+      syncSkyFocusPin({ forceClearBelow: forceRefreshWhisper });
       return;
     }
 
@@ -16360,7 +16570,7 @@ async function main() {
         btnSkyTargetAction.hidden = false;
       }
     }
-    syncSkyFocusPin();
+    syncSkyFocusPin({ forceClearBelow: forceRefreshWhisper });
   }
 
   btnSkyTargetClear?.addEventListener("click", (e) => {
@@ -16599,6 +16809,9 @@ async function main() {
     syncInspectedTargetToStateBus(opts);
     if (isMobileViewport() && activeMobileSheet && !activeDemo) {
       if (inspectedEntityIndex != null) {
+        if (!opts?.preserveMobileSheetDom && !opts?.silent) {
+          resetInDrawerCameraForFocusSelection();
+        }
         const planetMatch = getAllLivePlanets(currentSkyState).find((p) => p.entityIndex === inspectedEntityIndex) || null;
         const conMatch = !planetMatch ? (catalogs?.constellationByEntity?.get?.(inspectedEntityIndex) || null) : null;
         const focusVec = (Array.isArray(planetMatch?.j2000Vec) && planetMatch.j2000Vec.length >= 3)
@@ -23820,7 +24033,10 @@ async function main() {
       if (skyDissolvedBehindSheet || mobileSheetDragging) {
         return false;
       }
-      skySpinAnim.elapsedSec += dt;
+      const spinNowMs = (typeof performance !== "undefined" ? performance.now() : Date.now());
+      skySpinAnim.elapsedSec = Number.isFinite(skySpinAnim.startPerfMs)
+        ? Math.max(0, (spinNowMs - skySpinAnim.startPerfMs) / 1000)
+        : (skySpinAnim.elapsedSec + dt);
       const t = Math.min(1.0, skySpinAnim.elapsedSec / Math.max(0.1, skySpinAnim.durationSec));
       const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
       const nextSpinOff = skySpinAnim.startOffset + (skySpinAnim.endOffset - skySpinAnim.startOffset) * eased;
@@ -23829,7 +24045,9 @@ async function main() {
       applySkyAtContinuousOffset(nextSpinOff, t < 1.0, t >= 1.0, { preserveMobileSheetDom: preserveSheetDom });
       if (t >= 1.0) {
         skySpinAnim = null;
-        syncTargetStatusBanner();
+        syncTargetStatusBanner({ forceRefreshWhisper: true });
+      } else {
+        syncSkyFocusPin();
       }
       syncLiveReadingInstruments(nowMs * 0.001);
       return true;

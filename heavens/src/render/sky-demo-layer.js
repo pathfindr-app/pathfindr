@@ -1055,19 +1055,28 @@ export function createSkyDemoLayer({ sharedUniforms }) {
     const vy = toFiniteNumberOrNull(target.vec[1]);
     const vz = toFiniteNumberOrNull(target.vec[2]);
     if (vx === null || vy === null || vz === null) return;
+    const len = Math.hypot(vx, vy, vz);
+    if (!Number.isFinite(len) || len <= 1e-6) return;
+    const ux = vx / len;
+    const uy = vy / len;
+    const uz = vz / len;
+    const normLabel = typeof target.label === "string" ? target.label.trim().toLowerCase() : "";
     const entry = {
       active: true,
-      vec: [vx, vy, vz],
+      vec: [ux, uy, uz],
       tone: target.tone || "gold",
       label: target.label || "",
       isBelow: Boolean(target.isBelow),
     };
     for (let i = 0; i < activeHorizonPullTargets.length; i++) {
-      const ex = activeHorizonPullTargets[i].vec;
-      const dot = ex[0] * vx + ex[1] * vy + ex[2] * vz;
-      if (dot > 0.9995 && activeHorizonPullTargets[i].tone === entry.tone) {
-        if (entry.isBelow && !activeHorizonPullTargets[i].isBelow) {
-          activeHorizonPullTargets[i].isBelow = true;
+      const existing = activeHorizonPullTargets[i];
+      const ex = existing.vec;
+      const existingNormLabel = typeof existing.label === "string" ? existing.label.trim().toLowerCase() : "";
+      const sameLabel = Boolean(normLabel && existingNormLabel && normLabel === existingNormLabel);
+      const dot = ex[0] * ux + ex[1] * uy + ex[2] * uz;
+      if (sameLabel || dot > 0.996) {
+        if (entry.isBelow && !existing.isBelow) {
+          existing.isBelow = true;
         }
         return;
       }

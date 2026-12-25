@@ -562,6 +562,9 @@ export function createHeavensEngine({
   let lastAppliedFocusWorldY = 0.0;
   let mobileSheetFocusVec = null; // null | Float64Array(3) J2000 unit vector for live spin re-projection
   const _mobileSheetFocusVecBuf = new Float64Array(3);
+  let mobileSheetFocusPairActive = false;
+  const _mobileSheetFocusVecABuf = new Float64Array(3);
+  const _mobileSheetFocusVecBBuf = new Float64Array(3);
   let wheelViewPaperOnly = false;
   const _topBlurTintScratch = [0.11, 0.10, 0.08];
   const _topBlurOpts = {
@@ -1541,6 +1544,7 @@ export function createHeavensEngine({
   let stageShiftYTarget = 0.0;
   let lastApertureWorldX = SHEET.discCxM;
   let lastApertureWorldY = SHEET.discCyM;
+  let lastStageZoomLocked = false;
 
   function clampPanForCurrentMode() {
     if (layoutMode === "stage") {
@@ -1589,6 +1593,7 @@ export function createHeavensEngine({
       (mobileSheetDynamicBounds.immersionT ?? 0) > 0.15
     );
     const stageZoomLocked = Boolean(stageCollarFrame && tracking.isApertureLocked && !isPushedInFullBleed);
+    lastStageZoomLocked = stageZoomLocked;
 
     const collarZ = (currentZStack?.typography?.zTop ?? 0.004) + 0.000030;
     const baseOrder = (currentZStack?.typography?.renderOrder ?? 19) + 2;
@@ -1616,15 +1621,21 @@ export function createHeavensEngine({
       worldRim.visible = !stageZoomLocked;
     }
 
-    // Bind both glowing horizonPullMeshes to the locked circular viewport border in stage mode,
-    // while preserving 16x20 plate print/tarot mode cleanly
+    // Bind glowing horizonPullMeshes strictly to the locked circular viewport border ONLY when stageZoomLocked === true;
+    // whenever stageZoomLocked === false (resting 1.0x, zoomed out < 1.0, or pushed-in full-bleed), weld strictly to the
+    // real world horizon disc at (SHEET.discCxM, SHEET.discCyM) with scale 1.0 and uPullCollarZoom = 1.0!
     for (let sIdx = 0; sIdx < horizonPullSlots.length; sIdx++) {
       const slot = horizonPullSlots[sIdx];
-      if (stageCollarFrame) {
+      if (stageZoomLocked) {
         slot.mesh.position.set(ax, ay, collarZ + 0.000032 + sIdx * 0.000003);
         slot.mesh.scale.set(tracking.collarScale, tracking.collarScale, 1.0);
         slot.mesh.renderOrder = baseOrder + 3 + sIdx;
         slot.mat.uniforms.uPullCollarZoom.value = tracking.zoom;
+      } else if (stageCollarFrame) {
+        slot.mesh.position.set(SHEET.discCxM, SHEET.discCyM, collarZ + 0.000032 + sIdx * 0.000003);
+        slot.mesh.scale.set(1.0, 1.0, 1.0);
+        slot.mesh.renderOrder = baseOrder + 3 + sIdx;
+        slot.mat.uniforms.uPullCollarZoom.value = 1.0;
       } else {
         const platePullZ = currentZStack?.neatline ? (currentZStack.neatline.zTop + 0.000008) : 0.00022;
         slot.mesh.position.set(SHEET.discCxM, SHEET.discCyM, platePullZ + sIdx * 0.000003);
@@ -2054,26 +2065,50 @@ export function createHeavensEngine({
     }
 
     // Smooth target-framing pan when mobile sheet is pushed in (immersionT > 0.01):
-    // centers ANY northern, southern, eastern, or western placement cleanly inside [topY..cutoffPx]
+    // strictly clamped to zero-void centering bounds inside the visible strip [topSafePx..cutoffPx]
     // while keeping 0.000px C0 continuity at immersionT === 0!
     if (isDynImmersedMobile) {
-      const immT = Math.max(0, Math.min(1, mobileSheetDynamicBounds.immersionT ?? 0));
+      const rawImm = toFiniteNumberOrNull(mobileSheetDynamicBounds?.immersionT);
+      const immT = Math.max(0, Math.min(1, rawImm ?? 0));
       const immEased = immT * immT * (3.0 - 2.0 * immT);
-      const effHalfW = halfW * invZ;
-      let shiftX = mobileSheetFocusCurX;
-      let shiftY = mobileSheetFocusCurY;
-      const maxFocusShiftX = Math.max(0.03, SHEET.discRM - effHalfW * 0.55);
-      if (shiftX > maxFocusShiftX) shiftX = maxFocusShiftX;
-      else if (shiftX < -maxFocusShiftX) shiftX = -maxFocusShiftX;
-      const maxFocusR = SHEET.discRM * 0.92;
-      const focusDist = Math.hypot(shiftX, shiftY);
+      const visHalfW = halfW * invZ;
+      const rawTopY = toFiniteNumberOrNull(mobileSheetDynamicBounds?.topSafePx) ?? 0;
+      const rawBotY =
+        toFiniteNumberOrNull(mobileSheetDynamicBounds?.cutoffPx) ??
+        toFiniteNumberOrNull(mobileSheetDynamicBounds?.bottomEdgePx) ??
+        (viewportH * 0.45);
+      const visStripH = Math.max(60, Math.min(viewportH, rawBotY - rawTopY));
+      const visStripHalfH = (visStripH / Math.max(1, viewportH)) * (halfH * invZ);
+
+      // Project focus vector into the camera's orthonormal screen basis (right, up) BEFORE clamping
+      // so compassBearingDeg twist NEVER leaks vertical strip pan into screen-X!
+      const rawFocusX = toFiniteNumberOrNull(mobileSheetFocusCurX) ?? 0.0;
+      const rawFocusY = toFiniteNumberOrNull(mobileSheetFocusCurY) ?? 0.0;
+      let screenShiftX = rawFocusX * rightX + rawFocusY * rightY;
+      let screenShiftY = rawFocusX * upX + rawFocusY * upY;
+
+      const maxFocusShiftY = Math.max(0.0, SHEET.discRM - visStripHalfH * 0.94);
+      if (screenShiftY > maxFocusShiftY) screenShiftY = maxFocusShiftY;
+      else if (screenShiftY < -maxFocusShiftY) screenShiftY = -maxFocusShiftY;
+
+      // Circular rim horizontal chord half-width at upper/lower edge of the visible strip:
+      // prevents exposing empty black corner wedges when vertically panned near the rim!
+      const yEdge = Math.min(SHEET.discRM * 0.95, Math.abs(screenShiftY) + visStripHalfH * 0.72);
+      const chordHalfW = Math.sqrt(Math.max(0.0, SHEET.discRM * SHEET.discRM - yEdge * yEdge));
+      const maxFocusShiftX = Math.min(SHEET.discRM * 0.08, Math.max(0.0, chordHalfW - visHalfW * 0.98));
+
+      if (screenShiftX > maxFocusShiftX) screenShiftX = maxFocusShiftX;
+      else if (screenShiftX < -maxFocusShiftX) screenShiftX = -maxFocusShiftX;
+
+      const maxFocusR = SHEET.discRM * 0.62;
+      const focusDist = Math.hypot(screenShiftX, screenShiftY);
       if (focusDist > maxFocusR && focusDist > 1e-6) {
         const s = maxFocusR / focusDist;
-        shiftX *= s;
-        shiftY *= s;
+        screenShiftX *= s;
+        screenShiftY *= s;
       }
-      lastAppliedFocusWorldX = shiftX * immEased;
-      lastAppliedFocusWorldY = shiftY * immEased;
+      lastAppliedFocusWorldX = (rightX * screenShiftX + upX * screenShiftY) * immEased;
+      lastAppliedFocusWorldY = (rightY * screenShiftX + upY * screenShiftY) * immEased;
       camCenterX += lastAppliedFocusWorldX;
       camCenterY += lastAppliedFocusWorldY;
     } else {
@@ -2588,38 +2623,70 @@ export function createHeavensEngine({
     return _cachedResolverCtx;
   }
 
-  function reprojectMobileSheetFocusVec() {
-    if (!mobileSheetFocusActive || !mobileSheetFocusVec) return;
-    const ex = mobileSheetFocusVec[0];
-    const ey = mobileSheetFocusVec[1];
-    const ez = mobileSheetFocusVec[2];
-    const e = sharedUniforms.uSkyMatrix.value.elements;
+  function projectJ2000ToStereoUv(ex, ey, ez, e) {
     const enuX = e[0] * ex + e[3] * ey + e[6] * ez;
     const enuY = e[1] * ex + e[4] * ey + e[7] * ez;
     const enuZ = e[2] * ex + e[5] * ey + e[8] * ez;
-    let u;
-    let v;
-    if (enuZ > -0.05) {
-      const denom = 1.0 + Math.max(0.0, enuZ);
-      u = -enuX / denom;
-      v = enuY / denom;
-      const r = Math.hypot(u, v);
-      if (r > 0.96) {
-        u = (u / r) * 0.96;
-        v = (v / r) * 0.96;
-      }
-    } else {
-      const hLen = Math.hypot(enuX, enuY);
-      if (hLen > 1e-5) {
-        u = (-enuX / hLen) * 0.92;
-        v = (enuY / hLen) * 0.92;
-      } else {
-        u = 0.0;
-        v = -0.92;
-      }
+    if (!Number.isFinite(enuX) || !Number.isFinite(enuY) || !Number.isFinite(enuZ)) {
+      return { above: false, enuZ: -1.0, u: 0.0, v: 0.0 };
     }
-    mobileSheetFocusTargetX = u * SHEET.discRM;
-    mobileSheetFocusTargetY = v * SHEET.discRM;
+    if (enuZ <= -0.02) {
+      return { above: false, enuZ, u: 0.0, v: 0.0 };
+    }
+    const denom = 1.0 + Math.max(0.0, enuZ);
+    let u = -enuX / denom;
+    let v = enuY / denom;
+    const r = Math.hypot(u, v);
+    if (r > 0.94 && r > 1e-9) {
+      u = (u / r) * 0.94;
+      v = (v / r) * 0.94;
+    }
+    return { above: true, enuZ, u, v };
+  }
+
+  function reprojectMobileSheetFocusVec() {
+    if (!mobileSheetFocusActive) return;
+    const e = sharedUniforms.uSkyMatrix.value.elements;
+    if (mobileSheetFocusPairActive) {
+      const pA = projectJ2000ToStereoUv(
+        _mobileSheetFocusVecABuf[0],
+        _mobileSheetFocusVecABuf[1],
+        _mobileSheetFocusVecABuf[2],
+        e
+      );
+      const pB = projectJ2000ToStereoUv(
+        _mobileSheetFocusVecBBuf[0],
+        _mobileSheetFocusVecBBuf[1],
+        _mobileSheetFocusVecBBuf[2],
+        e
+      );
+      let u = 0.0;
+      let v = 0.0;
+      if (pA.above && pB.above) {
+        u = 0.5 * (pA.u + pB.u);
+        v = 0.5 * (pA.v + pB.v);
+      } else if (pA.above) {
+        u = pA.u;
+        v = pA.v;
+      } else if (pB.above) {
+        u = pB.u;
+        v = pB.v;
+      }
+      // If neither body is above the horizon, target (0, 0) to keep the map DEAD CENTER
+      mobileSheetFocusTargetX = u * SHEET.discRM;
+      mobileSheetFocusTargetY = v * SHEET.discRM;
+      return;
+    }
+    if (!mobileSheetFocusVec) return;
+    const p = projectJ2000ToStereoUv(
+      mobileSheetFocusVec[0],
+      mobileSheetFocusVec[1],
+      mobileSheetFocusVec[2],
+      e
+    );
+    // Below-horizon single target (enuZ <= -0.02) targets (0, 0) so the map stays DEAD CENTER
+    mobileSheetFocusTargetX = p.above ? p.u * SHEET.discRM : 0.0;
+    mobileSheetFocusTargetY = p.above ? p.v * SHEET.discRM : 0.0;
   }
 
   function setSkyState(skyState, options = {}) {
@@ -3391,9 +3458,24 @@ export function createHeavensEngine({
     dirty = true;
   }
 
+  function writeNormalizedFocusVec(rawVec, outBuf) {
+    if (!rawVec || rawVec.length < 3) return false;
+    const vx = toFiniteNumberOrNull(rawVec[0]);
+    const vy = toFiniteNumberOrNull(rawVec[1]);
+    const vz = toFiniteNumberOrNull(rawVec[2]);
+    if (vx === null || vy === null || vz === null) return false;
+    const len = Math.hypot(vx, vy, vz);
+    if (!Number.isFinite(len) || len <= 1e-6) return false;
+    outBuf[0] = vx / len;
+    outBuf[1] = vy / len;
+    outBuf[2] = vz / len;
+    return true;
+  }
+
   function setMobileSheetFocusTarget(targetOrNull) {
     if (!targetOrNull || typeof targetOrNull !== "object") {
       mobileSheetFocusActive = false;
+      mobileSheetFocusPairActive = false;
       mobileSheetFocusVec = null;
       mobileSheetFocusTargetX = 0.0;
       mobileSheetFocusTargetY = 0.0;
@@ -3401,32 +3483,59 @@ export function createHeavensEngine({
       markDirty();
       return;
     }
-    const rawVec = targetOrNull.vec;
-    if (rawVec && rawVec.length >= 3) {
-      const vx = toFiniteNumberOrNull(rawVec[0]);
-      const vy = toFiniteNumberOrNull(rawVec[1]);
-      const vz = toFiniteNumberOrNull(rawVec[2]);
-      if (vx !== null && vy !== null && vz !== null) {
-        const len = Math.hypot(vx, vy, vz);
-        if (len > 1e-6) {
-          _mobileSheetFocusVecBuf[0] = vx / len;
-          _mobileSheetFocusVecBuf[1] = vy / len;
-          _mobileSheetFocusVecBuf[2] = vz / len;
-          mobileSheetFocusVec = _mobileSheetFocusVecBuf;
-          mobileSheetFocusActive = true;
-          reprojectMobileSheetFocusVec();
-          if (targetOrNull.immediate) {
-            mobileSheetFocusCurX = mobileSheetFocusTargetX;
-            mobileSheetFocusCurY = mobileSheetFocusTargetY;
-            mobileSheetFocusSettling = false;
-            const st = bloomPipeline.getStatus();
-            updateCameras(st.width, st.height);
-          }
-          selectionRenderPending = true;
-          markDirty();
-          return;
-        }
+    const hasPairA = writeNormalizedFocusVec(targetOrNull.vecA, _mobileSheetFocusVecABuf);
+    const hasPairB = writeNormalizedFocusVec(targetOrNull.vecB, _mobileSheetFocusVecBBuf);
+    if (hasPairA && hasPairB) {
+      mobileSheetFocusPairActive = true;
+      mobileSheetFocusVec = null;
+      mobileSheetFocusActive = true;
+      reprojectMobileSheetFocusVec();
+      if (targetOrNull.immediate) {
+        mobileSheetFocusCurX = mobileSheetFocusTargetX;
+        mobileSheetFocusCurY = mobileSheetFocusTargetY;
+        mobileSheetFocusSettling = false;
+        const st = bloomPipeline.getStatus();
+        updateCameras(st.width, st.height);
       }
+      selectionRenderPending = true;
+      markDirty();
+      return;
+    }
+    if (hasPairA || hasPairB) {
+      const src = hasPairA ? _mobileSheetFocusVecABuf : _mobileSheetFocusVecBBuf;
+      _mobileSheetFocusVecBuf[0] = src[0];
+      _mobileSheetFocusVecBuf[1] = src[1];
+      _mobileSheetFocusVecBuf[2] = src[2];
+      mobileSheetFocusPairActive = false;
+      mobileSheetFocusVec = _mobileSheetFocusVecBuf;
+      mobileSheetFocusActive = true;
+      reprojectMobileSheetFocusVec();
+      if (targetOrNull.immediate) {
+        mobileSheetFocusCurX = mobileSheetFocusTargetX;
+        mobileSheetFocusCurY = mobileSheetFocusTargetY;
+        mobileSheetFocusSettling = false;
+        const st = bloomPipeline.getStatus();
+        updateCameras(st.width, st.height);
+      }
+      selectionRenderPending = true;
+      markDirty();
+      return;
+    }
+    if (writeNormalizedFocusVec(targetOrNull.vec, _mobileSheetFocusVecBuf)) {
+      mobileSheetFocusPairActive = false;
+      mobileSheetFocusVec = _mobileSheetFocusVecBuf;
+      mobileSheetFocusActive = true;
+      reprojectMobileSheetFocusVec();
+      if (targetOrNull.immediate) {
+        mobileSheetFocusCurX = mobileSheetFocusTargetX;
+        mobileSheetFocusCurY = mobileSheetFocusTargetY;
+        mobileSheetFocusSettling = false;
+        const st = bloomPipeline.getStatus();
+        updateCameras(st.width, st.height);
+      }
+      selectionRenderPending = true;
+      markDirty();
+      return;
     }
     const rawU = toFiniteNumberOrNull(targetOrNull.u);
     const rawV = toFiniteNumberOrNull(targetOrNull.v);
@@ -3438,6 +3547,7 @@ export function createHeavensEngine({
         u = (u / r) * 0.98;
         v = (v / r) * 0.98;
       }
+      mobileSheetFocusPairActive = false;
       mobileSheetFocusVec = null;
       mobileSheetFocusTargetX = u * SHEET.discRM;
       mobileSheetFocusTargetY = v * SHEET.discRM;
@@ -3454,6 +3564,7 @@ export function createHeavensEngine({
       return;
     }
     mobileSheetFocusActive = false;
+    mobileSheetFocusPairActive = false;
     mobileSheetFocusVec = null;
     mobileSheetFocusTargetX = 0.0;
     mobileSheetFocusTargetY = 0.0;
@@ -3485,6 +3596,7 @@ export function createHeavensEngine({
       zenithPanY += wy;
     }
     mobileSheetFocusActive = false;
+    mobileSheetFocusPairActive = false;
     mobileSheetFocusVec = null;
     mobileSheetFocusTargetX = 0.0;
     mobileSheetFocusTargetY = 0.0;
@@ -3700,6 +3812,82 @@ export function createHeavensEngine({
     };
   }
 
+  const _orthoProjVec = new THREE.Vector3();
+  function projectWorldToOrthoScreenPx(xM, yM, zM = 0) {
+    const sx = toFiniteNumberOrNull(xM);
+    const sy = toFiniteNumberOrNull(yM);
+    const sz = toFiniteNumberOrNull(zM) ?? 0;
+    if (sx === null || sy === null) {
+      return { x: NaN, y: NaN, ndcX: NaN, ndcY: NaN, visible: false };
+    }
+    orthoCam.updateMatrixWorld();
+    _orthoProjVec.set(sx, sy, sz).project(orthoCam);
+    const rect = getCachedCanvasRect();
+    const w = rect.width || canvas.clientWidth || canvas.width || 1;
+    const h = rect.height || canvas.clientHeight || canvas.height || 1;
+    const ndcX = _orthoProjVec.x;
+    const ndcY = _orthoProjVec.y;
+    const x = rect.left + (ndcX * 0.5 + 0.5) * w;
+    const y = rect.top + (-ndcY * 0.5 + 0.5) * h;
+    const visible =
+      Number.isFinite(ndcX) &&
+      Number.isFinite(ndcY) &&
+      ndcX >= -1.0 &&
+      ndcX <= 1.0 &&
+      ndcY >= -1.0 &&
+      ndcY <= 1.0 &&
+      _orthoProjVec.z >= -1.0 &&
+      _orthoProjVec.z <= 1.0;
+    return { x, y, ndcX, ndcY, visible };
+  }
+
+  function projectJ2000ToScreenPx(vec3) {
+    if (!vec3) {
+      return { visible: false, enuZ: null, xPx: null, yPx: null, u: null, v: null };
+    }
+    const isSeq = Array.isArray(vec3) || ArrayBuffer.isView(vec3);
+    const vx = toFiniteNumberOrNull(isSeq ? vec3[0] : vec3.x);
+    const vy = toFiniteNumberOrNull(isSeq ? vec3[1] : vec3.y);
+    const vz = toFiniteNumberOrNull(isSeq ? vec3[2] : vec3.z);
+    if (vx === null || vy === null || vz === null) {
+      return { visible: false, enuZ: null, xPx: null, yPx: null, u: null, v: null };
+    }
+    const len = Math.hypot(vx, vy, vz);
+    if (!Number.isFinite(len) || len <= 1e-6) {
+      return { visible: false, enuZ: null, xPx: null, yPx: null, u: null, v: null };
+    }
+    const ex = vx / len;
+    const ey = vy / len;
+    const ez = vz / len;
+    const e = sharedUniforms.uSkyMatrix.value.elements;
+    const enuX = e[0] * ex + e[3] * ey + e[6] * ez;
+    const enuY = e[1] * ex + e[4] * ey + e[7] * ez;
+    const enuZ = e[2] * ex + e[5] * ey + e[8] * ez;
+    if (!Number.isFinite(enuX) || !Number.isFinite(enuY) || !Number.isFinite(enuZ)) {
+      return { visible: false, enuZ: null, xPx: null, yPx: null, u: null, v: null };
+    }
+    if (enuZ < 0.0) {
+      const hLen = Math.hypot(enuX, enuY);
+      const u = hLen > 1e-6 ? -enuX / hLen : 0.0;
+      const v = hLen > 1e-6 ? enuY / hLen : 0.0;
+      return { visible: false, enuZ, xPx: null, yPx: null, u, v };
+    }
+    const denom = 1.0 + enuZ;
+    const u = -enuX / denom;
+    const v = enuY / denom;
+    const [txM, tyM] = uvToMeters(u, v);
+    const proj = projectWorldToOrthoScreenPx(txM, tyM, 0);
+    const finiteProj = Number.isFinite(proj.x) && Number.isFinite(proj.y);
+    return {
+      visible: Boolean(finiteProj && proj.visible),
+      enuZ,
+      xPx: finiteProj ? proj.x : null,
+      yPx: finiteProj ? proj.y : null,
+      u,
+      v,
+    };
+  }
+
   function getApertureState() {
     const b = getPosterScreenBounds();
     const tracking = computeCollarTrackingState({
@@ -3718,18 +3906,81 @@ export function createHeavensEngine({
       layoutMode === "stage" && !cleanPrintActive && cameraBlend <= 0.05 && tracking.isApertureLocked && !isPushedInFullBleed
     );
     const worldRim = layoutInstance?.root?.getObjectByName?.("heavens_horizon_rim") || null;
+
+    const worldDiscCenterProj = projectWorldToOrthoScreenPx(SHEET.discCxM, SHEET.discCyM, 0);
+    const worldDiscEdgeProj = projectWorldToOrthoScreenPx(SHEET.discCxM + SHEET.discRM, SHEET.discCyM, 0);
+    const worldDiscOuterEdgeProj = projectWorldToOrthoScreenPx(SHEET.discCxM + SHEET.discOuterRimRM, SHEET.discCyM, 0);
+    const worldDiscCenterScreenX = Number.isFinite(worldDiscCenterProj.x) ? worldDiscCenterProj.x : null;
+    const worldDiscCenterScreenY = Number.isFinite(worldDiscCenterProj.y) ? worldDiscCenterProj.y : null;
+    const worldDiscRadiusPx = (
+      worldDiscCenterScreenX !== null &&
+      worldDiscCenterScreenY !== null &&
+      Number.isFinite(worldDiscEdgeProj.x) &&
+      Number.isFinite(worldDiscEdgeProj.y)
+    )
+      ? Math.hypot(worldDiscEdgeProj.x - worldDiscCenterScreenX, worldDiscEdgeProj.y - worldDiscCenterScreenY)
+      : null;
+    const worldDiscOuterRadiusPx = (
+      worldDiscCenterScreenX !== null &&
+      worldDiscCenterScreenY !== null &&
+      Number.isFinite(worldDiscOuterEdgeProj.x) &&
+      Number.isFinite(worldDiscOuterEdgeProj.y)
+    )
+      ? Math.hypot(worldDiscOuterEdgeProj.x - worldDiscCenterScreenX, worldDiscOuterEdgeProj.y - worldDiscCenterScreenY)
+      : null;
+
+    const primaryPullMesh = horizonPullSlots[0]?.mesh || null;
+    const horizonPullAnchorWorldX = toFiniteNumberOrNull(primaryPullMesh?.position?.x) ?? SHEET.discCxM;
+    const horizonPullAnchorWorldY = toFiniteNumberOrNull(primaryPullMesh?.position?.y) ?? SHEET.discCyM;
+    const horizonPullAnchorWorldZ = toFiniteNumberOrNull(primaryPullMesh?.position?.z) ?? 0;
+    const horizonPullScale = toFiniteNumberOrNull(primaryPullMesh?.scale?.x) ?? 1.0;
+    const pullCenterProj = projectWorldToOrthoScreenPx(
+      horizonPullAnchorWorldX,
+      horizonPullAnchorWorldY,
+      horizonPullAnchorWorldZ
+    );
+    const pullEdgeProj = projectWorldToOrthoScreenPx(
+      horizonPullAnchorWorldX + SHEET.discRM * horizonPullScale,
+      horizonPullAnchorWorldY,
+      horizonPullAnchorWorldZ
+    );
+    const horizonPullRingCenterScreenX = Number.isFinite(pullCenterProj.x) ? pullCenterProj.x : null;
+    const horizonPullRingCenterScreenY = Number.isFinite(pullCenterProj.y) ? pullCenterProj.y : null;
+    const horizonPullRingRadiusPx = (
+      horizonPullRingCenterScreenX !== null &&
+      horizonPullRingCenterScreenY !== null &&
+      Number.isFinite(pullEdgeProj.x) &&
+      Number.isFinite(pullEdgeProj.y)
+    )
+      ? Math.hypot(pullEdgeProj.x - horizonPullRingCenterScreenX, pullEdgeProj.y - horizonPullRingCenterScreenY)
+      : null;
+
     return {
       zoom: zenithZoom,
       panX: zenithPanX,
       panY: zenithPanY,
       compassBearingDeg,
       apertureLocked,
+      stageZoomLocked: lastStageZoomLocked,
       collarVisible: lockedApertureCollarGroup.visible,
       collarScale: tracking.collarScale,
       collarWorldX: lockedApertureCollarGroup.position.x,
       collarWorldY: lockedApertureCollarGroup.position.y,
       maskCounterRotationRad: lockedApertureMaskMesh.rotation.z,
       worldHorizonRimHidden: Boolean(worldRim && worldRim.visible === false),
+      worldDiscCenterScreenX,
+      worldDiscCenterScreenY,
+      worldDiscRadiusPx,
+      worldDiscOuterRadiusPx,
+      horizonPullUsesLockedCollar: lastStageZoomLocked,
+      horizonPullAnchorWorldX,
+      horizonPullAnchorWorldY,
+      horizonPullScale,
+      horizonPullRingCenterScreenX,
+      horizonPullRingCenterScreenY,
+      horizonPullRingRadiusPx,
+      mobileSheetFocusAppliedX: lastAppliedFocusWorldX,
+      mobileSheetFocusAppliedY: lastAppliedFocusWorldY,
       tracking,
       discCenterX: b.discCenterX,
       discCenterY: b.discCenterY,
@@ -4351,26 +4602,60 @@ export function createHeavensEngine({
     skyDemoLayer.update(sharedUniforms.uSkyMatrix.value, dt, getSkyDemoResolverCtx());
     layoutInstance?.stepAnimations?.(dt);
 
-    // Horizon-Circle Directional Pull Shader (2 simultaneous slots for below-horizon OR zoomed-offscreen targets,
+    // Horizon-Circle Directional Pull Shader (2 simultaneous slots for below-horizon OR locked-collar offscreen targets,
     // works accurately under any compassBearingDeg rotation!)
     {
       const candidates = [];
+      const pushUniquePullCandidate = (cand) => {
+        if (!cand || candidates.length >= 2) return;
+        const rv = cand.vec;
+        if (!rv || rv.length < 3) return;
+        const vx = toFiniteNumberOrNull(rv[0]);
+        const vy = toFiniteNumberOrNull(rv[1]);
+        const vz = toFiniteNumberOrNull(rv[2]);
+        if (vx === null || vy === null || vz === null) return;
+        const len = Math.hypot(vx, vy, vz);
+        if (!Number.isFinite(len) || len <= 1e-6) return;
+        const ux = vx / len;
+        const uy = vy / len;
+        const uz = vz / len;
+        const normLabel = typeof cand.label === "string" ? cand.label.trim().toLowerCase() : "";
+        for (let j = 0; j < candidates.length; j++) {
+          const prev = candidates[j];
+          if (normLabel && prev._normLabel && normLabel === prev._normLabel) {
+            return;
+          }
+          const dot = prev._ux * ux + prev._uy * uy + prev._uz * uz;
+          if (dot > 0.996) {
+            return;
+          }
+        }
+        candidates.push({
+          ...cand,
+          vec: [ux, uy, uz],
+          _ux: ux,
+          _uy: uy,
+          _uz: uz,
+          _normLabel: normLabel,
+        });
+      };
+
       if (!cleanPrintActive) {
         if (explicitHorizonPull?.vec) {
-          candidates.push(explicitHorizonPull);
+          pushUniquePullCandidate(explicitHorizonPull);
         }
         const demoTargets = skyDemoLayer.getHorizonPullTargets?.();
         if (Array.isArray(demoTargets) && demoTargets.length > 0) {
           for (let i = 0; i < demoTargets.length && candidates.length < 2; i++) {
             const dtItem = demoTargets[i];
             if (dtItem?.active && Array.isArray(dtItem.vec) && dtItem.vec.length >= 3) {
-              candidates.push(dtItem);
+              pushUniquePullCandidate(dtItem);
             }
           }
         } else if (candidates.length === 0) {
           const demoPull = skyDemoLayer.getHorizonPullTarget?.();
           if (demoPull?.active && Array.isArray(demoPull.vec)) {
-            candidates.push(demoPull);
+            pushUniquePullCandidate(demoPull);
           }
         }
         if (candidates.length === 0 && focus.isActive()) {
@@ -4386,7 +4671,7 @@ export function createHeavensEngine({
             if (idx >= 100 && idx <= 109 && Array.isArray(planetsList)) {
               const pl = planetsList.find((p) => Number(p.entityIndex) === idx);
               if (pl && Array.isArray(pl.j2000Vec)) {
-                candidates.push({
+                pushUniquePullCandidate({
                   vec: pl.j2000Vec,
                   tone: pl.isRetrograde ? "retrograde" : (candidates.length === 0 ? "gold" : "cyan"),
                   label: pl.name,
@@ -4397,7 +4682,7 @@ export function createHeavensEngine({
                 || constellationLayer.getEntityJ2000Centroid?.(idx);
               if (cv) {
                 const cMeta = catalogs?.constellationByEntity?.get?.(idx);
-                candidates.push({ vec: cv, tone: "gold", label: cMeta?.name || "" });
+                pushUniquePullCandidate({ vec: cv, tone: "gold", label: cMeta?.name || "" });
               }
             }
           }
@@ -4412,6 +4697,7 @@ export function createHeavensEngine({
       const uPy = activePullBearing !== null ? Math.cos(bearRadPull) : 1.0;
       const rPx = uPy;
       const rPy = -uPx;
+      const allowOffscreenPull = lastStageZoomLocked || layoutMode !== "stage";
 
       let anyPullSettling = false;
       for (let sIdx = 0; sIdx < horizonPullSlots.length; sIdx++) {
@@ -4436,7 +4722,7 @@ export function createHeavensEngine({
 
           let offscreenStrength = 0.0;
           let offscreenAngle = slot.angleCur;
-          if (enuZ >= -0.01 && cameraMode === "zenith" && zenithZoom > 1.02) {
+          if (allowOffscreenPull && enuZ >= -0.01 && cameraMode === "zenith" && zenithZoom > 1.02) {
             const inv = 1.0 / (1.0 + Math.max(0.0, enuZ));
             const [txM, tyM] = uvToMeters(-enuX * inv, enuY * inv);
             const camCx = orthoCam.position.x;
@@ -4938,13 +5224,18 @@ export function createHeavensEngine({
 
   function getActiveHorizonPullMarkers() {
     if (cleanPrintActive) return [];
+    const safeZoom = Math.max(0.5, Math.min(10.0, toFiniteNumberOrNull(zenithZoom) ?? 1.0));
+    const anchorX = lastStageZoomLocked ? lastApertureWorldX : SHEET.discCxM;
+    const anchorY = lastStageZoomLocked ? lastApertureWorldY : SHEET.discCyM;
+    const anchorScale = lastStageZoomLocked ? (1.0 / safeZoom) : 1.0;
     const out = [];
     for (let i = 0; i < horizonPullSlots.length; i++) {
       const slot = horizonPullSlots[i];
       if (!slot.mesh.visible || slot.strengthCur <= 0.01) continue;
-      const worldX = slot.mesh.position.x + Math.cos(slot.angleCur) * SHEET.discOuterRimRM * slot.mesh.scale.x;
-      const worldY = slot.mesh.position.y + Math.sin(slot.angleCur) * SHEET.discOuterRimRM * slot.mesh.scale.y;
-      const proj = projectWorldToClient(worldX, worldY, slot.mesh.position.z);
+      const worldX = anchorX + Math.cos(slot.angleCur) * SHEET.discOuterRimRM * anchorScale;
+      const worldY = anchorY + Math.sin(slot.angleCur) * SHEET.discOuterRimRM * anchorScale;
+      const proj = projectWorldToOrthoScreenPx(worldX, worldY, slot.mesh.position.z);
+      if (!Number.isFinite(proj.x) || !Number.isFinite(proj.y)) continue;
       out.push({
         angleRad: Number(slot.angleCur.toFixed(4)),
         screenX: Number(proj.x.toFixed(1)),
@@ -5091,6 +5382,7 @@ export function createHeavensEngine({
     setCompassBearing,
     getCompassBearing,
     projectWorldToClient,
+    projectJ2000ToScreenPx,
     setMacroOrbit,
     setRakingLightOffset,
     focus,

@@ -1131,3 +1131,91 @@ test("Wave 2 ux27 SSOT Integration: View sliders/toggles & store CTA, Compass no
     assert.match(appSrc, new RegExp(`${cb}:\\s*\\(`), `app.js must wire ${cb} into createOnboardingTourController`);
   }
 });
+
+test("V2 Aspect Framing & Camera Reset: welded horizonPullSlots, stageZoomLocked offscreen gate, { vecA, vecB } centering clamps, resetInDrawerCameraForFocusSelection & spinSkyToRevealAspect", () => {
+  const engSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/render/engine.js"), "utf8");
+  const appSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/app.js"), "utf8");
+
+  // 1. horizonPullSlots welded strictly to locked collar ONLY when stageZoomLocked === true (never floating!)
+  assert.match(
+    engSrc,
+    /const stageZoomLocked = Boolean\(stageCollarFrame && tracking\.isApertureLocked && !isPushedInFullBleed\);\s*lastStageZoomLocked = stageZoomLocked;/,
+    "engine.js must record lastStageZoomLocked from stageZoomLocked"
+  );
+  assert.match(
+    engSrc,
+    /for \(let sIdx = 0; sIdx < horizonPullSlots\.length; sIdx\+\+\) \{\s*const slot = horizonPullSlots\[sIdx\];\s*if \(stageZoomLocked\) \{[\s\S]*?slot\.mat\.uniforms\.uPullCollarZoom\.value = tracking\.zoom;\s*\} else if \(stageCollarFrame\) \{\s*slot\.mesh\.position\.set\(SHEET\.discCxM, SHEET\.discCyM,[\s\S]*?slot\.mesh\.scale\.set\(1\.0, 1\.0, 1\.0\);[\s\S]*?slot\.mat\.uniforms\.uPullCollarZoom\.value = 1\.0;/,
+    "horizonPullSlots must switch strictly on stageZoomLocked and weld to SHEET.discCxM/CyM at scale 1.0 when !stageZoomLocked"
+  );
+  assert.match(
+    engSrc,
+    /const allowOffscreenPull = lastStageZoomLocked \|\| layoutMode !== "stage";[\s\S]*?if \(allowOffscreenPull && enuZ >= -0\.01 && cameraMode === "zenith" && zenithZoom > 1\.02\)/,
+    "offscreenStrength rim pull must be gated on lastStageZoomLocked in stage mode"
+  );
+
+  // 2. setMobileSheetFocusTarget supports { vecA, vecB } pair framing + zero-void horizontal/vertical centering clamps
+  assert.match(
+    engSrc,
+    /function setMobileSheetFocusTarget\(targetOrNull\)[\s\S]*?targetOrNull\.vecA[\s\S]*?targetOrNull\.vecB[\s\S]*?mobileSheetFocusPairActive = true;/,
+    "setMobileSheetFocusTarget must support two-endpoint { vecA, vecB } aspect framing"
+  );
+  assert.match(
+    engSrc,
+    /const maxFocusShiftX =[\s\S]{0,120}visHalfW \* 0\.98/,
+    "engine.js must clamp horizontal mobile sheet focus shift via zero-void maxFocusShiftX"
+  );
+  assert.match(
+    engSrc,
+    /const maxFocusShiftY = Math\.max\(0\.0,\s*SHEET\.discRM - visStripHalfH \* 0\.94\);/,
+    "engine.js must clamp vertical mobile sheet focus shift via zero-void maxFocusShiftY"
+  );
+
+  // 3. app.js resets stale in-drawer pan/zoom on new focus selections & spins both aspect endpoints above horizon
+  assert.match(
+    appSrc,
+    /function resetInDrawerCameraForFocusSelection\(\)\s*\{[\s\S]*?engine\.setPan\(0, 0\);[\s\S]*?engine\.setZoom\(1\.0\);[\s\S]*?drawerSessionUserZoomed = false;[\s\S]*?preDrawerZoomBaseline = 1\.0;[\s\S]*?drawerSessionUserPanned = false;[\s\S]*?syncZoomUiState\(\);/,
+    "app.js must define resetInDrawerCameraForFocusSelection() clearing stale pan/zoom and syncing zoom HUD pill"
+  );
+  assert.match(
+    appSrc,
+    /function spinSkyToRevealAspect\(\{\s*vecA = null,\s*vecB = null,\s*lonADeg = null,\s*lonBDeg = null,\s*label = ""\s*\} = \{\}\)/,
+    "app.js must define spinSkyToRevealAspect() to reveal both aspect endpoints above horizon"
+  );
+  assert.match(
+    appSrc,
+    /if \(isInitialOpen\) resetInDrawerCameraForFocusSelection\(\);\s*engine\.setMobileSheetFocusTarget\?\.\(\s*\(focusVecA && focusVecB\)\s*\?\s*\{\s*vecA:\s*focusVecA,\s*vecB:\s*focusVecB\s*\}/,
+    "transit_aspect must reset stale in-drawer camera on isInitialOpen and pass { vecA, vecB } to setMobileSheetFocusTarget"
+  );
+  assert.match(
+    appSrc,
+    /spinSkyToRevealAspect\(\{\s*vecA:\s*focusVecA,\s*vecB:\s*focusVecB,\s*lonADeg,\s*lonBDeg,\s*label:\s*title\s*\}\);/,
+    "transit_aspect must invoke spinSkyToRevealAspect on initial open in local 24h sky view"
+  );
+  assert.match(
+    appSrc,
+    /if \(!opts\?\.preserveMobileSheetDom && !opts\?\.silent\) \{\s*resetInDrawerCameraForFocusSelection\(\);\s*\}/,
+    "replaceAtlasStack must guard resetInDrawerCameraForFocusSelection() against automated spin ticks and silent restores"
+  );
+
+  // 4. QA Tier 1 Blocker 2 & 3 guards: clear stale belowHorizonText when target rises & wall-clock skySpinAnim timing
+  assert.match(
+    appSrc,
+    /const clearMobileBelowWhisper = \(force = false\) => \{[\s\S]*?const patch = \{ belowHorizonText: "" \};[\s\S]*?mobileInstruments\?\.syncFocusContext\?\.\(patch, \{ merge: true \}\);/,
+    "syncSkyFocusPin must clear belowHorizonText via syncFocusContext(..., { merge: true }) once target rises above horizon"
+  );
+  assert.match(
+    appSrc,
+    /skySpinAnim = \{[\s\S]*?startPerfMs:\s*\(typeof performance !== "undefined" \? performance\.now\(\) : Date\.now\(\)\)/,
+    "skySpinAnim must stamp startPerfMs for wall-clock timing under throttled mobile CPUs"
+  );
+  assert.match(
+    appSrc,
+    /skySpinAnim\.elapsedSec = Number\.isFinite\(skySpinAnim\.startPerfMs\)\s*\?\s*Math\.max\(0,\s*\(spinNowMs - skySpinAnim\.startPerfMs\) \/ 1000\)/,
+    "skySpinAnim loop must derive elapsedSec from wall-clock startPerfMs so 1.35s never stretches to 4s under CPU throttling"
+  );
+  assert.match(
+    appSrc,
+    /if \(t >= 1\.0\) \{\s*skySpinAnim = null;\s*syncTargetStatusBanner\(\{ forceRefreshWhisper: true \}\);\s*\} else \{\s*syncSkyFocusPin\(\);\s*\}/,
+    "skySpinAnim must refresh focus whisper mid-spin and force-clear stale below-horizon whisper on completion"
+  );
+});

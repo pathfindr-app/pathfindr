@@ -729,3 +729,25 @@ test("Independent sky layer controls, art opacity slider & occlusion guardrails 
   assert.ok(!/\.backdropFilter\b|backdrop-filter\s*:/.test(engSrc), "engine.js must NEVER apply CSS backdrop-filter");
   assert.ok(engSrc.includes("canvas.style.opacity"), "engine.js must attenuate canvas via GPU-composited canvas.style.opacity");
 });
+
+// ---------------------------------------------------------------------------
+// 9. V2 Aspect Framing, Welded Rim Glow & In-Drawer Camera Reset Guardrails
+// ---------------------------------------------------------------------------
+test("V2 aspect framing clamps, welded horizonPullSlots & app.js camera reset / dual-endpoint aspect reveal", () => {
+  const engSrc = fs.readFileSync(path.resolve(__dirname, "../src/render/engine.js"), "utf8");
+  const appSrc = fs.readFileSync(path.resolve(__dirname, "../src/app.js"), "utf8");
+
+  // Welded horizonPullSlots + stageZoomLocked-gated offscreenStrength
+  assert.ok(engSrc.includes("lastStageZoomLocked = stageZoomLocked;"), "engine.js must track lastStageZoomLocked");
+  assert.ok(engSrc.includes("const allowOffscreenPull = lastStageZoomLocked || layoutMode !== \"stage\";"), "engine.js must gate offscreenStrength on lastStageZoomLocked");
+  assert.match(engSrc, /for \(let sIdx = 0; sIdx < horizonPullSlots\.length; sIdx\+\+\) \{\s*const slot = horizonPullSlots\[sIdx\];\s*if \(stageZoomLocked\)/, "horizonPullSlots must check stageZoomLocked");
+
+  // { vecA, vecB } focus target & zero-void centering clamps
+  assert.ok(engSrc.includes("targetOrNull.vecA") && engSrc.includes("targetOrNull.vecB"), "setMobileSheetFocusTarget must accept { vecA, vecB }");
+  assert.ok(engSrc.includes("maxFocusShiftX") && engSrc.includes("maxFocusShiftY"), "updateCameras must apply zero-void maxFocusShiftX and maxFocusShiftY clamps");
+
+  // app.js camera reset & dual-endpoint reveal helpers
+  assert.ok(appSrc.includes("function resetInDrawerCameraForFocusSelection()"), "app.js must define resetInDrawerCameraForFocusSelection()");
+  assert.ok(appSrc.includes("function spinSkyToRevealAspect("), "app.js must define spinSkyToRevealAspect()");
+  assert.match(appSrc, /setMobileSheetFocusTarget\?\.\([\s\S]{0,120}vecA:\s*focusVecA,\s*vecB:\s*focusVecB/, "app.js transit_aspect must forward { vecA, vecB }");
+});
