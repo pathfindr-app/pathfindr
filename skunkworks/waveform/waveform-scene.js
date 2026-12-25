@@ -40,7 +40,12 @@ import {
 } from "../../heavens/src/data/celestial-tokens.js";
 import { ZODIAC_SIGNS } from "../../heavens/src/ephemeris/astrology.js";
 import { toFiniteNumberOrNull, mod360 } from "../../heavens/src/ephemeris/compass-engine.js";
-import { loadZodiacConstellationArt, buildZodiacCollarGeometry } from "./zodiac-art.js";
+import {
+  loadZodiacConstellationArt,
+  buildZodiacCollarGeometry,
+  ZODIAC_ART_VERT,
+  ZODIAC_ART_FRAG,
+} from "./zodiac-art.js";
 
 const FAR_COOL_HEX = "#0b1222";
 const PHOTON_FAR_HEX = "#0c1118";
@@ -315,11 +320,14 @@ const VORTEX_VERT = /* glsl */ `
     float twinkle = 1.0 + uMotionNoise * 0.22 * sin(uTime * (1.1 + aSeed * 1.9) + aSeed * 91.7);
     float coilMask = aLayer >= 1.5 && aLayer < 2.5 ? mix(0.06, 1.0, domeFactor) : 1.0;
 
-    // Gentle readability notch only if a particle drifts near Wheel labels (r 2.22..2.68).
+    // Clean dark sanctuary band for zodiac glyphs & 12 engraved constellations (r 2.24..3.52).
     float labelNotch = 1.0;
     if (aLayer > 0.5 && aLayer < 1.5) {
-      float inBand = smoothstep(2.18, 2.30, r) * (1.0 - smoothstep(2.64, 2.82, r));
-      labelNotch = 1.0 - 0.72 * inBand;
+      float inBand = smoothstep(2.20, 2.38, r) * (1.0 - smoothstep(3.40, 3.60, r));
+      labelNotch = 1.0 - 0.86 * inBand;
+    } else if (aLayer > 2.5) {
+      float inArtBand = smoothstep(2.40, 2.58, r) * (1.0 - smoothstep(3.38, 3.56, r));
+      labelNotch = 1.0 - 0.78 * inArtBand;
     }
 
     float radialFalloff = aLayer < 0.5 ? 1.0 : exp(-max(r - 2.35, 0.0) * 0.11);
@@ -784,7 +792,10 @@ export function createWaveformScene(canvas, callbacks = {}) {
   }
   scene.add(dustGroup);
 
-  // Core world groups.
+  // Core world groups. `celestialRollGroup` welds zodiac constellations, planets,
+  // chords, return pins, and waveforms together so armillary sky motion keeps
+  // 100% exact planetary-to-constellation alignment at every roll angle.
+  const celestialRollGroup = new THREE.Group();
   const ribbonGroup = new THREE.Group();
   const railGroup = new THREE.Group();
   const natalRefGroup = new THREE.Group();
@@ -793,7 +804,8 @@ export function createWaveformScene(canvas, callbacks = {}) {
   const chordGroup = new THREE.Group();
   const beadGroup = new THREE.Group();
   const photonGroup = new THREE.Group();
-  scene.add(photonGroup, railGroup, natalRefGroup, ribbonGroup, returnPinsGroup, wheelGroup, chordGroup, beadGroup);
+  celestialRollGroup.add(natalRefGroup, ribbonGroup, returnPinsGroup, wheelGroup, chordGroup, beadGroup);
+  scene.add(photonGroup, railGroup, celestialRollGroup);
 
   // Photon Mode GPU assets (1 draw call each, hidden in Archival mode).
   const MAX_VORTEX_POINTS = 9600;
@@ -1006,7 +1018,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
   const photonTrackBeads = new THREE.Points(new THREE.BufferGeometry(), photonBeadMat);
   photonTrackBeads.frustumCulled = false;
   photonTrackBeads.renderOrder = 3;
-  photonGroup.add(photonTrackBeads);
+  celestialRollGroup.add(photonTrackBeads);
 
   // Photon Mode: Whisper-subtle deep-field horizontal dust curtain visible in Wave mode only.
   const photonWaveUniforms = {
@@ -1104,6 +1116,8 @@ export function createWaveformScene(canvas, callbacks = {}) {
   const _tmpCol = new THREE.Color();
   const _tmpProj = new THREE.Vector3();
   const _tmpRayNdc = new THREE.Vector2();
+  const _signTargetScratch = new Float32Array(12);
+  const _localCamPos = new THREE.Vector3();
 
   // Pre-allocated zero-allocation pool for live transit beads + glow sprites (0 allocs/frame).
   const MAX_BEAD_POOL = 12;
@@ -1182,6 +1196,17 @@ export function createWaveformScene(canvas, callbacks = {}) {
     isRx: false,
   }));
   const activeLabelSnapshots = [];
+  const directionSnapshotPool = Array.from({ length: 4 }, () => ({
+    label: "",
+    x: 0,
+    y: 0,
+    ndcZ: 0,
+    anchorX: 0,
+    anchorY: 0,
+    color: "#e6ecf5",
+    opacity: 0.9,
+  }));
+  const activeDirectionSnapshots = [];
 
   // Load canonical 12-zodiac constellation vector art asynchronously once (zero first-paint block).
   loadZodiacConstellationArt().then((parsedSigns) => {
@@ -1195,7 +1220,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
   // Invisible hit-test meshes kept unrendered during frame draw and synced lazily on tap!
   const chordHitGroup = new THREE.Group();
   chordHitGroup.visible = false;
-  scene.add(chordHitGroup);
+  celestialRollGroup.add(chordHitGroup);
   const chordHitPool = [];
   for (let i = 0; i < MAX_CHORDS; i++) {
     const hitCyl = new THREE.Mesh(sharedHitCylinderGeo, sharedHitMat);
@@ -1266,11 +1291,20 @@ export function createWaveformScene(canvas, callbacks = {}) {
     showNestedRings: false,
     showRx: true,
     timeFrame: "flow",
+    playDirection: 1,
+    playSpeed: 1,
     showZodiacArt: true,
+    skySpin: true,
+    skyRollRad: 0,
     showPlanetLabels: true,
+    showDirections: true,
     zodiacArtData: null,
     zodiacArtMesh: null,
     zodiacArtMat: null,
+    zodiacArtUniforms: null,
+    cardinalAxesGroup: null,
+    cardinalAnchors: [],
+    signEnergies: new Float32Array(12),
     visualMode: "photon",
     signalTint: "tinted",
     motionNoise: true,
@@ -1695,7 +1729,13 @@ export function createWaveformScene(canvas, callbacks = {}) {
       addWheelLabel(sp, isPhoton ? 0.90 : 0.88);
     }
 
-    // Timed charts ONLY: Whole-Sign house spokes + horizon axis + true quadrant MC/IC chord.
+    // Timed charts ONLY: Whole-Sign house spokes + dedicated Main Directions (`ASC`, `DSC`, `MC`, `IC`).
+    state.cardinalAnchors = [];
+    const cardinalAxesGroup = new THREE.Group();
+    cardinalAxesGroup.visible = state.showDirections;
+    wheelGroup.add(cardinalAxesGroup);
+    state.cardinalAxesGroup = cardinalAxesGroup;
+
     if (state.natalChart.timeUnknown !== true) {
       const ascCol = getChromeColor("green");
       const dscCol = getChromeColor("dsc");
@@ -1718,102 +1758,65 @@ export function createWaveformScene(canvas, callbacks = {}) {
         );
       }
 
-      // ASC <-> DSC horizon chord.
-      const ascP = projectToCylinder(state.anchorLonDeg, 0, state.anchorLonDeg, 0, 0.08);
-      const dscP = projectToCylinder(state.anchorLonDeg + 180, 0, state.anchorLonDeg, 0, 0.08);
-      wheelGroup.add(
+      // ASC <-> DSC horizon chord + crisp outer cardinal tick spears.
+      const ascP = projectToCylinder(state.anchorLonDeg, 0, state.anchorLonDeg, 0, 0.24);
+      const dscP = projectToCylinder(state.anchorLonDeg + 180, 0, state.anchorLonDeg, 0, 0.24);
+      cardinalAxesGroup.add(
         new THREE.Line(
           new THREE.BufferGeometry().setFromPoints([
             new THREE.Vector3(0, ascP.y, ascP.z),
             new THREE.Vector3(0, dscP.y, dscP.z),
           ]),
-          new THREE.LineBasicMaterial({ color: ascCol, transparent: true, opacity: isPhoton ? 0.34 : 0.42 })
+          new THREE.LineBasicMaterial({ color: ascCol, transparent: true, opacity: isPhoton ? 0.36 : 0.44 })
         )
       );
-      const ascLbl = makeTextSprite("ASC", {
-        fontSize: 34,
-        color: ascCol,
-        worldHeight: 0.18,
-        shadow: true,
-        shadowColor: shadowCol,
-        opacity: 0.9,
-      });
-      const ascLp = projectToCylinder(state.anchorLonDeg, 0, state.anchorLonDeg, 0, 0.56);
-      ascLbl.position.set(0, ascLp.y, ascLp.z);
-      addWheelLabel(ascLbl, 0.9);
-
-      const dscLbl = makeTextSprite("DSC", {
-        fontSize: 34,
-        color: dscCol,
-        worldHeight: 0.18,
-        shadow: true,
-        shadowColor: shadowCol,
-        opacity: 0.85,
-      });
-      const dscLp = projectToCylinder(state.anchorLonDeg + 180, 0, state.anchorLonDeg, 0, 0.56);
-      dscLbl.position.set(0, dscLp.y, dscLp.z);
-      addWheelLabel(dscLbl, 0.85);
+      state.cardinalAnchors.push(
+        { label: "ASC", lonDeg: state.anchorLonDeg, color: ascCol, opacity: 0.94 },
+        { label: "DSC", lonDeg: mod360(state.anchorLonDeg + 180), color: dscCol, opacity: 0.86 }
+      );
 
       // True astronomical MC <-> IC meridian chord (never forced to 12/6 o'clock!).
       const mcLon = toFiniteNumberOrNull(state.natalChart.mcSign?.eclLonDeg);
       const icLon = toFiniteNumberOrNull(state.natalChart.icSign?.eclLonDeg);
       if (mcLon !== null && icLon !== null) {
-        const mcP = projectToCylinder(mcLon, 0, state.anchorLonDeg, 0, 0.08);
-        const icP = projectToCylinder(icLon, 0, state.anchorLonDeg, 0, 0.08);
-        wheelGroup.add(
+        const mcP = projectToCylinder(mcLon, 0, state.anchorLonDeg, 0, 0.24);
+        const icP = projectToCylinder(icLon, 0, state.anchorLonDeg, 0, 0.24);
+        cardinalAxesGroup.add(
           new THREE.Line(
             new THREE.BufferGeometry().setFromPoints([
               new THREE.Vector3(0, mcP.y, mcP.z),
               new THREE.Vector3(0, icP.y, icP.z),
             ]),
-            new THREE.LineBasicMaterial({ color: mcCol, transparent: true, opacity: isPhoton ? 0.34 : 0.44 })
+            new THREE.LineBasicMaterial({ color: mcCol, transparent: true, opacity: isPhoton ? 0.36 : 0.46 })
           )
         );
         const mcHouse = state.natalChart.mcSign?.house;
-        const mcText = Number.isInteger(mcHouse) && mcHouse !== 10 ? `MC H${mcHouse}` : "MC";
-        const mcLbl = makeTextSprite(mcText, {
-          fontSize: 34,
-          color: mcCol,
-          worldHeight: 0.18,
-          shadow: true,
-          shadowColor: shadowCol,
-          opacity: 0.92,
-        });
-        const mcLp = projectToCylinder(mcLon, 0, state.anchorLonDeg, 0, 0.56);
-        mcLbl.position.set(0, mcLp.y, mcLp.z);
-        addWheelLabel(mcLbl, 0.92);
-
-        const icLbl = makeTextSprite("IC", {
-          fontSize: 34,
-          color: icCol,
-          worldHeight: 0.18,
-          shadow: true,
-          shadowColor: shadowCol,
-          opacity: 0.85,
-        });
-        const icLp = projectToCylinder(icLon, 0, state.anchorLonDeg, 0, 0.56);
-        icLbl.position.set(0, icLp.y, icLp.z);
-        addWheelLabel(icLbl, 0.85);
+        const mcText = Number.isInteger(mcHouse) && mcHouse !== 10 ? `MC · H${mcHouse}` : "MC";
+        state.cardinalAnchors.push(
+          { label: mcText, lonDeg: mcLon, color: mcCol, opacity: 0.94 },
+          { label: "IC", lonDeg: icLon, color: icCol, opacity: 0.86 }
+        );
       }
     } else {
-      // Noon chart: explicit ecliptic anchor ticks only (ZERO fake ASC/DSC/MC/IC).
-      for (const [lon, label, col] of [
-        [0, "0° Ari", ringCol],
-        [90, "0° Can", ringCol],
-        [180, "0° Lib", ringCol],
-        [270, "0° Cap", ringCol],
+      // Noon chart: explicit ecliptic cardinal anchors only (ZERO fake ASC/DSC/MC/IC).
+      for (const [lon, label] of [
+        [0, "0° ARI"],
+        [90, "0° CAN"],
+        [180, "0° LIB"],
+        [270, "0° CAP"],
       ]) {
-        const lp = projectToCylinder(lon, 0, 0, 0, 0.58);
-        const sp = makeTextSprite(label, {
-          fontSize: 34,
-          color: col,
-          worldHeight: 0.18,
-          shadow: true,
-          shadowColor: shadowCol,
-          opacity: 0.84,
-        });
-        sp.position.set(0, lp.y, lp.z);
-        addWheelLabel(sp, 0.84);
+        const p0 = projectToCylinder(lon, 0, 0, 0, 0);
+        const p1 = projectToCylinder(lon, 0, 0, 0, 0.24);
+        cardinalAxesGroup.add(
+          new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints([
+              new THREE.Vector3(0, p0.y, p0.z),
+              new THREE.Vector3(0, p1.y, p1.z),
+            ]),
+            new THREE.LineBasicMaterial({ color: ringCol, transparent: true, opacity: 0.42 })
+          )
+        );
+        state.cardinalAnchors.push({ label, lonDeg: lon, color: ringCol, opacity: 0.86 });
       }
     }
 
@@ -1879,21 +1882,34 @@ export function createWaveformScene(canvas, callbacks = {}) {
       state.natalDiamondMesh = diamondInst;
     }
 
-    // Authentic 12-zodiac constellation vector art collar (1 single LineSegments draw call).
+    // Authentic 12-zodiac constellation vector art collar with GPU per-sign illumination.
     state.zodiacArtMesh = null;
     state.zodiacArtMat = null;
+    state.zodiacArtUniforms = null;
     if (state.zodiacArtData) {
-      const artCol = isPhoton
-        ? state.signalTint === "mono"
-          ? "#d4deec"
-          : "#c7ddf0"
-        : GOLD_HEX;
-      const artGeo = buildZodiacCollarGeometry(state.zodiacArtData, state.anchorLonDeg, artCol);
+      const artGeo = buildZodiacCollarGeometry(state.zodiacArtData, state.anchorLonDeg);
       if (artGeo) {
-        const artMat = new THREE.LineBasicMaterial({
-          vertexColors: true,
+        const baseHex = isPhoton
+          ? state.signalTint === "mono"
+            ? "#8ea0b8"
+            : "#8cb0cc"
+          : "#a88f54";
+        const activeHex = isPhoton ? "#f5f9ff" : GOLD_BRIGHT_HEX;
+        const uniforms = {
+          uSignEnergy: { value: Array.from(state.signEnergies) },
+          uTime: { value: state.animTimeSec },
+          uMotionNoise: { value: state.motionNoise ? 1.0 : 0.0 },
+          uHelixFactor: { value: Math.sin(clamp(state.currentMorph, 0, 1) * Math.PI) },
+          uConstellationMotion: { value: state.skySpin ? 1.0 : 0.25 },
+          uBaseColor: { value: new THREE.Color(baseHex) },
+          uActiveColor: { value: new THREE.Color(activeHex) },
+          uOpacity: { value: isPhoton ? 0.78 : 0.82 },
+        };
+        const artMat = new THREE.ShaderMaterial({
+          vertexShader: ZODIAC_ART_VERT,
+          fragmentShader: ZODIAC_ART_FRAG,
+          uniforms,
           transparent: true,
-          opacity: isPhoton ? 0.44 : 0.48,
           depthWrite: false,
           blending: isPhoton ? THREE.AdditiveBlending : THREE.NormalBlending,
         });
@@ -1904,6 +1920,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
         wheelGroup.add(artLines);
         state.zodiacArtMesh = artLines;
         state.zodiacArtMat = artMat;
+        state.zodiacArtUniforms = uniforms;
       }
     }
 
@@ -2440,11 +2457,14 @@ export function createWaveformScene(canvas, callbacks = {}) {
         sp.material.opacity = op;
         sp.visible = op > 0.015;
       }
-      if (state.zodiacArtMesh && state.zodiacArtMat) {
-        const artBase = state.visualMode === "photon" ? 0.44 : 0.48;
+      if (state.zodiacArtMesh && state.zodiacArtUniforms) {
+        const artBase = state.visualMode === "photon" ? 0.78 : 0.82;
         const artOp = artBase * wheelLabelOpacity;
-        state.zodiacArtMat.opacity = artOp;
+        state.zodiacArtUniforms.uOpacity.value = artOp;
         state.zodiacArtMesh.visible = state.showZodiacArt && artOp > 0.015;
+      }
+      if (state.cardinalAxesGroup) {
+        state.cardinalAxesGroup.visible = state.showDirections && wheelLabelOpacity > 0.04;
       }
 
       railGroup.scale.set(Math.max(axialScale, 0.0001), 1, 1);
@@ -2493,7 +2513,37 @@ export function createWaveformScene(canvas, callbacks = {}) {
     const farColObj = getActiveFarColor();
     const rxColObj = getActiveRxColor();
 
+    // Update GPU-illuminated zodiac constellation uniforms + smooth armillary sky roll.
+    const helixPeakAll = Math.sin(clamp(morph, 0, 1) * Math.PI);
+    const rollMask = 1.0 - smoothstepLocal(0.68, 0.92, morph);
+    const effRoll = state.skyRollRad * rollMask;
+    celestialRollGroup.rotation.x = effRoll;
+    // Transform camera position into celestialRollGroup local space so near/far ribbon shading stays exact at any roll angle.
+    if (Math.abs(effRoll) > 1e-5) {
+      const cr = Math.cos(-effRoll);
+      const sr = Math.sin(-effRoll);
+      _localCamPos.set(
+        camera.position.x,
+        camera.position.y * cr - camera.position.z * sr,
+        camera.position.y * sr + camera.position.z * cr
+      );
+    } else {
+      _localCamPos.copy(camera.position);
+    }
+
+    if (state.zodiacArtMesh && state.zodiacArtUniforms) {
+      state.zodiacArtUniforms.uTime.value = state.animTimeSec;
+      state.zodiacArtUniforms.uMotionNoise.value = noiseVal;
+      state.zodiacArtUniforms.uHelixFactor.value = helixPeakAll;
+      state.zodiacArtUniforms.uConstellationMotion.value = state.skySpin ? 1.0 : 0.22;
+      const uArr = state.zodiacArtUniforms.uSignEnergy.value;
+      for (let si = 0; si < 12; si++) {
+        uArr[si] = state.signEnergies[si];
+      }
+    }
+
     photonGroup.visible = isPhoton;
+    photonTrackBeads.visible = isPhoton && trailOpacity > 0.01 && state.photonBeadCount > 0;
     dustGroup.visible = !isPhoton;
 
     if (isPhoton) {
@@ -2531,7 +2581,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
       photonBeadUniforms.uShowRx.value = state.showRx ? 1.0 : 0.0;
       photonBeadUniforms.uTime.value = state.animTimeSec;
       photonBeadUniforms.uMotionNoise.value = noiseVal;
-      photonBeadUniforms.uCamPos.value.copy(camera.position);
+      photonBeadUniforms.uCamPos.value.copy(_localCamPos);
       photonBeadUniforms.uFarColor.value.copy(farColObj);
       photonBeadUniforms.uRxColor.value.copy(rxColObj);
 
@@ -2549,7 +2599,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
       entry.uniforms.uWheelFlatFactor.value = flatFactor;
       entry.uniforms.uTrailOpacity.value = trailOpacity;
       entry.uniforms.uShowRx.value = state.showRx ? 1.0 : 0.0;
-      entry.uniforms.uCamPos.value.copy(camera.position);
+      entry.uniforms.uCamPos.value.copy(_localCamPos);
       entry.uniforms.uFarColor.value.copy(farColObj);
       entry.uniforms.uRxColor.value.copy(rxColObj);
       entry.uniforms.uVisualMode.value = isPhoton ? 1.0 : 0.0;
@@ -2641,8 +2691,48 @@ export function createWaveformScene(canvas, callbacks = {}) {
       }
 
       ambientAnimating = isAmbientAnimating();
-      if (ambientAnimating) {
+      if (ambientAnimating || state.isPlaying) {
         state.animTimeSec += dtSec;
+      }
+      // Subtle living armillary roll of the celestial cylinder + constellations while playing (0 distortion).
+      if (state.skySpin && state.isPlaying) {
+        const rollSpeed = 0.045 * state.playDirection * Math.min(state.playSpeed, 2.5);
+        state.skyRollRad += dtSec * rollSpeed;
+      } else if (!state.skySpin && Math.abs(state.skyRollRad) > 0.0005) {
+        // Gently ease back to upright horizon when Constellation Motion is toggled off.
+        const wrapped = ((state.skyRollRad + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+        state.skyRollRad = wrapped * Math.exp(-dtSec * 4.0);
+        if (Math.abs(state.skyRollRad) < 0.001) state.skyRollRad = 0;
+      }
+
+      // Smoothly illuminate the 12 zodiac constellations occupied by active planets!
+      const energyAlpha = 1.0 - Math.exp(-Math.max(dtSec, 0.016) * 4.5);
+      const signTarget = _signTargetScratch;
+      signTarget.fill(0);
+      for (let i = 0; i < MAX_BEAD_POOL; i++) {
+        const slot = beadPool[i];
+        if (!slot.active) continue;
+        const lon = slot.mesh.userData?.lonDeg;
+        if (typeof lon === "number" && Number.isFinite(lon)) {
+          const norm = mod360(lon);
+          const si = Math.floor(norm / 30) % 12;
+          const boost = state.selectedBody === slot.body ? 1.0 : 0.88;
+          if (boost > signTarget[si]) signTarget[si] = boost;
+          // Soft cusp anticipation within 3.5 deg of sign border.
+          const inSignDeg = norm - si * 30;
+          if (inSignDeg < 3.5) {
+            const prevSi = (si + 11) % 12;
+            const cuspGlow = 0.35 * (1.0 - inSignDeg / 3.5);
+            if (cuspGlow > signTarget[prevSi]) signTarget[prevSi] = cuspGlow;
+          } else if (inSignDeg > 26.5) {
+            const nextSi = (si + 1) % 12;
+            const cuspGlow = 0.35 * (1.0 - (30 - inSignDeg) / 3.5);
+            if (cuspGlow > signTarget[nextSi]) signTarget[nextSi] = cuspGlow;
+          }
+        }
+      }
+      for (let si = 0; si < 12; si++) {
+        state.signEnergies[si] += (signTarget[si] - state.signEnergies[si]) * energyAlpha;
       }
 
       const damp = 0.16;
@@ -2685,23 +2775,28 @@ export function createWaveformScene(canvas, callbacks = {}) {
       state.needsRender = false;
 
       if (typeof callbacks.onFrame === "function") {
+        celestialRollGroup.updateMatrixWorld(true);
         const needMobAxes = state.width < 600 && state.currentMorph >= 0.72;
-        const centerProj = projectWorldPointToCss(wheelGroup.position.x, 0, 0);
-        const refDist = Math.max(camera.position.distanceTo(wheelGroup.position), 2.5);
+        wheelGroup.getWorldPosition(_tmpVecA);
+        const centerProj = projectWorldPointToCss(_tmpVecA.x, _tmpVecA.y, _tmpVecA.z);
+        const topRimProj = projectWorldPointToCss(_tmpVecA.x, _tmpVecA.y + CYLINDER_RADIUS, _tmpVecA.z);
+        const wheelScreenR = Math.hypot(topRimProj.x - centerProj.x, topRimProj.y - centerProj.y);
+        const refDist = Math.max(camera.position.distanceTo(_tmpVecA), 2.5);
+
         activeLabelSnapshots.length = 0;
         if (state.showPlanetLabels) {
           for (let i = 0; i < MAX_BEAD_POOL; i++) {
             const slot = beadPool[i];
             if (!slot.active) continue;
-            const pos = slot.mesh.position;
-            const proj = projectWorldPointToCss(pos.x, pos.y, pos.z);
-            const camDist = camera.position.distanceTo(pos);
-            const yzLen = Math.hypot(pos.y, pos.z) || 1;
-            const radY = pos.y / yzLen;
-            const radZ = pos.z / yzLen;
-            const vx = camera.position.x - pos.x;
-            const vy = camera.position.y - pos.y;
-            const vz = camera.position.z - pos.z;
+            slot.mesh.getWorldPosition(_tmpVecB);
+            const proj = projectWorldPointToCss(_tmpVecB.x, _tmpVecB.y, _tmpVecB.z);
+            const camDist = camera.position.distanceTo(_tmpVecB);
+            const yzLen = Math.hypot(_tmpVecB.y, _tmpVecB.z) || 1;
+            const radY = _tmpVecB.y / yzLen;
+            const radZ = _tmpVecB.z / yzLen;
+            const vx = camera.position.x - _tmpVecB.x;
+            const vy = camera.position.y - _tmpVecB.y;
+            const vz = camera.position.z - _tmpVecB.z;
             const vLen = Math.hypot(vx, vy, vz) || 1;
             const facing = (radY * vy + radZ * vz) / vLen;
             const depthT = smoothstepLocal(-0.75, 0.75, facing);
@@ -2720,6 +2815,30 @@ export function createWaveformScene(canvas, callbacks = {}) {
             activeLabelSnapshots.push(snap);
           }
         }
+
+        activeDirectionSnapshots.length = 0;
+        if (state.showDirections && state.cardinalAnchors.length > 0 && state.currentMorph < 0.84) {
+          for (let i = 0; i < state.cardinalAnchors.length && i < directionSnapshotPool.length; i++) {
+            const ca = state.cardinalAnchors[i];
+            const anchorLocal = projectToCylinder(ca.lonDeg, 0, state.anchorLonDeg, 0, 0.16);
+            const labelLocal = projectToCylinder(ca.lonDeg, 0, state.anchorLonDeg, 0, 0.54);
+            _tmpVecB.set(0, anchorLocal.y, anchorLocal.z).applyMatrix4(wheelGroup.matrixWorld);
+            const aProj = projectWorldPointToCss(_tmpVecB.x, _tmpVecB.y, _tmpVecB.z);
+            _tmpVecB.set(0, labelLocal.y, labelLocal.z).applyMatrix4(wheelGroup.matrixWorld);
+            const lProj = projectWorldPointToCss(_tmpVecB.x, _tmpVecB.y, _tmpVecB.z);
+            const dSnap = directionSnapshotPool[activeDirectionSnapshots.length];
+            dSnap.label = ca.label;
+            dSnap.x = lProj.x;
+            dSnap.y = lProj.y;
+            dSnap.ndcZ = lProj.z;
+            dSnap.anchorX = aProj.x;
+            dSnap.anchorY = aProj.y;
+            dSnap.color = ca.color;
+            dSnap.opacity = ca.opacity;
+            activeDirectionSnapshots.push(dSnap);
+          }
+        }
+
         callbacks.onFrame({
           now,
           morph: state.currentMorph,
@@ -2730,8 +2849,10 @@ export function createWaveformScene(canvas, callbacks = {}) {
           botY: needMobAxes ? projectWorldPointToCss(state.currentFocusX, -CYLINDER_RADIUS, 0).y : 0,
           axisMeta: state.axisMeta,
           labelItems: activeLabelSnapshots,
+          directions: activeDirectionSnapshots,
           centerX: centerProj.x,
           centerY: centerProj.y,
+          wheelScreenR,
           insetTopPx: state.insetTopPx,
           insetBottomPx: state.insetBottomPx,
         });
@@ -2818,8 +2939,12 @@ export function createWaveformScene(canvas, callbacks = {}) {
     chordMode,
     visibleBodies,
     timeFrame,
+    playDirection,
+    playSpeed,
     showZodiacArt,
+    skySpin,
     showPlanetLabels,
+    showDirections,
   }) {
     if (showNestedRings !== undefined) state.showNestedRings = Boolean(showNestedRings);
     if (showRx !== undefined) state.showRx = Boolean(showRx);
@@ -2828,12 +2953,25 @@ export function createWaveformScene(canvas, callbacks = {}) {
       state.timeFrame = timeFrame;
       state.lastAppliedMorph = -1;
     }
+    if (playDirection !== undefined) {
+      state.playDirection = playDirection < 0 ? -1 : 1;
+    }
+    if (playSpeed !== undefined && Number.isFinite(playSpeed) && playSpeed > 0) {
+      state.playSpeed = clamp(playSpeed, 0.1, 8);
+    }
     if (showZodiacArt !== undefined) {
       state.showZodiacArt = Boolean(showZodiacArt);
       state.lastAppliedMorph = -1;
     }
+    if (skySpin !== undefined) {
+      state.skySpin = Boolean(skySpin);
+    }
     if (showPlanetLabels !== undefined) {
       state.showPlanetLabels = Boolean(showPlanetLabels);
+    }
+    if (showDirections !== undefined) {
+      state.showDirections = Boolean(showDirections);
+      state.lastAppliedMorph = -1;
     }
     if (visibleBodies !== undefined) {
       state.visibleBodies = new Set(visibleBodies);
@@ -2930,6 +3068,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
     state.targetOrbitEl = 0;
     state.targetZoom = 1;
     state.targetFocusX = 0;
+    state.skyRollRad = 0;
     scheduleRender();
   }
 

@@ -1,11 +1,12 @@
 /**
- * Authentic 12-Zodiac Constellation Vector Art Loader & 3D Collar Builder.
+ * Authentic 12-Zodiac Constellation Vector Art Loader & GPU-Illuminated Collar.
  *
  * Reads Pathfindr's canonical `heavens/data/constellations.bin` (read-only) and
  * extracts ONLY the 12 zodiac constellations (Aries..Pisces — zero 88-figure clutter).
  * Projects each constellation's J2000 unit-sphere strokes into its ecliptic-aligned
- * local tangent frame and arranges all 12 engraved artworks into ONE single
- * `THREE.LineSegments` draw call encircling the natal wheel ring.
+ * local tangent frame and renders all 12 engraved artworks in ONE single GPU
+ * `THREE.LineSegments` draw call with real-time per-sign planetary illumination
+ * and subtle 3D holographic relief in Helix view.
  */
 
 import * as THREE from "three";
@@ -36,9 +37,76 @@ const ENTITY_TO_SIGN = new Map(
   ZODIAC_CONSTELLATION_INDEX.map((item) => [item.entityIndex, item])
 );
 
-// Weight-class brightness multipliers matching `constellations.bin` burin hierarchy:
-// 0 = primary contour, 1 = secondary linework, 2 = fine detail hatching.
-const WEIGHT_BRIGHTNESS = [1.0, 0.58, 0.30];
+// Burin stroke weight hierarchy: 0 = primary contour, 1 = secondary, 2 = fine hatching.
+const WEIGHT_BRIGHTNESS = [1.0, 0.56, 0.28];
+
+export const ZODIAC_ART_VERT = /* glsl */ `
+  attribute float aWeight;
+  attribute float aSignIdx;
+  attribute float aPhase;
+
+  uniform float uSignEnergy[12];
+  uniform float uTime;
+  uniform float uMotionNoise;
+  uniform float uHelixFactor;
+  uniform float uConstellationMotion;
+
+  varying float vWeight;
+  varying float vEnergy;
+  varying float vPhase;
+
+  void main() {
+    int si = int(clamp(floor(aSignIdx + 0.5), 0.0, 11.0));
+    float energy = 0.0;
+    // WebGL1/ES2-safe constant-index lookup across 12 signs (iOS WebKit & Android compatible).
+    if (si == 0) energy = uSignEnergy[0];
+    else if (si == 1) energy = uSignEnergy[1];
+    else if (si == 2) energy = uSignEnergy[2];
+    else if (si == 3) energy = uSignEnergy[3];
+    else if (si == 4) energy = uSignEnergy[4];
+    else if (si == 5) energy = uSignEnergy[5];
+    else if (si == 6) energy = uSignEnergy[6];
+    else if (si == 7) energy = uSignEnergy[7];
+    else if (si == 8) energy = uSignEnergy[8];
+    else if (si == 9) energy = uSignEnergy[9];
+    else if (si == 10) energy = uSignEnergy[10];
+    else energy = uSignEnergy[11];
+
+    vec3 p = position;
+    // Subtle 3D holographic axial relief for planet-illuminated signs in Helix view.
+    float breath = uConstellationMotion * (0.018 * sin(uTime * 0.85 + aSignIdx * 0.5236));
+    float radialLift = energy * 0.055 * uConstellationMotion;
+    float r = max(length(p.yz), 0.001);
+    p.yz += (p.yz / r) * (radialLift + breath * 0.5);
+    p.x += (energy * 0.16 * uHelixFactor + breath * (0.4 + 0.6 * uHelixFactor));
+
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+    vWeight = aWeight;
+    vEnergy = energy;
+    vPhase = aPhase;
+  }
+`;
+
+export const ZODIAC_ART_FRAG = /* glsl */ `
+  uniform vec3 uBaseColor;
+  uniform vec3 uActiveColor;
+  uniform float uOpacity;
+  uniform float uTime;
+  uniform float uMotionNoise;
+
+  varying float vWeight;
+  varying float vEnergy;
+  varying float vPhase;
+
+  void main() {
+    float shimmer = 1.0 + uMotionNoise * (0.06 + 0.10 * vEnergy) * sin(uTime * 1.45 + vPhase * 12.566);
+    vec3 col = mix(uBaseColor, uActiveColor, clamp(vEnergy * 0.85, 0.0, 1.0));
+    float strength = mix(0.32, 1.0, vEnergy) * vWeight * shimmer;
+    float alpha = clamp(uOpacity * strength, 0.0, 1.0);
+    if (alpha < 0.008) discard;
+    gl_FragColor = vec4(col * (1.0 + vEnergy * 0.26 * vWeight), alpha);
+  }
+`;
 
 let cachedZodiacCatalogPromise = null;
 
@@ -61,7 +129,6 @@ export function parseZodiacConstellationsFromBuffer(buffer) {
   const strokeCount = view.getUint32(6, true);
   const vertexCount = view.getUint32(10, true);
 
-  // Collect strokes belonging strictly to the 12 zodiac constellations.
   const rawStrokesBySign = Array.from({ length: 12 }, () => []);
   let off = 16;
   const strokeHeaders = new Array(strokeCount);
@@ -83,7 +150,6 @@ export function parseZodiacConstellationsFromBuffer(buffer) {
     const vc = Math.max(0, nextOff - s.vertOffset);
     if (vc < 2) continue;
 
-    // Read J2000 equatorial unit vectors and rotate into J2000 ecliptic coordinates.
     const pts = new Float32Array(vc * 3);
     for (let k = 0; k < vc; k++) {
       const vo = vertBaseOff + (s.vertOffset + k) * 6;
@@ -94,7 +160,6 @@ export function parseZodiacConstellationsFromBuffer(buffer) {
       const nx = ex / len;
       const ny = ey / len;
       const nz = ez / len;
-      // Equatorial -> Ecliptic rotation around +X (0 deg Aries):
       const eclX = nx;
       const eclY = ny * COS_EPS + nz * SIN_EPS;
       const eclZ = -ny * SIN_EPS + nz * COS_EPS;
@@ -110,7 +175,6 @@ export function parseZodiacConstellationsFromBuffer(buffer) {
     });
   }
 
-  // Project each constellation onto its own ecliptic-aligned tangent plane (east, north).
   const normalizedSigns = new Array(12);
   for (let si = 0; si < 12; si++) {
     const strokes = rawStrokesBySign[si];
@@ -135,17 +199,13 @@ export function parseZodiacConstellationsFromBuffer(buffer) {
     cy /= cLen;
     cz /= cLen;
 
-    // Ecliptic tangent basis at centroid C:
-    // East (+u) = normalize(cross(NorthPole(0,0,1), C)) = normalize(-cy, cx, 0)
     let ex = -cy;
     let ey = cx;
-    let ez = 0;
     const eLen = Math.hypot(ex, ey) || 1;
     ex /= eLen;
     ey /= eLen;
-    // North (+v) = cross(C, East)
-    const nx = cy * ez - cz * ey;
-    const ny = cz * ex - cx * ez;
+    const nx = -cz * ey;
+    const ny = cz * ex;
     const nz = cx * ey - cy * ex;
 
     let minU = Infinity;
@@ -160,8 +220,7 @@ export function parseZodiacConstellationsFromBuffer(buffer) {
         const px = st.pts[k * 3];
         const py = st.pts[k * 3 + 1];
         const pz = st.pts[k * 3 + 2];
-        // Gnomonic/orthographic tangent projection around centroid.
-        const u = px * ex + py * ey + pz * ez;
+        const u = px * ex + py * ey;
         const v = px * nx + py * ny + pz * nz;
         uv[k * 2] = u;
         uv[k * 2 + 1] = v;
@@ -177,7 +236,6 @@ export function parseZodiacConstellationsFromBuffer(buffer) {
     const midV = (minV + maxV) * 0.5;
     const spanU = Math.max(maxU - minU, 1e-4);
     const spanV = Math.max(maxV - minV, 1e-4);
-    // Preserve true aspect ratio while fitting inside [-1, 1] box cleanly.
     const invScale = 2.0 / Math.max(spanU, spanV);
 
     for (const st of projected) {
@@ -210,12 +268,12 @@ export function loadZodiacConstellationArt(url = "../../heavens/data/constellati
 }
 
 /**
- * Build ONE single-draw-call `THREE.BufferGeometry` placing all 12 zodiac
- * constellation engravings cleanly in their 30-degree tropical sectors around
- * the outer collar of the natal wheel (`r = 3.04`, zero overlap with R_0=2.0
- * tracks or r=2.34 glyphs).
+ * Build ONE single-draw-call GPU `BufferGeometry` placing all 12 zodiac
+ * constellation engravings cleanly in their 30-degree tropical sectors inside
+ * the dark sanctuary band (`r = 2.98`, cleanly outside `r = 2.34` glyphs &
+ * inside `r >= 3.55` outer stipple rings).
  */
-export function buildZodiacCollarGeometry(normalizedSigns, anchorLonDeg = 0, baseColorHex = "#dce6f5") {
+export function buildZodiacCollarGeometry(normalizedSigns, anchorLonDeg = 0) {
   if (!Array.isArray(normalizedSigns) || normalizedSigns.length !== 12) return null;
 
   let segCount = 0;
@@ -226,31 +284,31 @@ export function buildZodiacCollarGeometry(normalizedSigns, anchorLonDeg = 0, bas
   }
   if (segCount === 0) return null;
 
-  const positions = new Float32Array(segCount * 2 * 3);
-  const colors = new Float32Array(segCount * 2 * 3);
-  const baseCol = new THREE.Color(baseColorHex);
+  const vertCount = segCount * 2;
+  const positions = new Float32Array(vertCount * 3);
+  const weights = new Float32Array(vertCount);
+  const signIndices = new Float32Array(vertCount);
+  const phases = new Float32Array(vertCount);
 
-  const collarR = CYLINDER_RADIUS + 1.04; // 3.04 world units, cleanly outside r=2.34 glyphs & r=2.56 angles
-  const halfArtSize = 0.44;               // Fits comfortably inside each 30-deg wedge (arc ~ 1.59 units)
-  let ptr = 0;
+  const collarR = CYLINDER_RADIUS + 0.98; // 2.98 world units (dark sanctuary band 2.48..3.48)
+  const halfArtSize = 0.42;
+  let vPtr = 0;
 
-  const emitSeg = (x0, y0, z0, x1, y1, z1, bright) => {
-    const r = baseCol.r * bright;
-    const g = baseCol.g * bright;
-    const b = baseCol.b * bright;
-    positions[ptr] = x0;
-    positions[ptr + 1] = y0;
-    positions[ptr + 2] = z0;
-    colors[ptr] = r;
-    colors[ptr + 1] = g;
-    colors[ptr + 2] = b;
-    positions[ptr + 3] = x1;
-    positions[ptr + 4] = y1;
-    positions[ptr + 5] = z1;
-    colors[ptr + 3] = r;
-    colors[ptr + 4] = g;
-    colors[ptr + 5] = b;
-    ptr += 6;
+  const emitSeg = (x0, y0, z0, x1, y1, z1, weight, signIdx, ph0, ph1) => {
+    const p3 = vPtr * 3;
+    positions[p3] = x0;
+    positions[p3 + 1] = y0;
+    positions[p3 + 2] = z0;
+    positions[p3 + 3] = x1;
+    positions[p3 + 4] = y1;
+    positions[p3 + 5] = z1;
+    weights[vPtr] = weight;
+    weights[vPtr + 1] = weight;
+    signIndices[vPtr] = signIdx;
+    signIndices[vPtr + 1] = signIdx;
+    phases[vPtr] = ph0;
+    phases[vPtr + 1] = ph1;
+    vPtr += 2;
   };
 
   for (let si = 0; si < 12; si++) {
@@ -260,9 +318,6 @@ export function buildZodiacCollarGeometry(normalizedSigns, anchorLonDeg = 0, bas
     const sinP = Math.sin(phi);
     const cosP = Math.cos(phi);
 
-    // Cylinder Wheel plane (x = 0):
-    // Radial outward unit vector: R = (0, -sinP, cosP)
-    // Counter-clockwise tangent unit vector (increasing longitude): T = (0, -cosP, -sinP)
     const ry = -sinP;
     const rz = cosP;
     const ty = -cosP;
@@ -270,10 +325,12 @@ export function buildZodiacCollarGeometry(normalizedSigns, anchorLonDeg = 0, bas
     const cy = collarR * ry;
     const cz = collarR * rz;
 
-    for (const st of strokes) {
-      const bright = WEIGHT_BRIGHTNESS[st.weightClass] ?? 0.45;
+    for (let stIdx = 0; stIdx < strokes.length; stIdx++) {
+      const st = strokes[stIdx];
+      const weight = WEIGHT_BRIGHTNESS[st.weightClass] ?? 0.45;
       const uv = st.uv;
       const vc = st.vc;
+      const basePh = si * 0.083 + stIdx * 0.017;
       for (let k = 0; k < vc - 1; k++) {
         const u0 = uv[k * 2] * halfArtSize;
         const v0 = uv[k * 2 + 1] * halfArtSize;
@@ -286,7 +343,10 @@ export function buildZodiacCollarGeometry(normalizedSigns, anchorLonDeg = 0, bas
           0,
           cy + ty * u1 + ry * v1,
           cz + tz * u1 + rz * v1,
-          bright
+          weight,
+          si,
+          basePh + k / vc,
+          basePh + (k + 1) / vc
         );
       }
       if (st.closed && vc >= 3) {
@@ -301,7 +361,10 @@ export function buildZodiacCollarGeometry(normalizedSigns, anchorLonDeg = 0, bas
           0,
           cy + ty * u1 + ry * v1,
           cz + tz * u1 + rz * v1,
-          bright
+          weight,
+          si,
+          basePh + 1.0,
+          basePh
         );
       }
     }
@@ -309,7 +372,9 @@ export function buildZodiacCollarGeometry(normalizedSigns, anchorLonDeg = 0, bas
 
   const geom = new THREE.BufferGeometry();
   geom.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-  geom.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-  geom.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), collarR + halfArtSize + 0.5);
+  geom.setAttribute("aWeight", new THREE.BufferAttribute(weights, 1));
+  geom.setAttribute("aSignIdx", new THREE.BufferAttribute(signIndices, 1));
+  geom.setAttribute("aPhase", new THREE.BufferAttribute(phases, 1));
+  geom.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), collarR + halfArtSize + 0.6);
   return geom;
 }

@@ -372,8 +372,26 @@ body {
 .dock-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
+}
+
+.dock-ctrl-btn {
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  padding: 0 7px;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.dock-mode-toggles {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  border-left: 1px solid var(--hairline-soft);
+  padding-left: 10px;
 }
 
 .readout-detail {
@@ -851,12 +869,30 @@ body {
   }
 
   .morph-row {
-    gap: 8px;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .morph-slider-wrap {
+    display: none;
   }
 
   .morph-btn {
     padding: 0 6px;
     font-size: 12px;
+  }
+
+  .dock-ctrl-btn {
+    font-size: 11px;
+    padding: 0 5px;
+    min-width: 36px;
+  }
+
+  .dock-mode-toggles {
+    border-left: 0;
+    padding-left: 0;
+    gap: 2px;
   }
 }
 
@@ -930,6 +966,17 @@ body {
 
   .morph-slider-wrap {
     display: none;
+  }
+
+  .dock-mode-toggles {
+    padding-left: 6px;
+    gap: 0;
+  }
+
+  .dock-ctrl-btn {
+    font-size: 11px;
+    padding: 0 5px;
+    min-width: 38px;
   }
 
   .readout-date {

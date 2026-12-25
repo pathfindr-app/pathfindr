@@ -1,13 +1,18 @@
 /**
- * Camera-Aligned, Auto-Scaling, Collision-Free Italic Planet Labels.
+ * Calm, Architectural, Camera-Aligned Planet Titles & Cardinal Directions Overlay.
  *
- * Projects every active 3D planet bead into 2D screen space so planet names:
- *   1. Use Pathfindr's signature `EB Garamond` italic map typography.
- *   2. Always stay upright & camera-aligned from ANY viewing angle (front, back,
- *      upside-down, or inside the cylinder).
- *   3. Auto-scale smoothly with camera perspective distance and resolve 2D
- *      bounding-box collisions cleanly with exponential damping + hairline
- *      leader ticks so labels never intersect each other or clip viewport Chrome.
+ * Design principles:
+ *   1. Pathfindr signature `EB Garamond` italic map typography for planet titles,
+ *      paired with crisp uppercase tracked cardinal direction callouts (`ASC`,
+ *      `DSC`, `MC`, `IC` or `0° Ari`, `0° Can`, `0° Lib`, `0° Cap`) on their own
+ *      clean visual tier.
+ *   2. Generous breathing room AWAY from the glowing wheel & waves using crisp
+ *      2-segment bent horological leader lines + terminal dot + horizontal shelf.
+ *   3. Zero erratic darting: monotonic Y-slot distribution per hemisphere with
+ *      sticky left/right hysteresis and slow frame-rate-independent critically
+ *      damped glide (`1 - exp(-dt * 3.8)`).
+ *   4. Always upright & camera-aligned from ANY orbit angle (front, back, steep
+ *      polar, or zoomed inside-out).
  */
 
 function clamp(v, lo, hi) {
@@ -19,17 +24,21 @@ export function createPlanetLabelOverlay(canvas) {
   let cssWidth = 1;
   let cssHeight = 1;
   let dpr = 1;
-  let enabled = true;
+  let showTitles = true;
+  let showDirections = true;
   let fontReady = false;
+  let lastRenderNow = 0;
 
-  // Per-body smoothed screen-space offset relative to its projected bead (zero flicker).
-  const smoothOffsets = new Map();
-  // Width cache keyed by `${fontPx}|${text}` so measureText isn't called redundantly.
+  // Per-body smoothed screen state (absolute calm glide + sticky hemisphere).
+  const smoothState = new Map();
+  // Width cache keyed by `${fontSpec}|${text}`.
   const textWidthCache = new Map();
 
   if (typeof document !== "undefined" && document.fonts?.load) {
-    document.fonts
-      .load('italic 500 16px "EB Garamond"')
+    Promise.all([
+      document.fonts.load('italic 500 16px "EB Garamond"'),
+      document.fonts.load('500 11px "EB Garamond"'),
+    ])
       .then(() => {
         fontReady = true;
         textWidthCache.clear();
@@ -51,30 +60,145 @@ export function createPlanetLabelOverlay(canvas) {
   }
 
   function setEnabled(next) {
-    enabled = Boolean(next);
-    if (!enabled && ctx) {
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-    }
+    showTitles = Boolean(next);
   }
 
-  function measureLabelWidth(text, fontPx) {
-    const key = `${fontPx}|${text}`;
+  function setDirectionsEnabled(next) {
+    showDirections = Boolean(next);
+  }
+
+  function measureTextW(text, fontSpec) {
+    const key = `${fontSpec}|${text}`;
     let w = textWidthCache.get(key);
     if (w !== undefined) return w;
-    if (!ctx) return text.length * fontPx * 0.54;
-    ctx.font = `italic 500 ${fontPx}px "EB Garamond", Georgia, "Times New Roman", serif`;
+    if (!ctx) return text.length * 8;
+    ctx.font = fontSpec;
     w = Math.ceil(ctx.measureText(text).width);
-    if (textWidthCache.size > 160) textWidthCache.clear();
+    if (textWidthCache.size > 200) textWidthCache.clear();
     textWidthCache.set(key, w);
     return w;
   }
 
+  /**
+   * Calm 1D monotonic slot spacing: pushes adjacent Y slots apart cleanly without
+   * flipping order, keeping every title comfortably separated inside [minY, maxY].
+   */
+  function distributeVerticalSlots(list, minY, maxY, minGap) {
+    if (list.length <= 1) {
+      if (list.length === 1) list[0].slotY = clamp(list[0].rawY, minY, maxY);
+      return;
+    }
+    list.sort((a, b) => a.rawY - b.rawY);
+    const n = list.length;
+    const effectiveGap = Math.min(minGap, (maxY - minY) / Math.max(n - 1, 1));
+    for (let i = 0; i < n; i++) {
+      list[i].slotY = clamp(list[i].rawY, minY, maxY);
+    }
+    // Forward pass (push downward).
+    for (let i = 1; i < n; i++) {
+      if (list[i].slotY < list[i - 1].slotY + effectiveGap) {
+        list[i].slotY = list[i - 1].slotY + effectiveGap;
+      }
+    }
+    // Clamp bottom & backward pass (push upward).
+    if (list[n - 1].slotY > maxY) {
+      list[n - 1].slotY = maxY;
+      for (let i = n - 2; i >= 0; i--) {
+        if (list[i].slotY > list[i + 1].slotY - effectiveGap) {
+          list[i].slotY = list[i + 1].slotY - effectiveGap;
+        }
+      }
+    }
+    // Final gentle center if top overflowed.
+    if (list[0].slotY < minY) {
+      list[0].slotY = minY;
+      for (let i = 1; i < n; i++) {
+        if (list[i].slotY < list[i - 1].slotY + effectiveGap) {
+          list[i].slotY = list[i - 1].slotY + effectiveGap;
+        }
+      }
+    }
+  }
+
+  function drawCardinalDirections(directions, morph, minX, maxX, minY, maxY, visualMode) {
+    if (!showDirections || !Array.isArray(directions) || directions.length === 0) return;
+    // Fade cardinal wheel directions cleanly as Wheel/Helix flattens into Wave.
+    let dirFade = 1.0;
+    if (morph > 0.48) {
+      const t = clamp((morph - 0.48) / 0.34, 0, 1);
+      dirFade = 1.0 - t * t * (3.0 - 2.0 * t);
+    }
+    if (dirFade <= 0.02) return;
+
+    const isCompact = cssWidth < 600;
+    const fontPx = isCompact ? 10.5 : 11.5;
+    const fontSpec = `500 ${fontPx}px "EB Garamond", Georgia, serif`;
+    const haloStroke = visualMode === "photon" ? "rgba(2, 3, 5, 0.94)" : "rgba(7, 11, 20, 0.94)";
+
+    ctx.save();
+    ctx.font = fontSpec;
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+
+    for (let i = 0; i < directions.length; i++) {
+      const d = directions[i];
+      if (!d || !Number.isFinite(d.x) || !Number.isFinite(d.y)) continue;
+      if (d.ndcZ < -1.0 || d.ndcZ > 1.0) continue;
+      if (d.x < minX - 24 || d.x > maxX + 24 || d.y < minY - 24 || d.y > maxY + 24) continue;
+
+      const lx = clamp(d.x, minX + 18, maxX - 18);
+      const ly = clamp(d.y, minY + 10, maxY - 10);
+      const alpha = dirFade * (d.opacity ?? 0.92);
+
+      // Subtle architectural cardinal tick line from outer ring edge to direction badge.
+      if (Number.isFinite(d.anchorX) && Number.isFinite(d.anchorY)) {
+        const dx = lx - d.anchorX;
+        const dy = ly - d.anchorY;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 10) {
+          const ux = dx / dist;
+          const uy = dy / dist;
+          ctx.globalAlpha = alpha * 0.42;
+          ctx.strokeStyle = d.color;
+          ctx.lineWidth = 0.85;
+          ctx.beginPath();
+          ctx.moveTo(d.anchorX + ux * 4, d.anchorY + uy * 4);
+          ctx.lineTo(lx - ux * 14, ly - uy * 10);
+          ctx.stroke();
+        }
+      }
+
+      // Crisp micro-diamond cardinal emblem beside the uppercase label.
+      ctx.globalAlpha = alpha * 0.85;
+      ctx.fillStyle = d.color;
+      ctx.beginPath();
+      ctx.moveTo(lx, ly - 9);
+      ctx.lineTo(lx + 2.5, ly - 6.5);
+      ctx.lineTo(lx, ly - 4);
+      ctx.lineTo(lx - 2.5, ly - 6.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // Tracked uppercase direction label (`ASC`, `DSC`, `MC`, `IC` / `0° ARI`, etc.).
+      ctx.globalAlpha = alpha;
+      ctx.textAlign = "center";
+      ctx.strokeStyle = haloStroke;
+      ctx.lineWidth = 3.2;
+      ctx.strokeText(d.label, lx, ly + 4);
+      ctx.fillStyle = d.color;
+      ctx.fillText(d.label, lx, ly + 4);
+    }
+    ctx.restore();
+  }
+
   function render({
+    now = performance.now(),
     items,
+    directions,
     centerX,
     centerY,
-    morph,
+    wheelScreenR = 140,
+    morph = 0,
     topInset = 76,
     bottomInset = 172,
     visualMode = "photon",
@@ -82,205 +206,229 @@ export function createPlanetLabelOverlay(canvas) {
     if (!ctx || !canvas) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cssWidth, cssHeight);
-    if (!enabled || !Array.isArray(items) || items.length === 0) return;
+
+    const dtSec = lastRenderNow > 0 ? clamp((now - lastRenderNow) / 1000, 0.001, 0.06) : 0.016;
+    lastRenderNow = now;
 
     const isCompact = cssWidth < 600;
-    const baseFontPx = isCompact ? 13.0 : 15.8;
-    const minX = 12;
-    const maxX = cssWidth - 12;
-    const minY = clamp(topInset + 10, 48, cssHeight * 0.42);
-    const maxY = clamp(cssHeight - bottomInset - 12, minY + 60, cssHeight - 40);
-    const isWaveFlat = morph >= 0.84;
+    const minX = isCompact ? 10 : 18;
+    const maxX = cssWidth - (isCompact ? 10 : 18);
+    const minY = clamp(topInset + 14, 52, cssHeight * 0.40);
+    const maxY = clamp(cssHeight - bottomInset - 14, minY + 72, cssHeight - 48);
 
-    const nodes = [];
+    // 1. Render dedicated Main Directions tier first so planet callouts stay cleanly above it.
+    drawCardinalDirections(directions, morph, minX, maxX, minY, maxY, visualMode);
+
+    if (!showTitles || !Array.isArray(items) || items.length === 0) return;
+
+    const baseFontPx = isCompact ? 13.0 : 15.8;
+    const isWaveFlat = morph >= 0.82;
+    const safeWheelR = clamp(wheelScreenR || 135, isCompact ? 76 : 110, Math.min(cssWidth, cssHeight) * 0.36);
+    // Generous breathing distance cleanly outside BOTH the glowing wheel AND the 12-zodiac collar!
+    const calloutRadiusX = Math.min(
+      cssWidth * 0.44,
+      safeWheelR + (isCompact ? 62 : 185)
+    );
+    const calloutRadiusY = Math.min(
+      (maxY - minY) * 0.48,
+      safeWheelR + (isCompact ? 50 : 108)
+    );
+    const shelfLen = isCompact ? 9 : 14;
+    const minRowGap = isCompact ? 24 : 28;
+
+    const leftList = [];
+    const rightList = [];
+
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
       if (!it || !Number.isFinite(it.x) || !Number.isFinite(it.y)) continue;
-      // Skip points strictly behind camera or far outside screen.
       if (it.ndcZ < -1.0 || it.ndcZ > 1.0) continue;
       if (it.x < -80 || it.x > cssWidth + 80 || it.y < -80 || it.y > cssHeight + 80) continue;
 
-      const perspScale = clamp(it.perspScale || 1.0, 0.80, 1.24);
-      const selBoost = it.isSelected ? 1.12 : 1.0;
-      const fontPx = Math.round(clamp(baseFontPx * perspScale * selBoost, isCompact ? 11.5 : 13.0, isCompact ? 16.0 : 20.0) * 2) / 2;
-      const labelText = it.isRx ? `${it.body} Rx` : it.body;
-      const w = measureLabelWidth(labelText, fontPx) + 8;
-      const h = Math.ceil(fontPx * 1.18);
+      const perspScale = clamp(it.perspScale || 1.0, 0.84, 1.18);
+      const selBoost = it.isSelected ? 1.10 : 1.0;
+      const fontPx =
+        Math.round(
+          clamp(baseFontPx * perspScale * selBoost, isCompact ? 12.0 : 13.5, isCompact ? 15.5 : 19.0) * 2
+        ) / 2;
+      const fontSpec = `italic 500 ${fontPx}px "EB Garamond", Georgia, "Times New Roman", serif`;
+      const text = it.isRx ? `${it.body} Rx` : it.body;
+      const textW = measureTextW(text, fontSpec);
 
-      // Natural outward screen-space anchor direction from wheel center (works at ANY camera angle!).
-      let dx = it.x - centerX;
-      let dy = it.y - centerY;
-      let dLen = Math.hypot(dx, dy);
+      // Determine left vs right hemisphere with 18px sticky hysteresis (prevents flipping at 12/6 o'clock).
+      const prev = smoothState.get(it.body);
+      let side = 1; // +1 = right, -1 = left
       if (isWaveFlat) {
-        // In flat Wave mode, fan neatly to the right of the vertical NOW line (left if near right edge).
-        dx = it.x > cssWidth * 0.72 ? -1 : 1;
-        dy = 0;
-        dLen = 1;
-      } else if (dLen < 8) {
-        // Bead near projected center (e.g. top-down or inside-out): fan gently by index.
-        const a = (i / Math.max(items.length, 1)) * Math.PI * 2;
-        dx = Math.cos(a);
-        dy = Math.sin(a);
-        dLen = 1;
+        side = it.x > cssWidth * 0.68 ? -1 : 1;
+      } else if (prev && Math.abs(it.x - centerX) < 18) {
+        side = prev.side;
+      } else {
+        side = it.x >= centerX ? 1 : -1;
       }
-      const nx = dx / dLen;
-      const ny = dy / dLen;
-      const anchorDist = isWaveFlat ? 18 + w * 0.5 : (isCompact ? 16 : 21) + Math.abs(nx) * (w * 0.36) + Math.abs(ny) * (h * 0.34);
 
-      const targetX = clamp(it.x + nx * anchorDist, minX + w * 0.5, maxX - w * 0.5);
-      const targetY = clamp(it.y + ny * anchorDist, minY + h * 0.5, maxY - h * 0.5);
+      // Compute graceful outer Y anchor slightly expanded radially so labels fan cleanly.
+      const dyFromCenter = it.y - centerY;
+      const rawY = isWaveFlat
+        ? it.y
+        : centerY + dyFromCenter * (calloutRadiusY / Math.max(safeWheelR, 40));
 
-      nodes.push({
+      const entry = {
         body: it.body,
-        text: labelText,
+        text,
+        fontSpec,
+        fontPx,
+        textW,
         bx: it.x,
         by: it.y,
-        x: targetX,
-        y: targetY,
-        tx: targetX,
-        ty: targetY,
-        w,
-        h,
-        fontPx,
+        rawY,
+        slotY: rawY,
+        side,
         color: it.color || "#eef3fa",
         depthFactor: clamp(it.depthFactor ?? 1.0, 0, 1),
         isSelected: Boolean(it.isSelected),
         isDimmed: Boolean(it.isDimmed),
-        isRx: Boolean(it.isRx),
-        priority: (it.isSelected ? 10 : 0) + (it.depthFactor ?? 0.5),
-      });
+      };
+      if (side < 0) leftList.push(entry);
+      else rightList.push(entry);
     }
 
-    if (nodes.length === 0) return;
+    distributeVerticalSlots(leftList, minY + 10, maxY - 10, minRowGap);
+    distributeVerticalSlots(rightList, minY + 10, maxY - 10, minRowGap);
 
-    // Sort front-most & selected first so background labels yield cleanly during collisions.
-    nodes.sort((a, b) => b.priority - a.priority);
+    const all = [...leftList, ...rightList];
+    if (all.length === 0) return;
 
-    // 14-pass iterative 2D AABB relaxation: guarantees zero label-to-label or label-to-bead overlap.
-    const padX = isCompact ? 6 : 8;
-    const padY = isCompact ? 3.5 : 4.5;
-    for (let iter = 0; iter < 14; iter++) {
-      // Label-vs-label separation.
-      for (let i = 0; i < nodes.length; i++) {
-        const a = nodes[i];
-        for (let j = i + 1; j < nodes.length; j++) {
-          const b = nodes[j];
-          const overlapX = (a.w + b.w) * 0.5 + padX - Math.abs(a.x - b.x);
-          const overlapY = (a.h + b.h) * 0.5 + padY - Math.abs(a.y - b.y);
-          if (overlapX > 0 && overlapY > 0) {
-            const weightA = a.isSelected ? 0.25 : 0.48;
-            const weightB = 1.0 - weightA;
-            if (isWaveFlat || overlapY <= overlapX * 1.15) {
-              const signY = a.y <= b.y ? -1 : 1;
-              const push = overlapY * 0.58;
-              a.y += signY * push * weightA;
-              b.y -= signY * push * weightB;
-            } else {
-              const signX = a.x <= b.x ? -1 : 1;
-              const push = overlapX * 0.58;
-              a.x += signX * push * weightA;
-              b.x -= signX * push * weightB;
-            }
-          }
-        }
-      }
-
-      // Gentle bead-avoidance so no label sits directly on top of a planet dot.
-      for (let i = 0; i < nodes.length; i++) {
-        const a = nodes[i];
-        for (let j = 0; j < nodes.length; j++) {
-          const bead = nodes[j];
-          const ox = a.w * 0.5 + 9 - Math.abs(a.x - bead.bx);
-          const oy = a.h * 0.5 + 9 - Math.abs(a.y - bead.by);
-          if (ox > 0 && oy > 0) {
-            if (oy <= ox) {
-              a.y += (a.y < bead.by ? -1 : 1) * oy * 0.55;
-            } else {
-              a.x += (a.x < bead.bx ? -1 : 1) * ox * 0.55;
-            }
-          }
-        }
-
-        // Mild spring toward natural anchor + hard viewport clamp.
-        a.x += (a.tx - a.x) * 0.06;
-        a.y += (a.ty - a.y) * 0.06;
-        a.x = clamp(a.x, minX + a.w * 0.5, maxX - a.w * 0.5);
-        a.y = clamp(a.y, minY + a.h * 0.5, maxY - a.h * 0.5);
-      }
-    }
-
-    // Apply smooth exponential damping to relative offset (ox, oy) so labels glide smoothly.
-    const damp = 0.26;
+    // Slow, calm, frame-rate-independent critically damped glide (zero erratic jumping!).
+    const dampAlpha = 1.0 - Math.exp(-dtSec * 3.8);
     const seen = new Set();
-    for (let i = 0; i < nodes.length; i++) {
-      const n = nodes[i];
+    const isPhoton = visualMode === "photon";
+    const haloStroke = isPhoton ? "rgba(2, 3, 5, 0.94)" : "rgba(7, 11, 20, 0.94)";
+
+    for (let i = 0; i < all.length; i++) {
+      const n = all[i];
       seen.add(n.body);
-      const rawOx = n.x - n.bx;
-      const rawOy = n.y - n.by;
-      const prev = smoothOffsets.get(n.body);
-      if (prev) {
-        prev.ox += (rawOx - prev.ox) * damp;
-        prev.oy += (rawOy - prev.oy) * damp;
-        n.x = clamp(n.bx + prev.ox, minX + n.w * 0.5, maxX - n.w * 0.5);
-        n.y = clamp(n.by + prev.oy, minY + n.h * 0.5, maxY - n.h * 0.5);
+
+      // Compute target elbow X & text anchor X with generous breathing room away from wheel/waves.
+      let targetLabelX;
+      if (isWaveFlat) {
+        const railOffset = isCompact ? 56 : 112;
+        if (n.side > 0) {
+          targetLabelX = clamp(centerX + railOffset, centerX + 46, maxX - n.textW - 4);
+        } else {
+          targetLabelX = clamp(centerX - railOffset, minX + n.textW + 4, centerX - 46);
+        }
       } else {
-        smoothOffsets.set(n.body, { ox: rawOx, oy: rawOy });
+        // Gentle elliptical outer arc framing the wheel & zodiac collar cleanly.
+        const ny = clamp((n.slotY - centerY) / Math.max(calloutRadiusY, 60), -0.96, 0.96);
+        const arcX = Math.sqrt(Math.max(0.18, 1.0 - ny * ny * 0.58)) * calloutRadiusX;
+        if (n.side > 0) {
+          targetLabelX = clamp(centerX + arcX, centerX + safeWheelR * 0.78 + 26, maxX - n.textW - 4);
+        } else {
+          targetLabelX = clamp(centerX - arcX, minX + n.textW + 4, centerX - safeWheelR * 0.78 - 26);
+        }
       }
-    }
-    for (const key of smoothOffsets.keys()) {
-      if (!seen.has(key)) smoothOffsets.delete(key);
+      const targetLabelY = clamp(n.slotY, minY + 10, maxY - 10);
+
+      let st = smoothState.get(n.body);
+      if (!st) {
+        st = { x: targetLabelX, y: targetLabelY, side: n.side };
+        smoothState.set(n.body, st);
+      } else {
+        const dx = targetLabelX - st.x;
+        const dy = targetLabelY - st.y;
+        // Micro-deadband kills subpixel jitter when nearly stationary.
+        if (Math.abs(dx) > 0.35) st.x += dx * dampAlpha;
+        if (Math.abs(dy) > 0.35) st.y += dy * dampAlpha;
+        st.side = n.side;
+      }
+
+      n.lx = clamp(st.x, minX + (n.side < 0 ? n.textW + 4 : 4), maxX - (n.side > 0 ? n.textW + 4 : 4));
+      n.ly = clamp(st.y, minY + 10, maxY - 10);
     }
 
-    // Draw back-to-front so nearer/selected labels always paint cleanly on top.
-    const isPhoton = visualMode === "photon";
-    const haloStroke = isPhoton ? "rgba(2, 3, 5, 0.92)" : "rgba(7, 11, 20, 0.92)";
-    ctx.textAlign = "center";
+    // Post-damping vertical separation guarantee so crossing planets NEVER overlap even mid-glide.
+    const enforcePostDampGap = (hemiList) => {
+      if (hemiList.length <= 1) return;
+      hemiList.sort((a, b) => a.ly - b.ly);
+      const effGap = Math.min(minRowGap, (maxY - minY - 20) / Math.max(hemiList.length - 1, 1));
+      for (let i = 1; i < hemiList.length; i++) {
+        if (hemiList[i].ly < hemiList[i - 1].ly + effGap) {
+          hemiList[i].ly = hemiList[i - 1].ly + effGap;
+        }
+      }
+      if (hemiList[hemiList.length - 1].ly > maxY - 10) {
+        hemiList[hemiList.length - 1].ly = maxY - 10;
+        for (let i = hemiList.length - 2; i >= 0; i--) {
+          if (hemiList[i].ly > hemiList[i + 1].ly - effGap) {
+            hemiList[i].ly = hemiList[i + 1].ly - effGap;
+          }
+        }
+      }
+    };
+    enforcePostDampGap(leftList);
+    enforcePostDampGap(rightList);
+
+    for (const key of smoothState.keys()) {
+      if (!seen.has(key)) smoothState.delete(key);
+    }
+
+    // Draw back-to-front so front/selected labels always read cleanly on top.
+    all.sort((a, b) => (a.isSelected ? 10 : a.depthFactor) - (b.isSelected ? 10 : b.depthFactor));
+
     ctx.textBaseline = "middle";
     ctx.lineJoin = "round";
+    ctx.lineCap = "round";
 
-    for (let i = nodes.length - 1; i >= 0; i--) {
-      const n = nodes[i];
+    for (let i = 0; i < all.length; i++) {
+      const n = all[i];
       const baseAlpha = n.isDimmed
-        ? 0.30
+        ? 0.28
         : n.isSelected
           ? 1.0
-          : 0.56 + 0.40 * n.depthFactor;
+          : 0.64 + 0.34 * n.depthFactor;
 
-      // Subtle hairline leader tick when collision solver displaces label away from its bead.
-      const dx = n.x - n.bx;
-      const dy = n.y - n.by;
-      const dist = Math.hypot(dx, dy);
-      if (dist > 17) {
-        const ux = dx / dist;
-        const uy = dy / dist;
-        const startX = n.bx + ux * 6.5;
-        const startY = n.by + uy * 6.5;
-        // Stop cleanly outside the text box edge.
-        const stopBack = Math.min(dist - 8, Math.abs(ux) * (n.w * 0.5 + 3) + Math.abs(uy) * (n.h * 0.5 + 2));
-        const endX = n.x - ux * stopBack;
-        const endY = n.y - uy * stopBack;
-        if (Math.hypot(endX - startX, endY - startY) > 4) {
-          ctx.save();
-          ctx.globalAlpha = baseAlpha * 0.36;
-          ctx.strokeStyle = n.color;
-          ctx.lineWidth = 0.85;
-          ctx.beginPath();
-          ctx.moveTo(startX, startY);
-          ctx.lineTo(endX, endY);
-          ctx.stroke();
-          ctx.restore();
-        }
+      // 2-segment bent architectural leader line: Bead -> Elbow -> Horizontal Shelf -> Italic Title.
+      const shelfTipX = n.side > 0 ? n.lx - 6 : n.lx + 6;
+      const elbowX = n.side > 0 ? shelfTipX - shelfLen : shelfTipX + shelfLen;
+      const dxToElbow = elbowX - n.bx;
+      const dyToElbow = n.ly - n.by;
+      const distToElbow = Math.hypot(dxToElbow, dyToElbow);
+
+      if (distToElbow > 8) {
+        const ux = dxToElbow / distToElbow;
+        const uy = dyToElbow / distToElbow;
+        const startX = n.bx + ux * 7.5;
+        const startY = n.by + uy * 7.5;
+
+        ctx.save();
+        ctx.strokeStyle = n.color;
+        ctx.lineWidth = n.isSelected ? 1.15 : 0.85;
+        ctx.globalAlpha = baseAlpha * (n.isSelected ? 0.62 : 0.36);
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.lineTo(elbowX, n.ly);
+        ctx.lineTo(shelfTipX, n.ly);
+        ctx.stroke();
+
+        // Crisp subtle terminal anchor dot at the elbow / shelf tip.
+        ctx.fillStyle = n.color;
+        ctx.globalAlpha = baseAlpha * (n.isSelected ? 0.85 : 0.50);
+        ctx.beginPath();
+        ctx.arc(startX, startY, 1.45, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
 
-      // Pathfindr signature EB Garamond italic planet typography with obsidian halo knock-out.
+      // Pathfindr signature EB Garamond italic planet title.
       ctx.save();
       ctx.globalAlpha = baseAlpha;
-      ctx.font = `italic 500 ${n.fontPx}px "EB Garamond", Georgia, "Times New Roman", serif`;
+      ctx.font = n.fontSpec;
+      ctx.textAlign = n.side > 0 ? "left" : "right";
       ctx.strokeStyle = haloStroke;
-      ctx.lineWidth = 3.4;
-      ctx.strokeText(n.text, n.x, n.y);
+      ctx.lineWidth = 3.6;
+      ctx.strokeText(n.text, n.lx, n.ly);
       ctx.fillStyle = n.isSelected ? "#ffffff" : n.color;
-      ctx.fillText(n.text, n.x, n.y);
+      ctx.fillText(n.text, n.lx, n.ly);
       ctx.restore();
     }
   }
@@ -288,7 +436,9 @@ export function createPlanetLabelOverlay(canvas) {
   return {
     resize,
     setEnabled,
-    isEnabled: () => enabled,
+    setDirectionsEnabled,
+    isEnabled: () => showTitles,
+    isDirectionsEnabled: () => showDirections,
     isFontReady: () => fontReady,
     render,
   };

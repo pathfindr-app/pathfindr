@@ -56,6 +56,8 @@
         </div>
         <div class="dock-actions">
           <span id="focus-detail" class="readout-detail"></span>
+          <button id="dir-btn" class="hairline-btn dock-ctrl-btn" type="button" aria-label="Toggle playback direction" title="Playback direction">Fwd</button>
+          <button id="speed-btn" class="hairline-btn dock-ctrl-btn" type="button" aria-label="Cycle playback speed" title="Timeline speed">1×</button>
           <button id="play-btn" class="hairline-btn icon-btn" type="button" aria-label="Play timeline drift" aria-pressed="false">Play</button>
         </div>
       </div>
@@ -77,6 +79,11 @@
         <label class="morph-slider-wrap" aria-label="Continuous projection morph">
           <input id="morph-slider" type="range" min="0" max="1" step="0.002" value="0">
         </label>
+        <div class="dock-mode-toggles" role="group" aria-label="Motion and label controls">
+          <button id="move-plane-btn" class="hairline-btn dock-ctrl-btn" type="button" aria-label="Toggle moving plane between Waves moving and Wheel moving" title="Which plane moves">Move: Waves</button>
+          <button id="titles-btn" class="hairline-btn dock-ctrl-btn" type="button" aria-pressed="true" aria-label="Toggle planet titles">Titles</button>
+          <button id="sky-spin-btn" class="hairline-btn dock-ctrl-btn" type="button" aria-pressed="true" aria-label="Toggle constellation sky motion">Spin</button>
+        </div>
       </div>
     </footer>
 
@@ -113,19 +120,34 @@
             <input id="toggle-noise" class="hairline-check" type="checkbox" checked>
           </label>
           <div class="option-row">
-            <span class="option-label">Time Frame</span>
-            <div class="segment-group" role="group" aria-label="Time reference frame">
-              <button class="seg-btn active" type="button" data-timeframe="flow" aria-pressed="true">Flow</button>
-              <button class="seg-btn" type="button" data-timeframe="static" aria-pressed="false">Static</button>
+            <span class="option-label">Moving Plane</span>
+            <div class="segment-group" role="group" aria-label="Select moving plane">
+              <button class="seg-btn active" type="button" data-timeframe="flow" aria-pressed="true">Waves</button>
+              <button class="seg-btn" type="button" data-timeframe="static" aria-pressed="false">Wheel</button>
+            </div>
+          </div>
+          <div class="option-row">
+            <span class="option-label">Direction</span>
+            <div class="segment-group" role="group" aria-label="Playback direction">
+              <button class="seg-btn" type="button" data-dir="-1" aria-pressed="false">Rev</button>
+              <button class="seg-btn active" type="button" data-dir="1" aria-pressed="true">Fwd</button>
             </div>
           </div>
           <label class="option-row option-row-click" for="toggle-zodiac-art">
             <span class="option-label">Zodiac Art</span>
             <input id="toggle-zodiac-art" class="hairline-check" type="checkbox" checked>
           </label>
+          <label class="option-row option-row-click" for="toggle-sky-spin">
+            <span class="option-label">Constellation Motion</span>
+            <input id="toggle-sky-spin" class="hairline-check" type="checkbox" checked>
+          </label>
           <label class="option-row option-row-click" for="toggle-planet-labels">
-            <span class="option-label">Planet Labels</span>
+            <span class="option-label">Planet Titles</span>
             <input id="toggle-planet-labels" class="hairline-check" type="checkbox" checked>
+          </label>
+          <label class="option-row option-row-click" for="toggle-directions">
+            <span class="option-label">Main Directions</span>
+            <input id="toggle-directions" class="hairline-check" type="checkbox" checked>
           </label>
           <div class="option-row">
             <span class="option-label">Lunar Node</span>

@@ -80,8 +80,12 @@ const appState = {
   showNestedRings: false,
   showRx: true,
   timeFrame: "flow",
+  playDirection: 1,
+  playSpeed: 1,
   showZodiacArt: true,
+  skySpin: true,
   showPlanetLabels: true,
+  showDirections: true,
   visualMode: "photon",
   signalTint: "tinted",
   motionNoise: true,
@@ -147,7 +151,12 @@ const el = {
   focusDate: document.getElementById("focus-date"),
   focusAge: document.getElementById("focus-age"),
   focusDetail: document.getElementById("focus-detail"),
+  dirBtn: document.getElementById("dir-btn"),
+  speedBtn: document.getElementById("speed-btn"),
   playBtn: document.getElementById("play-btn"),
+  movePlaneBtn: document.getElementById("move-plane-btn"),
+  titlesBtn: document.getElementById("titles-btn"),
+  skySpinBtn: document.getElementById("sky-spin-btn"),
   scrubContainer: document.getElementById("scrub-container"),
   scrubMarkers: document.getElementById("scrub-markers"),
   scrubProgress: document.getElementById("scrub-progress"),
@@ -163,8 +172,11 @@ const el = {
   noiseOptionRow: document.getElementById("noise-option-row"),
   toggleNoise: document.getElementById("toggle-noise"),
   timeFrameBtns: Array.from(document.querySelectorAll("[data-timeframe]")),
+  dirBtns: Array.from(document.querySelectorAll("[data-dir]")),
   toggleZodiacArt: document.getElementById("toggle-zodiac-art"),
+  toggleSkySpin: document.getElementById("toggle-sky-spin"),
   togglePlanetLabels: document.getElementById("toggle-planet-labels"),
+  toggleDirections: document.getElementById("toggle-directions"),
   chordBtns: Array.from(document.querySelectorAll("[data-chords]")),
   toggleRings: document.getElementById("toggle-rings"),
   toggleRx: document.getElementById("toggle-rx"),
@@ -216,16 +228,21 @@ function handleSceneFrame({
   botY,
   axisMeta,
   labelItems,
+  directions,
   centerX,
   centerY,
+  wheelScreenR,
   insetTopPx,
   insetBottomPx,
 }) {
   drawAudioScopeFrame(now);
   labelOverlay.render({
+    now,
     items: labelItems,
+    directions,
     centerX,
     centerY,
+    wheelScreenR,
     morph,
     topInset: insetTopPx,
     bottomInset: insetBottomPx,
@@ -1093,6 +1110,92 @@ function setScope(nextScope) {
   requestSampling();
 }
 
+const PLAY_SPEEDS = [0.25, 0.5, 1, 2, 4];
+
+function syncMotionControlsUI() {
+  if (el.dirBtn) {
+    el.dirBtn.textContent = appState.playDirection >= 0 ? "Fwd" : "Rev";
+    el.dirBtn.setAttribute("aria-pressed", String(appState.playDirection < 0));
+  }
+  for (const b of el.dirBtns) {
+    const val = Number.parseInt(b.dataset.dir || "1", 10);
+    const active = val === appState.playDirection;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-pressed", String(active));
+  }
+  if (el.speedBtn) {
+    el.speedBtn.textContent = `${appState.playSpeed}×`;
+  }
+  if (el.movePlaneBtn) {
+    el.movePlaneBtn.textContent = appState.timeFrame === "flow" ? "Move: Waves" : "Move: Wheel";
+    el.movePlaneBtn.setAttribute("aria-pressed", String(appState.timeFrame === "static"));
+  }
+  for (const b of el.timeFrameBtns) {
+    const active = b.dataset.timeframe === appState.timeFrame;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-pressed", String(active));
+  }
+  if (el.titlesBtn) {
+    el.titlesBtn.setAttribute("aria-pressed", String(appState.showPlanetLabels));
+  }
+  if (el.togglePlanetLabels) {
+    el.togglePlanetLabels.checked = appState.showPlanetLabels;
+  }
+  if (el.skySpinBtn) {
+    el.skySpinBtn.setAttribute("aria-pressed", String(appState.skySpin));
+  }
+  if (el.toggleSkySpin) {
+    el.toggleSkySpin.checked = appState.skySpin;
+  }
+  if (el.toggleDirections) {
+    el.toggleDirections.checked = appState.showDirections;
+  }
+}
+
+function setTimeFrameState(tf) {
+  if (tf !== "flow" && tf !== "static") return;
+  if (tf === appState.timeFrame) return;
+  appState.timeFrame = tf;
+  syncMotionControlsUI();
+  sceneApi.setDisplayOptions({ timeFrame: tf });
+  if (tf === "flow") sceneApi.setFocusX(0, false);
+}
+
+function setPlayDirectionState(dir) {
+  const next = dir < 0 ? -1 : 1;
+  appState.playDirection = next;
+  syncMotionControlsUI();
+  sceneApi.setDisplayOptions({ playDirection: next });
+}
+
+function setPlaySpeedState(spd) {
+  const num = Number(spd);
+  if (!Number.isFinite(num) || num <= 0) return;
+  appState.playSpeed = clamp(num, 0.1, 8);
+  syncMotionControlsUI();
+  sceneApi.setDisplayOptions({ playSpeed: appState.playSpeed });
+}
+
+function setTitlesState(on) {
+  appState.showPlanetLabels = Boolean(on);
+  labelOverlay.setEnabled(appState.showPlanetLabels);
+  syncMotionControlsUI();
+  sceneApi.setDisplayOptions({ showPlanetLabels: appState.showPlanetLabels });
+}
+
+function setSkySpinState(on) {
+  appState.skySpin = Boolean(on);
+  syncMotionControlsUI();
+  sceneApi.setDisplayOptions({ skySpin: appState.skySpin });
+}
+
+function setDirectionsState(on) {
+  appState.showDirections = Boolean(on);
+  labelOverlay.setDirectionsEnabled(appState.showDirections);
+  syncMotionControlsUI();
+  sceneApi.setDisplayOptions({ showDirections: appState.showDirections });
+}
+
 function onPlayTick(now) {
   if (!appState.isPlaying) return;
   if (!appState.lastPlayTs) {
@@ -1104,9 +1207,10 @@ function onPlayTick(now) {
   appState.lastPlayTs = now;
 
   const span = appState.jdEnd - appState.jdStart;
-  const speed = appState.scope === "decade" ? span / 48 : span / 26;
-  let nextJd = appState.focusJdUtc + dtSec * speed;
+  const baseSpeed = appState.scope === "decade" ? span / 48 : span / 26;
+  let nextJd = appState.focusJdUtc + dtSec * baseSpeed * appState.playSpeed * appState.playDirection;
   if (nextJd > appState.jdEnd) nextJd = appState.jdStart;
+  else if (nextJd < appState.jdStart) nextJd = appState.jdEnd;
   appState.focusJdUtc = nextJd;
 
   // Scan active aspects at 30 Hz during continuous playback while beads & timeline move at 60 Hz.
@@ -1213,6 +1317,28 @@ function bindEvents() {
     }
   });
 
+  el.dirBtn?.addEventListener("click", () => {
+    setPlayDirectionState(appState.playDirection >= 0 ? -1 : 1);
+  });
+
+  el.speedBtn?.addEventListener("click", () => {
+    const idx = PLAY_SPEEDS.indexOf(appState.playSpeed);
+    const next = PLAY_SPEEDS[(idx + 1) % PLAY_SPEEDS.length];
+    setPlaySpeedState(next);
+  });
+
+  el.movePlaneBtn?.addEventListener("click", () => {
+    setTimeFrameState(appState.timeFrame === "flow" ? "static" : "flow");
+  });
+
+  el.titlesBtn?.addEventListener("click", () => {
+    setTitlesState(!appState.showPlanetLabels);
+  });
+
+  el.skySpinBtn?.addEventListener("click", () => {
+    setSkySpinState(!appState.skySpin);
+  });
+
   el.playBtn.addEventListener("click", () => {
     const next = !appState.isPlaying;
     appState.isPlaying = next;
@@ -1264,17 +1390,13 @@ function bindEvents() {
 
   for (const btn of el.timeFrameBtns) {
     btn.addEventListener("click", () => {
-      const tf = btn.dataset.timeframe;
-      if (tf !== "flow" && tf !== "static") return;
-      if (tf === appState.timeFrame) return;
-      appState.timeFrame = tf;
-      for (const b of el.timeFrameBtns) {
-        const active = b.dataset.timeframe === tf;
-        b.classList.toggle("active", active);
-        b.setAttribute("aria-pressed", String(active));
-      }
-      sceneApi.setDisplayOptions({ timeFrame: tf });
-      if (tf === "flow") sceneApi.setFocusX(0, false);
+      setTimeFrameState(btn.dataset.timeframe);
+    });
+  }
+
+  for (const btn of el.dirBtns) {
+    btn.addEventListener("click", () => {
+      setPlayDirectionState(Number.parseInt(btn.dataset.dir || "1", 10));
     });
   }
 
@@ -1283,10 +1405,16 @@ function bindEvents() {
     sceneApi.setDisplayOptions({ showZodiacArt: appState.showZodiacArt });
   });
 
+  el.toggleSkySpin?.addEventListener("change", (e) => {
+    setSkySpinState(e.target.checked);
+  });
+
   el.togglePlanetLabels?.addEventListener("change", (e) => {
-    appState.showPlanetLabels = e.target.checked;
-    labelOverlay.setEnabled(appState.showPlanetLabels);
-    sceneApi.setDisplayOptions({ showPlanetLabels: appState.showPlanetLabels });
+    setTitlesState(e.target.checked);
+  });
+
+  el.toggleDirections?.addEventListener("change", (e) => {
+    setDirectionsState(e.target.checked);
   });
 
   el.exportBlenderBtn?.addEventListener("click", () => {
@@ -1541,6 +1669,7 @@ function init() {
   populateProfileSelect();
   renderAuditDrawer();
   bindEvents();
+  syncMotionControlsUI();
   applyThemeChrome();
   sceneApi.resize(el.stage.clientWidth, el.stage.clientHeight);
   labelOverlay.resize(el.stage.clientWidth, el.stage.clientHeight, window.devicePixelRatio || 1);
@@ -1558,8 +1687,12 @@ function init() {
       signalTint: appState.signalTint,
       motionNoise: appState.motionNoise,
       timeFrame: appState.timeFrame,
+      playDirection: appState.playDirection,
+      playSpeed: appState.playSpeed,
       showZodiacArt: appState.showZodiacArt,
+      skySpin: appState.skySpin,
       showPlanetLabels: appState.showPlanetLabels,
+      showDirections: appState.showDirections,
       isPlaying: appState.isPlaying,
       audioEnabled: sonification.isEnabled(),
       audioRunning: sonification.isRunning(),
@@ -1587,28 +1720,17 @@ function init() {
       appState.motionNoise = Boolean(on);
       applyThemeChrome();
     },
-    setTimeFrame: (tf) => {
-      if (tf !== "flow" && tf !== "static") return;
-      appState.timeFrame = tf;
-      for (const b of el.timeFrameBtns) {
-        const active = b.dataset.timeframe === tf;
-        b.classList.toggle("active", active);
-        b.setAttribute("aria-pressed", String(active));
-      }
-      sceneApi.setDisplayOptions({ timeFrame: tf });
-      if (tf === "flow") sceneApi.setFocusX(0, false);
-    },
+    setTimeFrame: (tf) => setTimeFrameState(tf),
+    setPlayDirection: (dir) => setPlayDirectionState(dir),
+    setPlaySpeed: (spd) => setPlaySpeedState(spd),
     setZodiacArt: (on) => {
       appState.showZodiacArt = Boolean(on);
       if (el.toggleZodiacArt) el.toggleZodiacArt.checked = appState.showZodiacArt;
       sceneApi.setDisplayOptions({ showZodiacArt: appState.showZodiacArt });
     },
-    setPlanetLabels: (on) => {
-      appState.showPlanetLabels = Boolean(on);
-      if (el.togglePlanetLabels) el.togglePlanetLabels.checked = appState.showPlanetLabels;
-      labelOverlay.setEnabled(appState.showPlanetLabels);
-      sceneApi.setDisplayOptions({ showPlanetLabels: appState.showPlanetLabels });
-    },
+    setSkySpin: (on) => setSkySpinState(on),
+    setPlanetLabels: (on) => setTitlesState(on),
+    setDirections: (on) => setDirectionsState(on),
     buildBlenderExport: () => buildCurrentBlenderPayload(),
     setProfile: (id) => {
       el.personaSelect.value = id;
