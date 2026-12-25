@@ -72,8 +72,16 @@ Local render engine: **`C:\Program Files\Blender Foundation\Blender 4.2\blender.
 
 ---
 
-## 3. Viral Hooking, Voice Casting, Audio & Programmatic QA Laws
+## 3. Viral Hooking, Playful Pop-Culture Tone, Upbeat Motifs & Programmatic QA Laws
 
+- **THE PLAYFUL POP-CULTURE 80/20 LAW (MANDATORY — ZERO STIFF BBC / ZERO GATEKEPT ASTRO-JARGON):**
+  - Lead **70–80%** with **pop-culture story, cheeky humor, insinuations, iconic film/interview clips, and relatable human moments**, and drop ONLY **1–2 dead-simple, mind-bending astrology hits** per video. Never bury normie/curious viewers in dense degree/house/aspect jargon dumps (`"trine at 2.4 degrees in the 8th house"` loses mainstream audiences fast).
+  - **Fewer Beats, Let Jokes Breathe:** Trim cluttered beat lists down to 4–5 punchy, spacious beats so comedic smash-cuts (e.g., Joe Rogan / Elon reaction bites, film clips showing a character literally acting out their sign) actually LAND.
+  - **Winking Self-Awareness:** Speak like a sharp, funny friend pulling viewers into a rabbit hole — never a solemn BBC narrator or gatekept astrology lecturer. Explicitly wink at skeptics (`"If none of that chart talk made sense yet, stay tuned for Part 2 and I'll break it down in plain English"`).
+  - **Show-Don't-Tell Sign Clips:** Whenever calling out a character's or celebrity's sign/trait, cut directly to real footage of them *doing* that exact stereotype (e.g., Jason chilling/lifting/wanting peace for Taurus vs Lucia kicking doors down for Scorpio).
+- **Upbeat Music Cuts & Recurring Pathfindr Motif Library (`video-studio/audio-beds/motifs/`):**
+  - Default to **upbeat, rhythmic, playful music beds with dynamic music cuts between beats** rather than heavy solemn ambient drones (reserve slow ambient strictly for Style E Twilight Sky Contemplations).
+  - Reuse and build a signature library of repeatable Pathfindr musical motifs (playful conspiracy pluck, cheeky heist bassline, cosmic reveal swell, comedy record-drop / punchline sting, triumphant anime/synth outro button) so viewers subconsciously recognize Pathfindr's sound across episodes.
 - **Duration Targets:** `12–22s` for Twilight Sky Contemplations; `16–30s` for Planetary ONEERs; `28–48s` for Pop-Culture Lore, Billionaire Arcs, and Dimensions (every frame must earn retention; hard stop before bloat).
 - **Frame-0 Hook (`0.0–1.8s`):** Open mid-action with a real cultural clip, smash-cut, visual mystery, or instantly hypnotic twilight frame. Zero `"Hey guys"` intros. Explain any jargon in 3–5 words.
 - **Voice Casting & Zero-Bleed Audio:**
