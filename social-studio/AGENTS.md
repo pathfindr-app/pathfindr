@@ -2,7 +2,7 @@
 
 Mandatory lane context for the **Social Media** sidebar project (`social-studio/`).
 
-- **Primary Skill:** Always activate `social-content-studio` (and `pathfindr-editorial-design` for covers/graphics, `leda-sky-dispatches` for Leda live-map episodes, `adversarial-qa-gate` before presenting finished video masters).
+- **Primary Skill:** Always activate `social-content-studio` AND the dedicated **`drive-melting-pot-curator`** role (plus `pathfindr-editorial-design` for covers/graphics, `leda-sky-dispatches` for Leda live-map episodes, `adversarial-qa-gate` before presenting finished video masters).
 - **Mandatory Caption & Publishing Rules:**
   - Strict first-person **`"I"`** voice (zero `"we/us/our"` corporate plural).
   - **Zero em dashes (`—`) or en dashes (`–`)** anywhere in captions.

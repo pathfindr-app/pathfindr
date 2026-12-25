@@ -29,6 +29,7 @@ Always activate the matching skill before starting domain work:
 | **Product — Prints & Shop** | `prints-fulfillment-release` | `/prints` storefront, Prodigi previews/SKUs, cartographic labeling/presentation gate, `/prints/review`, homepage map cards, or Vercel prod deploys |
 | **Editorial & Design** | `pathfindr-editorial-design` | Web pages, landing/showcase UI, modals, App Store icon/screenshots/ASO, `@alcrego_` kinetic editorial craft, canonical Pathfindr typography |
 | **Social Media Studio** | `social-content-studio` | Viral 15–38s shorts, Blender cinematic lookdev (emissives/volumetrics/DoF/camera), beat & SFX timing, transitions, first-person `"I"` cosmic-emoji captions (zero em dashes), AI disclosure, channel ops |
+| **Drive Queue Curator** | `drive-melting-pot-curator` | Dedicated role keeping `Pathfindr_Ready_To_Post_Queue` spotless with strictly the single latest unposted version of each episode (auto-archiving superseded V1/V2 cuts & moving posted videos to `Pathfindr_Posted_Archive`) |
 | **Analytics & Reports** | `analytics-briefing` | Morning/daily HST social + website + funnel + Stripe reports (excluding Kyle's personal accounts), scheduled cron digests |
 | **Skunkworks R&D** | `skunkworks-lab` | Isolated `skunkworks/` visualizers, `@alcrego_` Photon web + Blender JSON bridges, audio/waveform experiments |
 | **Video — Leda Dispatches** | `leda-sky-dispatches` | Educational 9:16 Leda live-map + Blender astronomical explainer episodes |
