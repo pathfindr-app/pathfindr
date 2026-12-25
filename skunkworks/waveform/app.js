@@ -44,6 +44,7 @@ import {
 } from "./geometry-math.js";
 import { createWaveformScene } from "./waveform-scene.js";
 import { createWaveformSonification } from "./sonification.js";
+import { createPlanetLabelOverlay } from "./planet-labels.js";
 import { SYNTHESIS_ENGINE_AUDIT } from "./synthesis-audit.js";
 
 const BIRTH_PROFILE_STORAGE_KEY = "pathfindr_heavens_birth_profile_v1";
@@ -78,6 +79,9 @@ const appState = {
   chordMode: "transit_natal",
   showNestedRings: false,
   showRx: true,
+  timeFrame: "flow",
+  showZodiacArt: true,
+  showPlanetLabels: true,
   visualMode: "photon",
   signalTint: "tinted",
   motionNoise: true,
@@ -115,6 +119,7 @@ const appState = {
 
 const el = {
   canvas: document.getElementById("waveform-canvas"),
+  labelOverlay: document.getElementById("label-overlay"),
   stage: document.getElementById("canvas-stage"),
   statusBanner: document.getElementById("status-banner"),
   personaSelect: document.getElementById("persona-select"),
@@ -157,6 +162,9 @@ const el = {
   tintOptionRow: document.getElementById("tint-option-row"),
   noiseOptionRow: document.getElementById("noise-option-row"),
   toggleNoise: document.getElementById("toggle-noise"),
+  timeFrameBtns: Array.from(document.querySelectorAll("[data-timeframe]")),
+  toggleZodiacArt: document.getElementById("toggle-zodiac-art"),
+  togglePlanetLabels: document.getElementById("toggle-planet-labels"),
   chordBtns: Array.from(document.querySelectorAll("[data-chords]")),
   toggleRings: document.getElementById("toggle-rings"),
   toggleRx: document.getElementById("toggle-rx"),
@@ -168,6 +176,7 @@ const el = {
 };
 
 const sonification = createWaveformSonification();
+const labelOverlay = createPlanetLabelOverlay(el.labelOverlay);
 const scopeCtx = el.audioScope ? el.audioScope.getContext("2d", { alpha: true }) : null;
 const sceneApi = createWaveformScene(el.canvas, { onPlayTick, onFrame: handleSceneFrame });
 
@@ -198,8 +207,30 @@ function drawAudioScopeFrame(now) {
   scopeCtx.stroke();
 }
 
-function handleSceneFrame({ now, morph, width, topY, midY, botY, axisMeta }) {
+function handleSceneFrame({
+  now,
+  morph,
+  width,
+  topY,
+  midY,
+  botY,
+  axisMeta,
+  labelItems,
+  centerX,
+  centerY,
+  insetTopPx,
+  insetBottomPx,
+}) {
   drawAudioScopeFrame(now);
+  labelOverlay.render({
+    items: labelItems,
+    centerX,
+    centerY,
+    morph,
+    topInset: insetTopPx,
+    bottomInset: insetBottomPx,
+    visualMode: appState.visualMode,
+  });
   if (!el.mobWaveAxes) return;
   const show = Boolean(width < 600 && morph >= 0.72 && axisMeta);
   if (el.mobWaveAxes.hidden === show) {
@@ -1007,7 +1038,10 @@ function setMorphUI(val, immediate = false) {
   // Smooth portrait framing across 0 -> 0.5 -> 1.0 (no abrupt jump at 0.85).
   if (el.stage.clientWidth < 600) {
     const zTarget = m <= 0.5 ? 1.0 + (m / 0.5) * 0.38 : 1.38 + ((m - 0.5) / 0.5) * 0.72;
-    const fxRaw = jdToBaseX(appState.focusJdUtc, appState.jdStart, appState.jdEnd, CYLINDER_LENGTH);
+    const fxRaw =
+      appState.timeFrame === "flow"
+        ? 0
+        : jdToBaseX(appState.focusJdUtc, appState.jdStart, appState.jdEnd, CYLINDER_LENGTH);
     const fxBlend = m <= 0.5 ? 0 : ((m - 0.5) / 0.5) * clamp(fxRaw, -2.9, 2.9);
     sceneApi.setZoom(zTarget, immediate);
     sceneApi.setFocusX(fxBlend, immediate);
@@ -1134,7 +1168,10 @@ function restoreMorphCamera(immediate = false) {
   sceneApi.resetView();
   if (el.stage.clientWidth < 600) {
     const zTarget = m <= 0.5 ? 1.0 + (m / 0.5) * 0.38 : 1.38 + ((m - 0.5) / 0.5) * 0.72;
-    const fxRaw = jdToBaseX(appState.focusJdUtc, appState.jdStart, appState.jdEnd, CYLINDER_LENGTH);
+    const fxRaw =
+      appState.timeFrame === "flow"
+        ? 0
+        : jdToBaseX(appState.focusJdUtc, appState.jdStart, appState.jdEnd, CYLINDER_LENGTH);
     const fxBlend = m <= 0.5 ? 0 : ((m - 0.5) / 0.5) * clamp(fxRaw, -2.9, 2.9);
     sceneApi.setZoom(zTarget, immediate);
     sceneApi.setFocusX(fxBlend, immediate);
@@ -1225,6 +1262,33 @@ function bindEvents() {
     applyThemeChrome();
   });
 
+  for (const btn of el.timeFrameBtns) {
+    btn.addEventListener("click", () => {
+      const tf = btn.dataset.timeframe;
+      if (tf !== "flow" && tf !== "static") return;
+      if (tf === appState.timeFrame) return;
+      appState.timeFrame = tf;
+      for (const b of el.timeFrameBtns) {
+        const active = b.dataset.timeframe === tf;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-pressed", String(active));
+      }
+      sceneApi.setDisplayOptions({ timeFrame: tf });
+      if (tf === "flow") sceneApi.setFocusX(0, false);
+    });
+  }
+
+  el.toggleZodiacArt?.addEventListener("change", (e) => {
+    appState.showZodiacArt = e.target.checked;
+    sceneApi.setDisplayOptions({ showZodiacArt: appState.showZodiacArt });
+  });
+
+  el.togglePlanetLabels?.addEventListener("change", (e) => {
+    appState.showPlanetLabels = e.target.checked;
+    labelOverlay.setEnabled(appState.showPlanetLabels);
+    sceneApi.setDisplayOptions({ showPlanetLabels: appState.showPlanetLabels });
+  });
+
   el.exportBlenderBtn?.addEventListener("click", () => {
     downloadBlenderJson();
   });
@@ -1287,7 +1351,10 @@ function bindEvents() {
       activeAspects: appState.activeAspects,
     });
     if (el.stage.clientWidth < 600 && sceneApi.getMorph() >= 0.85) {
-      const fx = jdToBaseX(appState.focusJdUtc, appState.jdStart, appState.jdEnd, CYLINDER_LENGTH);
+      const fx =
+        appState.timeFrame === "flow"
+          ? 0
+          : jdToBaseX(appState.focusJdUtc, appState.jdStart, appState.jdEnd, CYLINDER_LENGTH);
       sceneApi.setFocusX(clamp(fx, -2.9, 2.9), false);
     }
     renderFocusReadout(exactEval);
@@ -1450,6 +1517,7 @@ function bindEvents() {
   const handleResize = () => {
     syncDockHeightVar();
     sceneApi.resize(el.stage.clientWidth, el.stage.clientHeight);
+    labelOverlay.resize(el.stage.clientWidth, el.stage.clientHeight, window.devicePixelRatio || 1);
   };
   window.addEventListener("resize", handleResize);
   if (typeof ResizeObserver !== "undefined") {
@@ -1475,6 +1543,7 @@ function init() {
   bindEvents();
   applyThemeChrome();
   sceneApi.resize(el.stage.clientWidth, el.stage.clientHeight);
+  labelOverlay.resize(el.stage.clientWidth, el.stage.clientHeight, window.devicePixelRatio || 1);
   setMorphUI(0, true);
   selectProfile(appState.activeProfileId);
 
@@ -1488,6 +1557,9 @@ function init() {
       visualMode: appState.visualMode,
       signalTint: appState.signalTint,
       motionNoise: appState.motionNoise,
+      timeFrame: appState.timeFrame,
+      showZodiacArt: appState.showZodiacArt,
+      showPlanetLabels: appState.showPlanetLabels,
       isPlaying: appState.isPlaying,
       audioEnabled: sonification.isEnabled(),
       audioRunning: sonification.isRunning(),
@@ -1514,6 +1586,28 @@ function init() {
     setMotionNoise: (on) => {
       appState.motionNoise = Boolean(on);
       applyThemeChrome();
+    },
+    setTimeFrame: (tf) => {
+      if (tf !== "flow" && tf !== "static") return;
+      appState.timeFrame = tf;
+      for (const b of el.timeFrameBtns) {
+        const active = b.dataset.timeframe === tf;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-pressed", String(active));
+      }
+      sceneApi.setDisplayOptions({ timeFrame: tf });
+      if (tf === "flow") sceneApi.setFocusX(0, false);
+    },
+    setZodiacArt: (on) => {
+      appState.showZodiacArt = Boolean(on);
+      if (el.toggleZodiacArt) el.toggleZodiacArt.checked = appState.showZodiacArt;
+      sceneApi.setDisplayOptions({ showZodiacArt: appState.showZodiacArt });
+    },
+    setPlanetLabels: (on) => {
+      appState.showPlanetLabels = Boolean(on);
+      if (el.togglePlanetLabels) el.togglePlanetLabels.checked = appState.showPlanetLabels;
+      labelOverlay.setEnabled(appState.showPlanetLabels);
+      sceneApi.setDisplayOptions({ showPlanetLabels: appState.showPlanetLabels });
     },
     buildBlenderExport: () => buildCurrentBlenderPayload(),
     setProfile: (id) => {
