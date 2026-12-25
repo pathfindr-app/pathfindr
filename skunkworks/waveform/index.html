@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070b14">
+  <title>Pathfindr · Wheel to Waveform</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23070b14' stroke='%23e5c578' stroke-width='1.5'/%3E%3Cpath d='M3 16c4.5-8 8.5-8 13 0s8.5 8 13 0' fill='none' stroke='%236ce8ff' stroke-width='1.5'/%3E%3C/svg%3E">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../../vendor/three.module.js"
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="app-shell">
+    <div id="canvas-stage" role="application" aria-label="3D natal wheel and transit waveform canvas. Drag to orbit, pinch or scroll to zoom, tap a planet or aspect chord to inspect.">
+      <canvas id="waveform-canvas"></canvas>
+      <div id="status-banner" class="status-line" aria-live="polite" hidden></div>
+    </div>
+
+    <header id="top-bar">
+      <div class="top-left">
+        <label class="sr-only" for="persona-select">Chart profile</label>
+        <select id="persona-select" class="hairline-select" aria-label="Select birth chart profile"></select>
+        <button id="scope-toggle" class="hairline-btn" type="button" aria-label="Toggle time span between 90 years and 1 year">90y</button>
+      </div>
+      <div class="top-right">
+        <canvas id="audio-scope" width="120" height="28" aria-label="Live harmonic oscilloscope" hidden></canvas>
+        <button id="layers-btn" class="hairline-btn" type="button" aria-expanded="false" aria-controls="layers-drawer">Layers</button>
+        <button id="audio-btn" class="hairline-btn" type="button" aria-pressed="false">Audio</button>
+        <button id="audit-btn" class="hairline-btn" type="button" aria-expanded="false" aria-controls="audit-drawer">Audit</button>
+      </div>
+    </header>
+
+    <div id="axis-readout" aria-live="off">
+      <span id="axis-frame-label"></span>
+      <span id="axis-hint-label"></span>
+    </div>
+
+    <div id="mob-wave-axes" aria-hidden="true" hidden>
+      <span id="mob-axis-top"></span>
+      <span id="mob-axis-mid"></span>
+      <span id="mob-axis-bot"></span>
+    </div>
+
+    <footer id="bottom-dock">
+      <div class="dock-readout-row">
+        <div class="dock-time-block">
+          <span id="focus-date" class="readout-date"></span>
+          <span id="focus-age" class="readout-meta"></span>
+        </div>
+        <div class="dock-actions">
+          <span id="focus-detail" class="readout-detail"></span>
+          <button id="play-btn" class="hairline-btn icon-btn" type="button" aria-label="Play timeline drift" aria-pressed="false">Play</button>
+        </div>
+      </div>
+
+      <div id="scrub-container" class="scrub-container" role="slider" tabindex="0" aria-label="Timeline scrubber" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="scrub-rail">
+          <div id="scrub-markers" class="scrub-markers" aria-hidden="true"></div>
+          <div id="scrub-progress" class="scrub-progress" aria-hidden="true"></div>
+          <div id="scrub-thumb" class="scrub-thumb" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <div class="morph-row">
+        <div class="morph-anchors" role="group" aria-label="View projection">
+          <button class="morph-btn active" type="button" data-morph="0" aria-pressed="true">Wheel</button>
+          <button class="morph-btn" type="button" data-morph="0.5" aria-pressed="false">Helix</button>
+          <button class="morph-btn" type="button" data-morph="1" aria-pressed="false">Wave</button>
+        </div>
+        <label class="morph-slider-wrap" aria-label="Continuous projection morph">
+          <input id="morph-slider" type="range" min="0" max="1" step="0.002" value="0">
+        </label>
+      </div>
+    </footer>
+
+    <aside id="layers-drawer" class="sheet-drawer" aria-label="Layers and axis controls" hidden>
+      <div class="sheet-head">
+        <h2>Layers</h2>
+        <button id="layers-close" class="hairline-btn icon-btn" type="button" aria-label="Close Layers drawer">×</button>
+      </div>
+      <div class="sheet-body">
+        <section class="sheet-section">
+          <h3>Bodies</h3>
+          <div id="body-toggles" class="toggle-grid"></div>
+          <p id="scope-body-note" class="sheet-note"></p>
+        </section>
+
+        <section class="sheet-section">
+          <h3>Display</h3>
+          <div class="option-row">
+            <span class="option-label">Lunar Node</span>
+            <div class="segment-group" role="group" aria-label="Lunar node calculation">
+              <button class="seg-btn active" type="button" data-node="true" aria-pressed="true">True</button>
+              <button class="seg-btn" type="button" data-node="mean" aria-pressed="false">Mean</button>
+            </div>
+          </div>
+          <div class="option-row">
+            <span class="option-label">Aspect Chords</span>
+            <div class="segment-group" role="group" aria-label="Aspect chord filter">
+              <button class="seg-btn active" type="button" data-chords="transit_natal" aria-pressed="true">T-N</button>
+              <button class="seg-btn" type="button" data-chords="transit_transit" aria-pressed="false">T-T</button>
+              <button class="seg-btn" type="button" data-chords="off" aria-pressed="false">Off</button>
+            </div>
+          </div>
+          <div class="option-row">
+            <label class="option-label" for="toggle-rings">Nested Rings</label>
+            <input id="toggle-rings" class="hairline-check" type="checkbox">
+          </div>
+          <div class="option-row">
+            <label class="option-label" for="toggle-rx">Retrograde Marks</label>
+            <input id="toggle-rx" class="hairline-check" type="checkbox" checked>
+          </div>
+        </section>
+
+        <section class="sheet-section">
+          <h3>Returns</h3>
+          <div id="return-list" class="return-list"></div>
+        </section>
+
+        <section class="sheet-section">
+          <h3>Axis Key</h3>
+          <div id="axis-key-body" class="axis-key-body"></div>
+        </section>
+      </div>
+    </aside>
+
+    <aside id="inspector-sheet" class="sheet-drawer inspector-sheet" aria-label="Formula inspection" hidden>
+      <div class="sheet-head">
+        <h2 id="inspector-title">Inspection</h2>
+        <button id="inspector-close" class="hairline-btn icon-btn" type="button" aria-label="Close inspection sheet">×</button>
+      </div>
+      <div id="inspector-body" class="sheet-body"></div>
+    </aside>
+
+    <aside id="audit-drawer" class="sheet-drawer" aria-label="Synthesis engine audit" hidden>
+      <div class="sheet-head">
+        <h2>Synthesis Audit</h2>
+        <button id="audit-close" class="hairline-btn icon-btn" type="button" aria-label="Close Audit drawer">×</button>
+      </div>
+      <div id="audit-body" class="sheet-body"></div>
+    </aside>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
