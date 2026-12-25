@@ -28,8 +28,8 @@ export const TAROT_CARD_THEME_PRESETS = Object.freeze([
   }),
   Object.freeze({
     presetId: "AHSOKA_HOLO",
-    label: "Indigo",
-    title: "Indigo theme",
+    label: "Indigo Holo",
+    title: "Indigo Holo theme",
     seal: "indigo",
     isLightPaper: false,
     showInIntroStrip: true,

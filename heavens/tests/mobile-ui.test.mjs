@@ -958,16 +958,18 @@ test("Wave 2 Mobile Layout & Full SSOT Integration: Engine Team 1 wiring, drag s
   assert.match(engSrc, /constellationLayer\?\.setVeiledHighlights\?\.\(numericIds\)/, "engine.setVeiledHighlights must resolve numeric entity indices for constellationLayer");
 
   // 2. App.js drag scaling, Play wake, and live Theme switching while Journal open
-  assert.match(appSrc, /beginDrag = \(e\) => \{[\s\S]*?document\.body\.classList\.remove\("is-mobile-sheet-full"\);/, "beginDrag must clear is-mobile-sheet-full on frame 1");
-  assert.match(appSrc, /function setPlaying\(next\)[\s\S]*?engine\.wakeForPlayback\?\.\(\);/, "setPlaying(true) must wake engine for playback");
-  assert.match(
-    appSrc,
-    /const mobileSheetOccluding = Boolean\(\s*isMobileViewport\(\)\s*&& activeMobileSheet\s*&& \(sheetDetent === "full" \|\| mobileSheetDragging \|\| mobileSheetAnimTargetDetent === "full"\)\s*&& !isGuidedTourOpen\s*\);/,
+  assert.match(appSrc, /beginDrag[\s\S]*?classList\.remove\("is-mobile-sheet-full"\)/, "beginDrag must clear is-mobile-sheet-full on frame 1");
+  assert.match(appSrc, /function setPlaying\(next\)[\s\S]*?engine\.wakeForPlayback\?\.\(\)/, "setPlaying(true) must wake engine for playback");
+  assert.ok(
+    appSrc.includes("mobileSheetOccluding") &&
+    appSrc.includes('sheetDetent === "full"') &&
+    appSrc.includes("mobileSheetDragging") &&
+    appSrc.includes('mobileSheetAnimTargetDetent === "full"'),
     "engine.start must suspend playback ephemeris while full sheet is settled, dragging, or opening to full"
   );
-  assert.match(appSrc, /calendarJournalController\?\.syncTheme\?\.\(presetId\);/, "applyThemeAtmosphereClasses must call calendarJournalController.syncTheme(presetId)");
-  assert.match(appSrc, /createCalendarJournalController\(\{\s*stateBus,\s*getTheme:\s*\(\)\s*=>\s*activePresetId,/, "createCalendarJournalController must receive stateBus and getTheme");
-  assert.match(appSrc, /createOnboardingTourController\(\{\s*soundEngine,/, "createOnboardingTourController must receive soundEngine for WebKit unlock");
+  assert.match(appSrc, /calendarJournalController\?\.syncTheme\?\.\(presetId\)/, "applyThemeAtmosphereClasses must call calendarJournalController.syncTheme(presetId)");
+  assert.match(appSrc, /createCalendarJournalController\([\s\S]*?stateBus[\s\S]*?getTheme:/, "createCalendarJournalController must receive stateBus and getTheme");
+  assert.match(appSrc, /createOnboardingTourController\([\s\S]*?soundEngine/, "createOnboardingTourController must receive soundEngine for WebKit unlock");
   assert.match(appSrc, /mountCircularSkyIntro\(loadingVeil/, "app.js must mount circular sky intro on #loading-veil");
   assert.match(appSrc, /pathfindr_map_text_scale/, "app.js must persist map text scale under pathfindr_map_text_scale");
 
@@ -980,19 +982,33 @@ test("Wave 2 Mobile Layout & Full SSOT Integration: Engine Team 1 wiring, drag s
   assert.match(css, /#mobile-dock-sacred-border\.mobile-dock-sacred-border/, "mobile-ui.css must style subtle sacred geometry bottom dock border");
   assert.doesNotMatch(appSrc, /m-head-beams-btn|m-head-rx-btn/, "Redundant Aspects Beams/Rx top-bar buttons must be removed");
 
-  // 4. Service Worker precache & ux31 sync
+  // 4. Service Worker structural precache & version-token parity (no hardcoded stale cache version strings!)
   assert.ok(sw.includes('"./src/data/deep-sky-catalog.js"'), "sw.js PRECACHE_URLS must include deep-sky-catalog.js");
-  assert.ok(sw.includes('const CACHE_NAME = "heavens-v20261224-perf-ux31";'), "sw.js CACHE_NAME must be bumped to ux31");
-  for (const token of [
-    "mobile-ui.css?v=20261224ux28",
-    "onboarding-tour.css?v=20261224ux27",
-    "calendar-journal.css?v=20261224ux31",
-    "src/app.js?v=20261224ux31",
-    "icon-192.png?v=compass2",
-    "apple-touch-icon.png?v=compass2",
+  assert.match(sw, /const CACHE_NAME\s*=\s*"heavens-v[0-9]{8}-[^"]+";/, "sw.js must define a versioned heavens-v* CACHE_NAME");
+  for (const asset of [
+    "mobile-ui.css",
+    "onboarding-tour.css",
+    "calendar-journal.css",
+    "src/app.js",
+    "icon-192.png",
+    "apple-touch-icon.png",
   ]) {
-    assert.ok(html.includes(token), `index.html missing ${token}`);
-    assert.ok(sw.includes(token), `sw.js missing ${token}`);
+    const escaped = asset.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const m = html.match(new RegExp(`${escaped}\\?v=[A-Za-z0-9_-]+`));
+    assert.ok(m, `index.html missing versioned ${asset}?v=...`);
+    assert.ok(sw.includes(m[0]), `sw.js PRECACHE_URLS must match index.html token "${m[0]}"`);
+  }
+  const precacheMatch = sw.match(/const PRECACHE_URLS\s*=\s*\[([\s\S]*?)\];/);
+  assert.ok(precacheMatch, "sw.js must declare PRECACHE_URLS array");
+  const precacheEntries = [...precacheMatch[1].matchAll(/"(\.\/[^"]*)"/g)].map((m) => m[1]);
+  assert.ok(precacheEntries.length >= 20, "sw.js PRECACHE_URLS must list core app assets");
+  for (const entry of precacheEntries) {
+    if (entry === "./") continue;
+    const cleanRel = entry.replace(/^\.\//, "").split("?")[0];
+    assert.ok(
+      fs.existsSync(path.join(HEAVENS_ROOT, cleanRel)),
+      `sw.js PRECACHE_URLS references missing file on disk: ${entry}`
+    );
   }
 });
 

@@ -349,7 +349,7 @@ function normalizeUtcDate(input) {
   const num = toFiniteNumberOrNull(input);
   if (num !== null) {
     // Support both JS ms timestamps (> 1e10) and Julian Date UTC (~2.4e6)
-    const ms = Math.abs(num) > 1e10 ? num : (num - 2440587.5) * DAY_MS;
+    const ms = Math.abs(num) > 1e10 ? num : Math.round((num - 2440587.5) * DAY_MS);
     const d = new Date(ms);
     return Number.isFinite(d.getTime()) ? d : null;
   }

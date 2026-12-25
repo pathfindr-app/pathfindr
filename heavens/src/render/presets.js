@@ -233,7 +233,7 @@ export const PRESETS = Object.freeze({
 
   AHSOKA_HOLO: Object.freeze({
     id: "AHSOKA_HOLO",
-    label: "Ahsoka Hologram",
+    label: "Indigo Holo",
     // Deep midnight petrol-teal space void matching ahsoka_kf_270_midnight.png
     paper: Object.freeze({
       baseHex: "#020a10",

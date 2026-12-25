@@ -421,7 +421,7 @@
       </div>
       <div id="mobile-search-bar" class="mobile-search-bar" hidden>
         <div class="search-wrap">
-          <input id="mobile-sky-search" class="st-search-input mobile-search-input" type="search" placeholder="Seek a star, planet, or sign..." autocomplete="off" aria-label="Seek a star, planet, or sign" />
+          <input id="mobile-sky-search" name="mobileSkySearch" class="st-search-input mobile-search-input" type="search" placeholder="Seek a star, planet, or sign..." autocomplete="off" aria-label="Seek a star, planet, or sign" />
           <button id="btn-mobile-search-close" class="m-search-close-btn" type="button" aria-label="Close search">&times;</button>
           <div id="mobile-search-results" class="st-dropdown" hidden></div>
         </div>
@@ -668,7 +668,7 @@
           <circle cx="6.8" cy="6.8" r="4.6" fill="none" stroke="currentColor" stroke-width="1.1"/>
           <line x1="10.2" y1="10.2" x2="14.2" y2="14.2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
         </svg>
-        <input id="sky-search" class="top-search-input" type="search" placeholder="Seek sky..." autocomplete="off" aria-label="Seek a star, planet, or sign" />
+        <input id="sky-search" name="skySearch" class="top-search-input" type="search" placeholder="Seek sky..." autocomplete="off" aria-label="Seek a star, planet, or sign" />
         <div id="search-results" class="st-dropdown st-dropdown--top" hidden></div>
       </div>
 
@@ -938,7 +938,7 @@
         <div id="drawer-survey-body" class="st-drawer-body">
           <div class="st-drawer-only-block">
             <div class="search-wrap">
-              <input id="drawer-sky-search" class="st-search-input" type="search" placeholder="Seek a star, planet, or sign..." autocomplete="off" aria-label="Seek a star, planet, or sign" />
+              <input id="drawer-sky-search" name="drawerSkySearch" class="st-search-input" type="search" placeholder="Seek a star, planet, or sign..." autocomplete="off" aria-label="Seek a star, planet, or sign" />
               <div id="drawer-search-results" class="st-dropdown" hidden></div>
             </div>
             <div class="st-drawer-quick-links">
@@ -961,7 +961,7 @@
               <div class="st-field">
                 <label class="st-field-label" for="sky-location-input">Where on Earth You Stand</label>
                 <div class="loc-picker-wrap">
-                  <input id="sky-location-input" class="st-input" type="text" value="Maui, Hawai&#x02BB;i" placeholder="City, town, or latitude, longitude..." autocomplete="off" />
+                  <input id="sky-location-input" name="skyLocation" class="st-input" type="text" value="Maui, Hawai&#x02BB;i" placeholder="City, town, or latitude, longitude..." autocomplete="off" />
                   <div id="sky-location-results" class="st-dropdown" hidden></div>
                 </div>
               </div>
@@ -999,7 +999,7 @@
                   <span class="st-finish-sub">1850 Vellum</span>
                 </button>
                 <button id="btn-ahsoka" class="st-finish-opt" type="button" aria-pressed="false" data-preset="AHSOKA_HOLO">
-                  <span>Holo Indigo</span>
+                  <span>Indigo Holo</span>
                   <span class="st-finish-sub">Midnight &amp; Gold</span>
                 </button>
                 <button id="btn-gilded" class="st-finish-opt" type="button" aria-pressed="false" data-preset="GILDED_OBSIDIAN">
@@ -1209,22 +1209,22 @@
               <p class="ob-inline-privacy-note">&#x2726; Calculated 100% on this device &middot; Everyone gets 1 personal birth chart free without an account; Early Access saves up to 10 birth charts for family &amp; friends.</p>
               <div class="st-field">
                 <label class="st-field-label" for="birth-first-name">Name / Label (Optional)</label>
-                <input id="birth-first-name" class="st-input" type="text" maxlength="40" value="" placeholder="e.g. Your First Name" autocomplete="off" />
+                <input id="birth-first-name" name="birthFirstName" class="st-input" type="text" maxlength="40" value="" placeholder="e.g. Your First Name" autocomplete="off" />
               </div>
               <div class="st-birth-grid st-field--mt">
-                <label class="st-field">
+                <label class="st-field" for="birth-date">
                   <span class="st-field-label">Date of Birth</span>
-                  <input id="birth-date" class="st-input" type="date" value="" />
+                  <input id="birth-date" name="birthDate" class="st-input" type="date" value="" autocomplete="bday" />
                 </label>
-                <label class="st-field">
+                <label class="st-field" for="birth-time">
                   <span class="st-field-label">Exact Hour &amp; Minute</span>
-                  <input id="birth-time" class="st-input" type="time" value="" />
+                  <input id="birth-time" name="birthTime" class="st-input" type="time" value="" autocomplete="off" />
                 </label>
               </div>
               <div class="st-field st-field--mt">
                 <label class="st-field-label" for="birth-location-input">Birthplace or Coordinates</label>
                 <div class="loc-picker-wrap">
-                  <input id="birth-location-input" class="st-input" type="text" value="" placeholder="City, town, or latitude, longitude..." autocomplete="off" />
+                  <input id="birth-location-input" name="birthLocation" class="st-input" type="text" value="" placeholder="City, town, or latitude, longitude..." autocomplete="off" />
                   <div id="birth-location-results" class="st-dropdown" hidden></div>
                 </div>
               </div>
@@ -1456,14 +1456,14 @@
           <div class="mobile-views-row mobile-views-row--slider">
             <span class="mobile-views-label">Art Fade</span>
             <div class="m-orb-range-wrap">
-              <input type="range" class="m-orb-range-slider" min="0" max="100" step="1" value="100" data-m-art-opacity-slider="true" aria-label="Constellation Art opacity" />
+              <input id="mobile-art-opacity-slider" name="mobileArtOpacity" type="range" class="m-orb-range-slider" min="0" max="100" step="1" value="100" data-m-art-opacity-slider="true" aria-label="Constellation Art opacity" />
               <span class="m-map-text-pct" data-m-art-opacity-readout="true">100%</span>
             </div>
           </div>
           <div class="mobile-views-row mobile-views-row--slider mobile-views-row--map-text">
             <span class="mobile-views-label">Map Text Size</span>
             <div class="m-orb-range-wrap" role="group" aria-label="Map label text size">
-              <input type="range" class="m-orb-range-slider" min="85" max="165" step="2" value="114" data-m-map-text-slider="true" aria-label="Map Text Size" />
+              <input id="mobile-map-text-slider" name="mobileMapTextSize" type="range" class="m-orb-range-slider" min="85" max="165" step="2" value="114" data-m-map-text-slider="true" aria-label="Map Text Size" />
               <span class="m-map-text-pct" data-map-text-readout="true">114%</span>
             </div>
           </div>
@@ -1611,7 +1611,7 @@
           </button>
           <button class="index-theme-card" type="button" aria-pressed="false" data-quick-preset="AHSOKA_HOLO">
             <span class="theme-seal theme-seal--lg theme-seal--indigo" aria-hidden="true"></span>
-            <span class="index-theme-name">Holo Indigo</span>
+            <span class="index-theme-name">Indigo Holo</span>
             <span class="index-theme-sub">Midnight &amp; Gold</span>
           </button>
           <button class="index-theme-card" type="button" aria-pressed="false" data-quick-preset="GILDED_OBSIDIAN">
@@ -1854,11 +1854,11 @@
         <form id="guided-personalize-form" class="guided-personalize-inner" autocomplete="off">
           <label class="guided-personalize-field" for="guided-personalize-name">
             <span class="guided-personalize-label">Name</span>
-            <input id="guided-personalize-name" class="guided-personalize-input" type="text" maxlength="40" placeholder="Enter any name (e.g. Maya)" />
+            <input id="guided-personalize-name" name="guidedPersonalizeName" class="guided-personalize-input" type="text" maxlength="40" autocomplete="off" placeholder="Enter any name (e.g. Maya)" />
           </label>
           <label class="guided-personalize-field guided-personalize-field--date" for="guided-personalize-date">
             <span class="guided-personalize-label">Sky Date</span>
-            <input id="guided-personalize-date" class="guided-personalize-input guided-personalize-date" type="date" title="Pick any date to test the guided sky &amp; live reading" />
+            <input id="guided-personalize-date" name="guidedPersonalizeDate" class="guided-personalize-input guided-personalize-date" type="date" autocomplete="off" title="Pick any date to test the guided sky &amp; live reading" />
           </label>
           <div id="guided-reading-for-group" class="guided-reading-for-group" role="group" aria-label="Is this reading for you or somebody else?">
             <span class="guided-personalize-label">Reading for</span>
@@ -1933,7 +1933,7 @@
             <div id="guided-scrubber-fill" class="guided-scrubber-fill"></div>
             <div id="guided-scrubber-ticks" class="guided-scrubber-ticks" aria-hidden="true"></div>
             <span id="guided-scrubber-thumb" class="guided-scrubber-thumb" aria-hidden="true"></span>
-            <input id="guided-scrubber" class="guided-scrubber-native" type="range" min="0" max="1000" step="1" value="0" aria-label="Scrub current lesson step" />
+            <input id="guided-scrubber" name="guidedScrubber" class="guided-scrubber-native" type="range" min="0" max="1000" step="1" value="0" aria-label="Scrub current lesson step" />
           </div>
           <span id="guided-time-dur" class="guided-time-readout">0:15</span>
         </div>
@@ -2011,8 +2011,8 @@
           <button id="btn-print-whitelabel" class="print-studio-btn" type="button" aria-pressed="false" title="Astrologer White-Label Studio: remove brand watermark and add your own client/studio attribution">White-Label: Off</button>
         </div>
         <div id="print-whitelabel-bar" class="print-whitelabel-bar" hidden>
-          <input id="print-wl-client" class="print-wl-input" type="text" maxlength="48" placeholder="Prepared for (optional name)" aria-label="Recipient name for custom print" />
-          <input id="print-wl-studio" class="print-wl-input" type="text" maxlength="56" placeholder="Studio / Reader credit (optional, leave blank for unbranded)" aria-label="Astrologer or studio attribution" />
+          <input id="print-wl-client" name="printClientName" class="print-wl-input" type="text" maxlength="48" autocomplete="off" placeholder="Prepared for (optional name)" aria-label="Recipient name for custom print" />
+          <input id="print-wl-studio" name="printStudioCredit" class="print-wl-input" type="text" maxlength="56" autocomplete="off" placeholder="Studio / Reader credit (optional, leave blank for unbranded)" aria-label="Astrologer or studio attribution" />
         </div>
         <div class="print-studio-actions">
           <button id="btn-print-order-studio" class="print-studio-action print-studio-action--primary" type="button">&#x2726; Order Print &amp; Shirt</button>
@@ -2138,9 +2138,9 @@
           </div>
 
           <div class="order-two-col">
-            <label class="order-group">
+            <label class="order-group" for="order-tee-sign">
               <span class="order-label">SUN SIGN (4&times;4 MAGIC SQUARE)</span>
-              <select id="order-tee-sign" class="st-input order-select">
+              <select id="order-tee-sign" name="orderTeeSign" class="st-input order-select">
                 <option value="Aries">Aries &middot; 4&times;4 Magic Square</option>
                 <option value="Taurus">Taurus &middot; 4&times;4 Magic Square</option>
                 <option value="Gemini" selected>Gemini &middot; 4&times;4 Magic Square</option>
@@ -2176,9 +2176,9 @@
         <!-- SHARED SHIPPING COUNTRY & PROMO CODE -->
         <div id="order-checkout-footer" class="order-checkout-footer">
           <div class="order-two-col">
-            <label class="order-group">
+            <label class="order-group" for="order-country">
               <span class="order-label">DELIVER TO</span>
-              <select id="order-country" class="st-input order-select">
+              <select id="order-country" name="orderCountry" class="st-input order-select" autocomplete="country">
                 <option value="US" selected>United States</option>
                 <option value="CA">Canada</option>
                 <option value="GB">United Kingdom</option>
@@ -2187,17 +2187,17 @@
                 <option value="FR">France</option>
               </select>
             </label>
-            <label class="order-group">
+            <label class="order-group" for="order-coupon">
               <span class="order-label">MEMBER / PROMO CODE</span>
-              <input id="order-coupon" class="st-input" type="text" placeholder="FOLIO10 (10% lifetime off)" autocomplete="off" />
+              <input id="order-coupon" name="orderCoupon" class="st-input" type="text" placeholder="FOLIO10 (10% lifetime off)" autocomplete="off" />
             </label>
           </div>
           <button id="order-perk-hint" class="order-perk-link" type="button" hidden></button>
 
           <p id="order-flywheel-badge" class="order-flywheel-badge">&#x2726; Free US Shipping on archival prints, gold-foil tarot &amp; heavyweight tees ($49+)</p>
 
-          <label class="order-proof-check">
-            <input id="order-proof-approved" type="checkbox" checked />
+          <label class="order-proof-check" for="order-proof-approved">
+            <input id="order-proof-approved" name="orderProofApproved" type="checkbox" checked />
             <span>I approve this live celestial plate for archival production.</span>
           </label>
 
@@ -2244,7 +2244,7 @@
         <p class="heavens-drawer-kicker">NATIVE iOS &amp; ANDROID APP STORE COMING SOON</p>
         <p class="order-note">Native App Store &amp; Google Play editions with compass live-sky alignment and Daily Oracle push briefings are in final review. Leave your email for first access.</p>
         <form id="pwa-waitlist-form" class="pwa-waitlist-form" novalidate>
-          <input id="pwa-waitlist-email" class="st-input" type="email" placeholder="you@domain.com" aria-label="Email for Native App Store notification" required />
+          <input id="pwa-waitlist-email" name="pwaWaitlistEmail" class="st-input" type="email" autocomplete="email" placeholder="you@domain.com" aria-label="Email for Native App Store notification" required />
           <button class="order-inline-cta" type="submit">Notify Me</button>
         </form>
         <p id="pwa-waitlist-status" class="order-status-msg" aria-live="polite"></p>
@@ -2337,10 +2337,10 @@
             </div>
 
             <form id="account-email-form" class="account-email-form archival-email-form" novalidate>
-              <input id="account-username-input" class="archival-input" type="text" placeholder="Display callsign (optional)" autocomplete="nickname" aria-label="Display callsign" hidden />
-              <input id="account-email-input" class="archival-input" type="email" placeholder="Email address" autocomplete="email" aria-label="Email address" required />
-              <input id="account-password-input" class="archival-input" type="password" placeholder="Password (6+ characters)" autocomplete="current-password" aria-label="Password" hidden />
-              <input id="account-otp-input" class="archival-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="6-digit email code (after sending)" autocomplete="one-time-code" aria-label="Email verification code" hidden />
+              <input id="account-username-input" name="accountUsername" class="archival-input" type="text" placeholder="Display callsign (optional)" autocomplete="nickname" aria-label="Display callsign" hidden />
+              <input id="account-email-input" name="accountEmail" class="archival-input" type="email" placeholder="Email address" autocomplete="email" aria-label="Email address" required />
+              <input id="account-password-input" name="accountPassword" class="archival-input" type="password" placeholder="Password (6+ characters)" autocomplete="current-password" aria-label="Password" hidden />
+              <input id="account-otp-input" name="accountOtp" class="archival-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="6-digit email code (after sending)" autocomplete="one-time-code" aria-label="Email verification code" hidden />
               <div class="archival-action-row">
                 <button id="btn-account-email-submit" class="archival-primary-btn" type="submit">Email One-Click Sign-In Link</button>
                 <button id="btn-account-mode-toggle" class="archival-quiet-link" type="button">Use Password</button>
@@ -2632,8 +2632,8 @@
                   <button id="btn-upgrade-email-toggle" class="veil-text-link veil-oauth-link" type="button" aria-expanded="false">Email</button>
                 </div>
                 <form id="upgrade-veil-email-form" class="veil-email-form" hidden novalidate>
-                  <input id="upgrade-veil-email" class="veil-input" type="email" placeholder="you@domain.com" autocomplete="email" aria-label="Email address" required />
-                  <input id="upgrade-veil-otp" class="veil-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="6-digit code" autocomplete="one-time-code" aria-label="Verification code" hidden />
+                  <input id="upgrade-veil-email" name="upgradeVeilEmail" class="veil-input" type="email" placeholder="you@domain.com" autocomplete="email" aria-label="Email address" required />
+                  <input id="upgrade-veil-otp" name="upgradeVeilOtp" class="veil-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="6-digit code" autocomplete="one-time-code" aria-label="Verification code" hidden />
                   <button id="btn-upgrade-email-submit" class="veil-text-link veil-text-link--accent" type="submit">Send Sign-In Link</button>
                 </form>
               </div>
@@ -2646,7 +2646,7 @@
             <div class="veil-invite-block">
               <button id="btn-upgrade-invite-toggle" class="veil-quiet-link" type="button" aria-expanded="false">Have an invite code?</button>
               <form id="upgrade-veil-invite-form" class="veil-email-form veil-invite-form" hidden novalidate>
-                <input id="upgrade-veil-invite-code" class="veil-input" type="text" placeholder="INVITE CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" aria-label="Invite code" />
+                <input id="upgrade-veil-invite-code" name="upgradeVeilInviteCode" class="veil-input" type="text" placeholder="INVITE CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" aria-label="Invite code" />
                 <button id="btn-upgrade-invite-submit" class="veil-text-link veil-text-link--accent" type="submit">Claim Free Pass</button>
               </form>
             </div>
@@ -2728,8 +2728,8 @@
           </div>
 
           <form id="birth-gate-email-form" class="veil-email-form" novalidate>
-            <input id="birth-gate-email" class="veil-input" type="email" placeholder="Enter your email address" autocomplete="email" aria-label="Email address" required />
-            <input id="birth-gate-otp" class="veil-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="6-digit email code" autocomplete="one-time-code" aria-label="6-digit email code" hidden />
+            <input id="birth-gate-email" name="birthGateEmail" class="veil-input" type="email" placeholder="Enter your email address" autocomplete="email" aria-label="Email address" required />
+            <input id="birth-gate-otp" name="birthGateOtp" class="veil-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="6-digit email code" autocomplete="one-time-code" aria-label="6-digit email code" hidden />
             <button id="btn-birth-gate-email-submit" class="veil-primary-action" type="submit">Continue with Email</button>
           </form>
 
@@ -2914,7 +2914,7 @@
               </g>
             </svg>
             <span id="vernier-needle" class="vernier-needle" aria-hidden="true"></span>
-            <input id="time-scrubber" class="time-scrubber-native" type="range" min="0" max="1440" step="0.5" value="720" aria-label="Celestial Cadence" />
+            <input id="time-scrubber" name="timeScrubber" class="time-scrubber-native" type="range" min="0" max="1440" step="0.5" value="720" aria-label="Celestial Cadence" />
           </div>
         </div>
 
@@ -2966,7 +2966,7 @@
         <div class="st-field">
           <label class="st-field-label" for="dune-theater-input">Movie Theater</label>
           <div class="loc-picker-wrap">
-            <input id="dune-theater-input" class="st-input" type="text" placeholder="Search IMAX or type any movie theater..." autocomplete="off" />
+            <input id="dune-theater-input" name="duneTheater" class="st-input" type="text" placeholder="Search IMAX or type any movie theater..." autocomplete="off" />
             <div id="dune-theater-results" class="st-dropdown" hidden></div>
           </div>
         </div>
@@ -2974,7 +2974,7 @@
         <div class="st-field st-field--mt">
           <label class="st-field-label" for="dune-city-input">Theater City (or lat, lon)</label>
           <div class="loc-picker-wrap">
-            <input id="dune-city-input" class="st-input" type="text" placeholder="City, state, country, or coordinates..." autocomplete="off" />
+            <input id="dune-city-input" name="duneCity" class="st-input" type="text" placeholder="City, state, country, or coordinates..." autocomplete="off" />
             <div id="dune-city-results" class="st-dropdown" hidden></div>
           </div>
         </div>
@@ -2985,11 +2985,11 @@
         <div class="dune-showing-grid">
           <div class="st-field">
             <label class="st-field-label" for="dune-date-input">Showing Date</label>
-            <input id="dune-date-input" class="st-input" type="date" value="2026-12-18" />
+            <input id="dune-date-input" name="duneDate" class="st-input" type="date" value="2026-12-18" autocomplete="off" />
           </div>
           <div class="st-field">
             <label class="st-field-label" for="dune-time-input">Showtime (Local)</label>
-            <input id="dune-time-input" class="st-input" type="time" value="19:00" />
+            <input id="dune-time-input" name="duneTime" class="st-input" type="time" value="19:00" autocomplete="off" />
           </div>
         </div>
 

@@ -304,10 +304,15 @@ test("matchGlobalAspectItem & real readings-engine global reading share provenan
   const reading = computeMultiHorizonReading({
     mode: "global",
     horizon: "7d",
-    jdUtc: 2461400.0,
-    date: new Date(Date.UTC(2026, 11, 23, 18, 0, 0)),
-    observer: { latDeg: 20.8987, lonDeg: -156.47, label: "Maui, HI" },
+    observationDate: "2026-12-23T18:00:00Z",
+    latDeg: 20.8987,
+    lonDeg: -156.47,
+    tzOffsetStr: "-10:00",
   });
+  assert.equal(reading.asOf.latDeg, 20.8987, "computeMultiHorizonReading must honor deterministic latDeg");
+  assert.equal(reading.asOf.lonDeg, -156.47, "computeMultiHorizonReading must honor deterministic lonDeg");
+  assert.equal(reading.asOf.observerAvailable, true);
+  assert.ok(String(reading.asOf.isoUtc || "").startsWith("2026-12-23T18:00"), `Expected deterministic UTC epoch 2026-12-23T18:00, got ${reading.asOf.isoUtc}`);
   const pool = [
     ...(Array.isArray(reading?.items) ? reading.items : []),
     ...(Array.isArray(reading?.sections?.globalAspectPeaks) ? reading.sections.globalAspectPeaks : []),

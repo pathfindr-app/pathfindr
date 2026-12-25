@@ -51,37 +51,208 @@ export const ASTROLOGICAL_BODY_NAMES = new Set([
 
 const ASTROLOGICAL_ALIAS_MAP = Object.freeze({
   sun: "Sun",
+  sol: "Sun",
   moon: "Moon",
+  luna: "Moon",
   mercury: "Mercury",
+  merc: "Mercury",
   venus: "Venus",
+  ven: "Venus",
   mars: "Mars",
   jupiter: "Jupiter",
+  jup: "Jupiter",
   saturn: "Saturn",
+  sat: "Saturn",
   uranus: "Uranus",
+  ura: "Uranus",
   neptune: "Neptune",
+  nep: "Neptune",
   pluto: "Pluto",
+  plu: "Pluto",
   ascendant: "Ascendant",
   asc: "Ascendant",
   rising: "Ascendant",
   descendant: "Descendant",
   dsc: "Descendant",
+  desc: "Descendant",
   midheaven: "Midheaven",
   mc: "Midheaven",
+  "medium coeli": "Midheaven",
+  mediumcoeli: "Midheaven",
   ic: "IC",
   "imum coeli": "IC",
   imumcoeli: "IC",
+  nadir: "IC",
   "north node": "North Node",
   northnode: "North Node",
+  nn: "North Node",
   "true node": "North Node",
+  truenode: "North Node",
   "true north node": "North Node",
+  truenorthnode: "North Node",
   "mean node": "Mean North Node",
   "mean north node": "Mean North Node",
   meannode: "Mean North Node",
+  meannorthnode: "Mean North Node",
   "south node": "South Node",
   southnode: "South Node",
+  sn: "South Node",
   "true south node": "South Node",
+  truesouthnode: "South Node",
   "mean south node": "Mean South Node",
+  meansouthnode: "Mean South Node",
 });
+
+const ASPECT_TONE_ALIAS_MAP = Object.freeze({
+  conjunction: "focus",
+  conj: "focus",
+  sextile: "flow",
+  sext: "flow",
+  trine: "flow",
+  "semi-sextile": "flow",
+  semisextile: "flow",
+  quintile: "flow",
+  biquintile: "flow",
+  square: "tension",
+  sq: "tension",
+  opposition: "tension",
+  opp: "tension",
+  "semi-square": "tension",
+  semisquare: "tension",
+  sesquiquadrate: "tension",
+  sesquisquare: "tension",
+  quincunx: "tension",
+  inconjunct: "tension",
+});
+
+/**
+ * Single canonical body/angle name normalizer across the entire Pathfindr Astro Tool.
+ * Maps all aliases (`"NorthNode"`, `"northNode"`, `"true_node"`, `"ImumCoeli"`, `"MC"`,
+ * `"ASC"`, `"DSC"`, planets in any case, prefixed with Live/Birth/Natal/Transit or suffixed
+ * with `(Rx)`) to canonical Title Case (`"North Node"`, `"South Node"`, `"IC"`, `"Midheaven"`,
+ * `"Ascendant"`, `"Descendant"`, `"Sun"`..`"Pluto"`). Returns `null` for non-astrological or
+ * empty inputs (Law 3).
+ */
+export function normalizeCanonicalBodyName(raw) {
+  if (typeof raw !== "string") return null;
+  const cleaned = raw
+    .replace(/[\uFE0E\uFE0F]/g, "")
+    .replace(/^(?:Live|Birth|Natal|Transit)\s+/i, "")
+    .replace(/\s*(?:\(Rx\)|Rx|\u211e)\s*$/i, "")
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+  if (!cleaned) return null;
+  if (Object.prototype.hasOwnProperty.call(ASTROLOGICAL_ALIAS_MAP, cleaned)) {
+    return ASTROLOGICAL_ALIAS_MAP[cleaned];
+  }
+  const compact = cleaned.replace(/\s+/g, "");
+  if (Object.prototype.hasOwnProperty.call(ASTROLOGICAL_ALIAS_MAP, compact)) {
+    return ASTROLOGICAL_ALIAS_MAP[compact];
+  }
+  return null;
+}
+
+const CANONICAL_TARGET_DOMAINS = Object.freeze({
+  natal: "natal",
+  birth: "natal",
+  live: "live",
+  transit: "live",
+  sky: "live",
+  planet: "planet",
+  angle: "live",
+  node: "live",
+  constellation: "constellation",
+  con: "constellation",
+  star: "star",
+  fixed_star: "star",
+  sky_point: "sky_point",
+});
+
+/**
+ * Normalize a target ID string or target object into canonical `domain:CanonicalName`
+ * (or `CanonicalName` when no domain is supplied).
+ * Examples:
+ *   - `normalizeCanonicalTargetId("natal:NorthNode")` -> `"natal:North Node"`
+ *   - `normalizeCanonicalTargetId("true_node", "live")` -> `"live:North Node"`
+ *   - `normalizeCanonicalTargetId("ImumCoeli", "natal")` -> `"natal:IC"`
+ *   - `normalizeCanonicalTargetId("constellation:Her")` -> `"constellation:Her"`
+ */
+export function normalizeCanonicalTargetId(raw, domain = null) {
+  let rawStr = "";
+  let inferredDomain = null;
+
+  if (raw && typeof raw === "object") {
+    rawStr = String(raw.id ?? raw.bodyName ?? raw.name ?? raw.label ?? "").trim();
+    const rk = typeof raw.kind === "string" ? raw.kind.trim().toLowerCase() : "";
+    if (raw.isNatal === true || rk === "natal") inferredDomain = "natal";
+    else if (rk && Object.prototype.hasOwnProperty.call(CANONICAL_TARGET_DOMAINS, rk)) {
+      inferredDomain = CANONICAL_TARGET_DOMAINS[rk];
+    }
+  } else if (typeof raw === "string") {
+    rawStr = raw.trim();
+  }
+  if (!rawStr) return null;
+
+  let prefixDomain = null;
+  let bodyPart = rawStr;
+  const colonIdx = rawStr.indexOf(":");
+  if (colonIdx > 0) {
+    const rawPrefix = rawStr.slice(0, colonIdx).trim().toLowerCase();
+    const rest = rawStr.slice(colonIdx + 1).trim();
+    if (rest && Object.prototype.hasOwnProperty.call(CANONICAL_TARGET_DOMAINS, rawPrefix)) {
+      prefixDomain = CANONICAL_TARGET_DOMAINS[rawPrefix];
+      bodyPart = rest;
+    }
+  }
+
+  let resolvedDomain = null;
+  if (typeof domain === "string" && domain.trim()) {
+    const dk = domain.trim().toLowerCase();
+    resolvedDomain = CANONICAL_TARGET_DOMAINS[dk] || dk;
+  } else {
+    resolvedDomain = prefixDomain || inferredDomain;
+  }
+
+  const isAstroDomain =
+    resolvedDomain === null ||
+    resolvedDomain === "natal" ||
+    resolvedDomain === "live" ||
+    resolvedDomain === "planet";
+  if (isAstroDomain) {
+    const canonBody = normalizeCanonicalBodyName(bodyPart);
+    if (canonBody) {
+      return resolvedDomain ? `${resolvedDomain}:${canonBody}` : canonBody;
+    }
+  }
+
+  const cleanPart = bodyPart.trim();
+  if (!cleanPart) return null;
+  return resolvedDomain ? `${resolvedDomain}:${cleanPart}` : cleanPart;
+}
+
+/**
+ * Canonical aspect tone classifier (Single Source of Truth across sky overlays,
+ * reading engines, and wheel views):
+ *   - Square, Opposition, Semi-Square, Sesquiquadrate, Quincunx -> `"tension"`
+ *   - Conjunction -> `"focus"`
+ *   - Trine, Sextile, Semi-Sextile, Quintile, Biquintile -> `"flow"`
+ *   - Unknown / non-aspect -> `null`
+ */
+export function getAspectTone(aspectName) {
+  if (typeof aspectName !== "string") return null;
+  const norm = aspectName.trim().toLowerCase().replace(/\s+/g, " ");
+  if (!norm) return null;
+  if (Object.prototype.hasOwnProperty.call(ASPECT_TONE_ALIAS_MAP, norm)) {
+    return ASPECT_TONE_ALIAS_MAP[norm];
+  }
+  const compact = norm.replace(/[\s_-]+/g, "");
+  if (Object.prototype.hasOwnProperty.call(ASPECT_TONE_ALIAS_MAP, compact)) {
+    return ASPECT_TONE_ALIAS_MAP[compact];
+  }
+  return null;
+}
 
 const ASTROLOGICAL_KINDS = new Set(["sky", "natal", "planet", "angle", "node"]);
 const NON_ASTROLOGICAL_KINDS = new Set(["constellation", "sky_point", "star", "fixed_star"]);
@@ -673,17 +844,8 @@ export function extractBodyArchetypeKey(pt) {
 
   const candidates = [pt.bodyName, pt.shortName, pt.label, pt.name];
   for (const cand of candidates) {
-    if (typeof cand !== "string") continue;
-    const cleaned = cand
-      .replace(/^(Live|Birth|Natal|Transit)\s+/i, "")
-      .replace(/\s*\(Rx\)\s*$/i, "")
-      .replace(/\s+Rx\s*$/i, "")
-      .trim()
-      .toLowerCase();
-    if (!cleaned) continue;
-    if (Object.prototype.hasOwnProperty.call(ASTROLOGICAL_ALIAS_MAP, cleaned)) {
-      return ASTROLOGICAL_ALIAS_MAP[cleaned];
-    }
+    const canon = normalizeCanonicalBodyName(cand);
+    if (canon) return canon;
   }
   return null;
 }

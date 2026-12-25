@@ -120,7 +120,7 @@ function resolvePickedDate(nowDateStr, { obsIanaTz = null, obsLonDeg = 0, fallba
     const tzResolved = resolveTimezoneForDate(obsIanaTz, d, obsLonDeg, cleanTime);
     const tzOff = tzResolved?.tzOffsetStr || fallbackTzOffsetStr || "+00:00";
     const jdTarget = dateToJdUtc(d, cleanTime, tzOff);
-    const msTarget = (jdTarget - 2440587.5) * 86400000.0;
+    const msTarget = Math.round((jdTarget - 2440587.5) * 86400000.0);
     const isoUtc = Number.isFinite(msTarget)
       ? new Date(msTarget).toISOString().replace(/\.\d{3}Z$/, "Z")
       : `${d}T${cleanTime}Z`;
@@ -140,7 +140,7 @@ function resolvePickedDate(nowDateStr, { obsIanaTz = null, obsLonDeg = 0, fallba
   let effectiveInput = nowDateStr;
   if ((!effectiveInput || (typeof effectiveInput === "string" && !effectiveInput.trim())) && skyJdUtc !== null) {
     effectiveInput = skyState?.timeState?.datetimeUtc
-      || new Date((skyJdUtc - 2440587.5) * 86400000.0).toISOString().replace(/\.\d{3}Z$/, "Z");
+      || new Date(Math.round((skyJdUtc - 2440587.5) * 86400000.0)).toISOString().replace(/\.\d{3}Z$/, "Z");
   }
   if (typeof effectiveInput === "string" && effectiveInput.trim()) {
     const trimmed = effectiveInput.trim();
@@ -523,7 +523,7 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
   const birthTimeForIso = isNoon ? "12:00:00" : (prof.timeStr || "12:00:00");
   const birthLonForIso = toFiniteNumberOrNull(prof.lonDeg) ?? DEFAULT_NEUTRAL_PROFILE.lonDeg;
   const birthTsObj = computeTimeState(prof.dateStr, birthTimeForIso, prof.tzOffsetStr || "+00:00", birthLonForIso);
-  const birthUtcMs = (birthTsObj.jdUtc - 2440587.5) * 86400000.0;
+  const birthUtcMs = Math.round((birthTsObj.jdUtc - 2440587.5) * 86400000.0);
   const birthIsoUtc = Number.isFinite(birthUtcMs)
     ? `${new Date(birthUtcMs).toISOString().slice(0, 19)}Z`
     : `${prof.dateStr}T12:00:00Z`;

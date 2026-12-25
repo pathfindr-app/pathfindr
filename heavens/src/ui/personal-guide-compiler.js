@@ -194,7 +194,9 @@ function normalizeIsoDateStr(dateInput, { observerLocation = null, skyState = nu
 }
 
 function jdUtcToIsoTimestamp(jdUtc) {
-  const ms = (Number(jdUtc) - 2440587.5) * 86400000.0;
+  const jd = toFiniteNumberOrNull(jdUtc);
+  if (jd === null) return `${normalizeIsoDateStr()}T18:00:00Z`;
+  const ms = Math.round((jd - 2440587.5) * 86400000.0);
   if (!Number.isFinite(ms)) return `${normalizeIsoDateStr()}T18:00:00Z`;
   return `${new Date(ms).toISOString().slice(0, 19)}Z`;
 }

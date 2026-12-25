@@ -243,7 +243,7 @@ function normalizeIsoDateStr(dateInput, { observerLocation = null, skyState = nu
   if (lm) return `${lm[1]}-${lm[2]}-${lm[3]}`;
   const skyJdUtc = toFiniteNumberOrNull(skyState?.timeState?.jdUtc);
   if (skyJdUtc !== null) {
-    const ms = (skyJdUtc - 2440587.5) * 86400000.0;
+    const ms = Math.round((skyJdUtc - 2440587.5) * 86400000.0);
     if (Number.isFinite(ms)) {
       return resolveDateStrForObserver(new Date(ms), observerLocation, skyState);
     }
@@ -320,13 +320,17 @@ function resolveObservationContext({
 }
 
 function jdUtcToIsoDateStr(jdUtc) {
-  const ms = (Number(jdUtc) - 2440587.5) * 86400000.0;
+  const jd = toFiniteNumberOrNull(jdUtc);
+  if (jd === null) return normalizeIsoDateStr();
+  const ms = Math.round((jd - 2440587.5) * 86400000.0);
   if (!Number.isFinite(ms)) return normalizeIsoDateStr();
   return new Date(ms).toISOString().slice(0, 10);
 }
 
 function jdUtcToIsoTimestamp(jdUtc) {
-  const ms = (Number(jdUtc) - 2440587.5) * 86400000.0;
+  const jd = toFiniteNumberOrNull(jdUtc);
+  if (jd === null) return `${normalizeIsoDateStr()}T18:00:00Z`;
+  const ms = Math.round((jd - 2440587.5) * 86400000.0);
   if (!Number.isFinite(ms)) return `${normalizeIsoDateStr()}T18:00:00Z`;
   const d = new Date(ms);
   return `${d.toISOString().slice(0, 19)}Z`;
@@ -735,7 +739,7 @@ function buildLessonChartFacts({
     : null;
   const skyJdUtc = toFiniteNumberOrNull(truthSnapshot?.observation?.jdUtc ?? skyState?.timeState?.jdUtc);
   const skyIsoFromJd = skyJdUtc !== null
-    ? `${new Date((skyJdUtc - 2440587.5) * 86400000.0).toISOString().slice(0, 19)}Z`
+    ? `${new Date(Math.round((skyJdUtc - 2440587.5) * 86400000.0)).toISOString().slice(0, 19)}Z`
     : null;
   const resolvedObservationIso =
     (typeof observationIso === "string" && /^\d{4}-\d{2}-\d{2}T/.test(observationIso.trim()) ? observationIso.trim() : null) ||
@@ -2508,7 +2512,7 @@ export function buildMonthlyLedaLesson({
   };
 
   // ---- STEP 3: Retrograde, Station, or Slow Outer-Planet Tide (Real-Date Jump!) ----
-  const alertJdUtc = chosenAlert?.jdUtc ? Number(chosenAlert.jdUtc) : (startJdUtc + 15);
+  const alertJdUtc = toFiniteNumberOrNull(chosenAlert?.jdUtc) ?? (startJdUtc + 15);
   const alertIsoDate = jdUtcToIsoDateStr(alertJdUtc);
   const alertDateUpper = formatDateUpper(alertIsoDate);
   const alertDateSpoken = formatDateSpoken(alertIsoDate);

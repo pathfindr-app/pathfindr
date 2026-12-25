@@ -41,31 +41,31 @@ const catalogs = {
   namedStarByIndex: new Map(meta.namedStars.map((ns) => [ns.starIndex, ns])),
 };
 
-console.log("=== Map of the Heavens — Astrology, Retrograde, Inspector & Smoothness Suite ===");
+console.log("=== Pathfindr Astro Tool — Astrology, Retrograde, Inspector & Smoothness Suite ===");
 
-// 1. Historical Ephemeris Benchmark Fixture + Default Showcase Personas (Rowan, Elena, Soren)
-const HISTORICAL_BENCHMARK_FIXTURE = Object.freeze({
-  label: "Benchmark Mid-Atlantic",
-  locationName: "BENCHMARK",
-  titleLocation: "BENCHMARK",
-  latDeg: 39.1857,
-  lonDeg: -78.1633,
-  dateStr: "1991-06-20",
-  timeStr: "08:30:00",
-  tzOffsetStr: "-04:00",
-  tzLabel: "EDT",
+// 1. Neutral Fictional Reference Birth Chart + Default Showcase Personas (Rowan, Elena, Soren)
+const REFERENCE_BIRTH_FIXTURE = Object.freeze({
+  label: "Denver, Colorado",
+  locationName: "DENVER, CO",
+  titleLocation: "DENVER, COLORADO",
+  latDeg: 39.7392,
+  lonDeg: -104.9903,
+  dateStr: "1993-08-18",
+  timeStr: "09:30:00",
+  tzOffsetStr: "-06:00",
+  tzLabel: "MDT",
 });
-const chart = computeBirthChart(HISTORICAL_BENCHMARK_FIXTURE, catalogs);
+const chart = computeBirthChart(REFERENCE_BIRTH_FIXTURE, catalogs);
 assert.equal(DEFAULT_BIRTH_PROFILE.firstName, "Rowan", "Default fictional persona must be Rowan (zero personal doxing)");
 for (const key of ["rowan", "elena", "soren"]) {
   const sc = computeBirthChart(SHOWCASE_PERSONAS[key], catalogs);
   assert.ok(sc.sunSign?.name && sc.moonSign?.name && sc.risingSign?.name, `Showcase ${key} must compute valid Big Three`);
   assert.equal(sc.placements.length, 10, `Showcase ${key} must compute 10 planets`);
 }
-assert.equal(chart.sunSign.name, "Gemini", "Sun on June 20, 1991 08:30 EDT must be in Gemini");
-assert.equal(chart.moonSign.name, "Libra", "Moon on June 20, 1991 08:30 EDT must be in Libra");
-assert.equal(chart.risingSign.name, "Leo", "Ascendant for Winchester VA 08:30 EDT must be Leo");
-assert.ok(chart.retrogradeAtBirth.includes("Saturn"), "Saturn was retrograde on June 20, 1991");
+assert.equal(chart.sunSign.name, "Leo", "Sun on August 18, 1993 09:30 MDT must be in Leo");
+assert.equal(chart.moonSign.name, "Virgo", "Moon on August 18, 1993 09:30 MDT must be in Virgo");
+assert.equal(chart.risingSign.name, "Libra", "Ascendant for Denver CO 09:30 MDT must be Libra");
+assert.ok(chart.retrogradeAtBirth.includes("Saturn"), "Saturn was retrograde on August 18, 1993");
 assert.equal(chart.bigThreeEntityIds.length, 3, "Big Three must resolve to 3 distinct constellation entity IDs");
 
 // Complete Natal Ephemeris: 10 planetary bodies (Sun..Pluto), outer retrogrades, Lunar Nodes,
@@ -74,25 +74,25 @@ assert.equal(chart.placements.length, 10, "placements must contain all 10 planet
 const plutoP = chart.placements.find((p) => p.name === "Pluto");
 const uranusP = chart.placements.find((p) => p.name === "Uranus");
 const neptuneP = chart.placements.find((p) => p.name === "Neptune");
-assert.ok(plutoP && plutoP.sign === "Scorpio" && plutoP.isRetrograde, `Pluto on 1991-06-20 must be Scorpio Rx (got ${plutoP?.sign} rx=${plutoP?.isRetrograde})`);
-assert.ok(uranusP && uranusP.sign === "Capricorn" && uranusP.isRetrograde, `Uranus on 1991-06-20 must be Capricorn Rx (got ${uranusP?.sign} rx=${uranusP?.isRetrograde})`);
-assert.ok(neptuneP && neptuneP.sign === "Capricorn" && neptuneP.isRetrograde, `Neptune on 1991-06-20 must be Capricorn Rx (got ${neptuneP?.sign} rx=${neptuneP?.isRetrograde})`);
+assert.ok(plutoP && plutoP.sign === "Scorpio" && !plutoP.isRetrograde, `Pluto on 1993-08-18 must be Scorpio direct (got ${plutoP?.sign} rx=${plutoP?.isRetrograde})`);
+assert.ok(uranusP && uranusP.sign === "Capricorn" && uranusP.isRetrograde, `Uranus on 1993-08-18 must be Capricorn Rx (got ${uranusP?.sign} rx=${uranusP?.isRetrograde})`);
+assert.ok(neptuneP && neptuneP.sign === "Capricorn" && neptuneP.isRetrograde, `Neptune on 1993-08-18 must be Capricorn Rx (got ${neptuneP?.sign} rx=${neptuneP?.isRetrograde})`);
 
-assert.equal(chart.northNodeSign.name, "Capricorn", "True North Node on 1991-06-20 must be in Capricorn");
-assert.equal(chart.meanNorthNodeSign.name, "Capricorn", "Mean North Node on 1991-06-20 must be in Capricorn");
-assert.equal(chart.southNodeSign.name, "Cancer", "True South Node on 1991-06-20 must be in Cancer");
-assert.equal(chart.descendantSign.name, "Aquarius", "Descendant opposite Leo Rising must be Aquarius");
+assert.equal(chart.northNodeSign.name, "Sagittarius", "True North Node on 1993-08-18 must be in Sagittarius");
+assert.equal(chart.meanNorthNodeSign.name, "Sagittarius", "Mean North Node on 1993-08-18 must be in Sagittarius");
+assert.equal(chart.southNodeSign.name, "Gemini", "True South Node on 1993-08-18 must be in Gemini");
+assert.equal(chart.descendantSign.name, "Aries", "Descendant opposite Libra Rising must be Aries");
 assert.equal(chart.descendantSign.house, 7, "Descendant must be in the 7th House");
-assert.equal(chart.icSign.name, "Libra", "IC opposite Aries MC must be Libra");
+assert.equal(chart.icSign.name, "Capricorn", "IC opposite Cancer MC must be Capricorn");
 
 assert.equal(chart.houses.length, 12, "Whole-Sign Houses must have 12 entries");
 assert.equal(chart.houses[0].house, 1);
-assert.equal(chart.houses[0].sign, "Leo", "1st House must be anchored to Leo Rising");
-assert.equal(chart.houses[6].sign, "Aquarius", "7th House must be Aquarius");
+assert.equal(chart.houses[0].sign, "Libra", "1st House must be anchored to Libra Rising");
+assert.equal(chart.houses[6].sign, "Aries", "7th House must be Aries");
 assert.equal(chart.risingSign.house, 1);
-assert.equal(chart.sunSign.house, 11, "Gemini Sun with Leo Rising must occupy Whole-Sign 11th House");
-assert.equal(chart.moonSign.house, 3, "Libra Moon with Leo Rising must occupy Whole-Sign 3rd House");
-assert.equal(plutoP.house, 4, "Scorpio Pluto with Leo Rising must occupy Whole-Sign 4th House");
+assert.equal(chart.sunSign.house, 11, "Leo Sun with Libra Rising must occupy Whole-Sign 11th House");
+assert.equal(chart.moonSign.house, 12, "Virgo Moon with Libra Rising must occupy Whole-Sign 12th House");
+assert.equal(plutoP.house, 2, "Scorpio Pluto with Libra Rising must occupy Whole-Sign 2nd House");
 assert.equal(plutoP.element, "Water");
 assert.equal(plutoP.modality, "Fixed");
 
@@ -106,20 +106,20 @@ for (let i = 1; i < chart.natalAspects.length; i++) {
 }
 assert.ok(
   chart.natalAspects.some((a) => (a.bodyA === "Uranus" && a.bodyB === "Neptune" && a.aspectName === "Conjunction") || (a.bodyA === "Neptune" && a.bodyB === "Uranus" && a.aspectName === "Conjunction")),
-  "1991-06-20 chart must include the generational Uranus-Neptune conjunction in Capricorn"
+  "1993-08-18 chart must include the generational Uranus-Neptune conjunction in Capricorn"
 );
 
 // Verify Ascendant sits analytically on the Eastern Horizon (|alt| < 0.01°, 0° < az < 180°)
 const ts = chart.timeState;
-const { ascendantLonDeg } = computeAscendantAndMc(ts.lstDeg, HISTORICAL_BENCHMARK_FIXTURE.latDeg, ts.obliquityDeg);
+const { ascendantLonDeg } = computeAscendantAndMc(ts.lstDeg, REFERENCE_BIRTH_FIXTURE.latDeg, ts.obliquityDeg);
 const lam = (ascendantLonDeg * Math.PI) / 180;
 const eps = (ts.obliquityDeg * Math.PI) / 180;
 const ra = ((Math.atan2(Math.sin(lam) * Math.cos(eps), Math.cos(lam)) * 180) / Math.PI + 360) % 360;
 const dec = (Math.asin(Math.sin(eps) * Math.sin(lam)) * 180) / Math.PI;
-const hz = raDecToAltAz(ra, dec, ts.lstDeg, HISTORICAL_BENCHMARK_FIXTURE.latDeg);
+const hz = raDecToAltAz(ra, dec, ts.lstDeg, REFERENCE_BIRTH_FIXTURE.latDeg);
 assert.ok(Math.abs(hz.altDeg) < 0.01, `Ascendant altitude must be ~0° (got ${hz.altDeg})`);
 assert.ok(hz.azDeg > 0 && hz.azDeg < 180, `Ascendant must be on Eastern horizon (got az=${hz.azDeg})`);
-console.log(`[PASS] 1. Birth Chart (1991-06-20 08:30 EDT Winchester VA): ${chart.summaryText} (Asc alt=${hz.altDeg.toFixed(4)}°, az=${hz.azDeg.toFixed(1)}°)`);
+console.log(`[PASS] 1. Birth Chart (1993-08-18 09:30 MDT Denver CO): ${chart.summaryText} (Asc alt=${hz.altDeg.toFixed(4)}°, az=${hz.azDeg.toFixed(1)}°)`);
 
 // 2. Retrograde & Outlook Scanner across 365 days from Maui Dec 2026
 const nowTs = computeTimeState("2026-12-13", "21:11:15", "-10:00", -156.3319);

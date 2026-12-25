@@ -66,7 +66,7 @@ const FALLBACK_DEFAULT_LOCATION = Object.freeze({
 
 const TOUR_THEME_SWATCH_OVERRIDES = Object.freeze({
   ASA_SMITH_1850: { label: "Archival" },
-  AHSOKA_HOLO: { label: "Ahsoka" },
+  AHSOKA_HOLO: { label: "Indigo Holo" },
   GILDED_OBSIDIAN: { label: "Gilded" },
   ROSE_AMETHYST: { label: "Rose" },
   DUNE_TAROT: { label: "Dune" },

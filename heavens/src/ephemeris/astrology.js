@@ -595,7 +595,9 @@ export function computeBirthChart(profile = DEFAULT_BIRTH_PROFILE, catalogs = nu
     if (pt.modality in modalityTally) modalityTally[pt.modality] += 1;
   }
 
-  // Major Natal Aspects across 10 natal bodies + True Lunar Nodes (+ Ascendant & Midheaven ONLY when birth time is known)
+  // Major Natal Aspects across 10 natal bodies + True Lunar Nodes (+ all 4 angles ASC/DSC/MC/IC ONLY when birth time is known)
+  // Matches natal-wheel-view.js 100%: skips trivial 180° axis self-oppositions and includes authentic
+  // Conjunctions to secondary angles (DSC/IC) without duplicating mirror aspects of ASC/MC.
   const aspectPoints = [
     ...placements.map((p) => ({
       name: p.name,
@@ -643,6 +645,18 @@ export function computeBirthChart(profile = DEFAULT_BIRTH_PROFILE, catalogs = nu
           isRetrograde: false,
         }]
       : []),
+    ...(descendantSign
+      ? [{
+          name: "Descendant",
+          symbol: "DSC",
+          sign: descendantSign.name,
+          degFormatted: descendantSign.degFormatted,
+          lon: descendantSign.eclLonDeg,
+          entityIndex: null,
+          conEntityIndex: descendantSign.entityIndex,
+          isRetrograde: false,
+        }]
+      : []),
     ...(mcSign
       ? [{
           name: "Midheaven",
@@ -655,26 +669,48 @@ export function computeBirthChart(profile = DEFAULT_BIRTH_PROFILE, catalogs = nu
           isRetrograde: false,
         }]
       : []),
+    ...(icSign
+      ? [{
+          name: "IC",
+          symbol: "IC",
+          sign: icSign.name,
+          degFormatted: icSign.degFormatted,
+          lon: icSign.eclLonDeg,
+          entityIndex: null,
+          conEntityIndex: icSign.entityIndex,
+          isRetrograde: false,
+        }]
+      : []),
   ];
+
+  const SKIP_TRIVIAL_AXES = new Set([
+    "Ascendant|Descendant",
+    "IC|Midheaven",
+    "North Node|South Node",
+  ]);
+  const SECONDARY_ANGLES = new Set(["Descendant", "IC"]);
 
   const natalAspects = [];
   for (let i = 0; i < aspectPoints.length; i++) {
     for (let j = i + 1; j < aspectPoints.length; j++) {
       const a = aspectPoints[i];
       const b = aspectPoints[j];
-      // Skip trivial 180° axis self-opposition between North Node & South Node
-      if (
-        (a.name === "North Node" && b.name === "South Node") ||
-        (a.name === "South Node" && b.name === "North Node")
-      ) {
+      // Skip trivial 180° axis self-oppositions (ASC-DSC, MC-IC, North Node-South Node)
+      const pairAxisKey = [a.name, b.name].sort().join("|");
+      if (SKIP_TRIVIAL_AXES.has(pairAxisKey)) {
         continue;
       }
       if (toFiniteNumberOrNull(a.lon) === null || toFiniteNumberOrNull(b.lon) === null) continue;
       const sep = shortestArcDeg(a.lon, b.lon);
       if (sep === null) continue;
+      const touchesSecondaryAngle = SECONDARY_ANGLES.has(a.name) || SECONDARY_ANGLES.has(b.name);
       for (const asp of MAJOR_ASPECTS) {
         const orb = Math.abs(sep - asp.angle);
         if (orb <= asp.orb) {
+          // Include authentic Conjunctions to DSC/IC without duplicating mirror squares/trines/oppositions of ASC/MC
+          if (touchesSecondaryAngle && asp.name !== "Conjunction") {
+            break;
+          }
           natalAspects.push({
             kind: "natal_aspect",
             bodyA: a.name,
@@ -767,7 +803,7 @@ export function computeBirthChart(profile = DEFAULT_BIRTH_PROFILE, catalogs = nu
 }
 
 function jdToIsoDate(jdUtc) {
-  const ms = (jdUtc - 2440587.5) * 86400000.0;
+  const ms = Math.round((jdUtc - 2440587.5) * 86400000.0);
   const d = new Date(ms);
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   return `${months[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;

@@ -62,7 +62,7 @@ const MONTH_ABBR = Object.freeze([
 function formatJdUpper(jdUtc) {
   const safeJd = toFiniteNumberOrNull(jdUtc);
   if (safeJd === null) return "STATION DIRECT";
-  const ms = (safeJd - 2440587.5) * 86400000.0;
+  const ms = Math.round((safeJd - 2440587.5) * 86400000.0);
   if (!Number.isFinite(ms)) return "STATION DIRECT";
   const d = new Date(ms);
   return `${MONTH_ABBR[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
@@ -109,7 +109,7 @@ export function findRealStationDirectDate(planetName, rxJdUtc, maxDays = 165) {
       }
       const exactJdUtc = 0.5 * (lo + hi);
       const exactLon = mod360(lonAtJdUtc(exactJdUtc));
-      const ms = (exactJdUtc - 2440587.5) * 86400000.0;
+      const ms = Math.round((exactJdUtc - 2440587.5) * 86400000.0);
       const iso = `${new Date(ms).toISOString().slice(0, 19)}Z`;
       return {
         jdUtc: exactJdUtc,

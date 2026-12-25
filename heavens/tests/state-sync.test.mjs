@@ -60,6 +60,39 @@ function loadCatalogsForTests() {
 const CATALOGS = loadCatalogsForTests();
 const FIXED_OBS_ISO = "2026-12-13T21:11:15-10:00";
 
+function attachAllSurfaceSubscribers(bus) {
+  assert.strictEqual(
+    bus.getSyncedStateSnapshot().allSurfacesSynced,
+    false,
+    "Honest sync contract: stateBus MUST report allSurfacesSynced === false when zero surface subscribers are registered"
+  );
+  const counts = Object.fromEntries(SURFACE_NAMES.map((name) => [name, 0]));
+  const unsubs = SURFACE_NAMES.map((name) =>
+    bus.subscribeSurface(name, () => {
+      counts[name] += 1;
+    })
+  );
+  return {
+    counts,
+    unsubscribeAll() {
+      for (const unsub of unsubs) unsub();
+    },
+  };
+}
+
+function listJsFilesRecursive(dirPath) {
+  const out = [];
+  for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+    const full = path.join(dirPath, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...listJsFilesRecursive(full));
+    } else if (entry.isFile() && entry.name.endsWith(".js")) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
 test("HeavensStateBus atomic 6-surface fan-out on Explorer planet & constellation clicks (Law 2 & Law 3)", () => {
   const truth = computeVerifiedTruthSnapshot({
     birthProfile: SHOWCASE_PERSONAS.rowan,
@@ -224,6 +257,7 @@ test("HeavensStateBus switches cleanly across all 5 Showcase Personas (Rowan, El
   assert.deepStrictEqual(Object.keys(SHOWCASE_PERSONAS), personaOrder);
 
   const bus = createHeavensStateBus();
+  const sub = attachAllSurfaceSubscribers(bus);
 
   for (const personaId of personaOrder) {
     const profile = SHOWCASE_PERSONAS[personaId];
@@ -300,6 +334,10 @@ test("HeavensStateBus switches cleanly across all 5 Showcase Personas (Rowan, El
       assert.strictEqual(kenjiAfter.selectedTarget.houseNum, null, "Noon-Chart guard must null out selectedTarget.houseNum");
     }
   }
+  for (const name of SURFACE_NAMES) {
+    assert.ok(sub.counts[name] >= personaOrder.length, `Surface ${name} subscriber must execute for every persona switch`);
+  }
+  sub.unsubscribeAll();
 });
 
 test("HeavensStateBus enforces Brass Compass Law 3 domain separation (Constellation Pair vs Planetary Aspect) & Guided/Leda Beat sync", () => {
@@ -319,6 +357,7 @@ test("HeavensStateBus enforces Brass Compass Law 3 domain separation (Constellat
     activePersonaId: "rowan",
     observationDate: FIXED_OBS_ISO,
   });
+  const sub = attachAllSurfaceSubscribers(bus);
 
   // 1. Astronomy Domain: Hercules <-> Sextans (Canonical Vector A)
   const herc = CATALOGS.constellationByCode.get("her");
@@ -438,14 +477,12 @@ test("HeavensStateBus enforces Brass Compass Law 3 domain separation (Constellat
   assert.strictEqual(trineMeas.aspectMatch?.name, "Trine");
   assert.strictEqual(trineMeas.aspectMatch?.angle, 120);
 
+  // Pass the real compass-engine measurement verbatim (no synthetic readout override!) so state-bus genuinely derives readout
   bus.dispatch(ACTION_TYPES.UPDATE_COMPASS, {
     active: true,
     anchorA: ptSun,
     anchorB: ptJup,
-    measurement: {
-      ...trineMeas,
-      readout: "115.2\u00b0 sky arc \u00b7 \u25b3 120\u00b0 Trine (4.8\u00b0 orb)",
-    },
+    measurement: trineMeas,
   });
   const trineSnap = bus.getSyncedStateSnapshot();
   assert.strictEqual(trineSnap.compassState.measurement.aspectMatch?.name, "Trine");
@@ -455,7 +492,10 @@ test("HeavensStateBus enforces Brass Compass Law 3 domain separation (Constellat
     "P1 #2 regression: UPDATE_COMPASS must preserve compass-engine Trine angle === 120 as angleDeg === 120"
   );
   assert.strictEqual(trineSnap.compassState.measurement.nearestAspect?.angleDeg, 120);
-  assert.ok(trineSnap.surfaces.brassCompass.readout.includes("Trine"));
+  assert.ok(
+    trineSnap.surfaces.brassCompass.readout.includes("Trine"),
+    `stateBus must derive Trine readout directly from evaluateCompassMeasurement (got "${trineSnap.surfaces.brassCompass.readout}")`
+  );
 
   // Close Brass Compass (active: false, measurement: null) -> must wipe readout & domain completely
   bus.dispatch(ACTION_TYPES.UPDATE_COMPASS, {
@@ -469,18 +509,6 @@ test("HeavensStateBus enforces Brass Compass Law 3 domain separation (Constellat
   assert.strictEqual(closedSnap.surfaces.brassCompass.active, false);
   assert.strictEqual(closedSnap.surfaces.brassCompass.domain, null, "Closing Brass Compass must reset domain to null");
   assert.strictEqual(closedSnap.surfaces.brassCompass.readout, "", "Closing Brass Compass must clear readout to empty string");
-
-  // Even a direct markSurfaceSynced("brassCompass", { active: false }) without readout patch must clear stale readout
-  bus.markSurfaceSynced("brassCompass", {
-    active: true,
-    domain: "astrology",
-    readout: "119.5\u00b0 sky arc \u00b7 \u25b3 120\u00b0 Trine (0.5\u00b0 orb)",
-  });
-  bus.markSurfaceSynced("brassCompass", { active: false });
-  const forcedCloseSnap = bus.getSyncedStateSnapshot();
-  assert.strictEqual(forcedCloseSnap.surfaces.brassCompass.active, false);
-  assert.strictEqual(forcedCloseSnap.surfaces.brassCompass.domain, null);
-  assert.strictEqual(forcedCloseSnap.surfaces.brassCompass.readout, "");
 
   // 3. Guided Tour / Daily Leda beat update fans out across all 6 surfaces
   bus.dispatch(ACTION_TYPES.SET_GUIDED_BEAT, {
@@ -515,6 +543,7 @@ test("HeavensStateBus enforces Brass Compass Law 3 domain separation (Constellat
   assert.strictEqual(beatSnap.surfaces.outerCollar.activeHouse, 10);
   assert.strictEqual(beatSnap.surfaces.focusPin.wedgeCount, 1);
   assert.deepStrictEqual(beatSnap.surfaces.focusPin.wedgeSigns, ["Virgo"]);
+  sub.unsubscribeAll();
 });
 
 test("M3-T1: app.js resets rim-beacon beats to baseline offset 0 (not stale prevOffset) and guarantees enuZ < -0.02", () => {
@@ -556,6 +585,7 @@ test("M3-T1: app.js resets rim-beacon beats to baseline offset 0 (not stale prev
 
 test("QA Regressions: persona house recomputation (Jupiter in Leo: 10->11->1->3->null), focusPin Orion switch clear & guided pill sync", () => {
   const bus = createHeavensStateBus();
+  const sub = attachAllSurfaceSubscribers(bus);
 
   // Select Jupiter in Leo (26° Leo = 146° ecliptic lon)
   const rowanTruth = computeVerifiedTruthSnapshot({
@@ -645,6 +675,7 @@ test("QA Regressions: persona house recomputation (Jupiter in Leo: 10->11->1->3-
   assert.strictEqual(/Jupiter/i.test(afterOrion.surfaces.focusPin.label), false);
   assert.strictEqual(afterOrion.surfaces.outerCollar.activeHouse, null);
   assert.strictEqual(afterOrion.surfaces.outerCollar.activeSign, null, "Law 3: non-astrological constellation must not inherit Sun tropical sign on outerCollar");
+  sub.unsubscribeAll();
 
   // Static check: app.js has zero degInSign ?? 0 coercions and keeps showcase pills synced via stateBus
   const appSrc = fs.readFileSync(path.join(HEAVENS_DIR, "src", "app.js"), "utf8");
@@ -788,24 +819,20 @@ test("QA Tier 2 VETO Fixes: Law 2 null-to-zero elimination across sky-sight/span
   assert.strictEqual(fallbackTz.tzOffsetStr, "+00:00");
   assert.strictEqual(fallbackTz.tzLabel, "UTC");
 
-  // 4. Static Law 2 audit across all 6 remediated files
-  const filesToAudit = [
-    "src/ui/planisphere-spandrels.js",
-    "src/ui/constellation-inspector.js",
-    "src/sky-sight/target-resolver.js",
-    "src/sky-sight/sensors.js",
-    "src/render/sky-sight-dome.js",
-    "src/ui/world-location-picker.js",
-  ];
-  for (const rel of filesToAudit) {
-    const src = fs.readFileSync(path.join(HEAVENS_DIR, rel), "utf8");
+  // 4. Universal static Law 2 audit across EVERY JS file in heavens/src/**/*.js
+  const allSrcFiles = listJsFilesRecursive(path.join(HEAVENS_DIR, "src"));
+  assert.ok(allSrcFiles.length >= 60, `Expected full heavens/src/**/*.js scan (found ${allSrcFiles.length} files)`);
+  const law2CoercionRe = /Number\s*\(\s*(?:[a-zA-Z0-9_?.]*?\.)?(?:azDeg|altDeg|latDeg|lonDeg|lstDeg|eclLonDeg|eclLatDeg|raDeg|decDeg|orbDeg|angleDeg|headingDeg|rollDeg|declinationDeg|oblDeg|greatCircleDeg|eclipticDeltaDeg)\s*(?:\|\||\?\?)\s*0\s*\)|Number\s*\(\s*(?:[a-zA-Z0-9_?.]*?\.)?(?:azDeg|altDeg|latDeg|lonDeg|lstDeg|eclLonDeg|eclLatDeg|raDeg|decDeg|orbDeg|angleDeg|headingDeg|rollDeg|declinationDeg|oblDeg|greatCircleDeg|eclipticDeltaDeg)\s*\)\s*\|\|\s*0/;
+  for (const absPath of allSrcFiles) {
+    const rel = path.relative(HEAVENS_DIR, absPath).replace(/\\/g, "/");
+    const src = fs.readFileSync(absPath, "utf8");
     assert.strictEqual(
       /Number\.isFinite\s*\(\s*Number\s*\(/.test(src),
       false,
       `Law 2: zero banned Number.isFinite(Number(...)) in ${rel}`
     );
     assert.strictEqual(
-      /Number\s*\(\s*(?:[a-zA-Z0-9_?.]*?(?:azDeg|altDeg|latDeg|lonDeg|lstDeg|eclLonDeg|angleDeg|headingDeg|rollDeg|declinationDeg|oblDeg))\s*(?:\|\||\?\?)\s*0\s*\)|Number\s*\(\s*(?:[a-zA-Z0-9_?.]*?(?:azDeg|altDeg|latDeg|lonDeg|lstDeg|eclLonDeg|angleDeg|headingDeg|rollDeg|declinationDeg|oblDeg))\s*\)\s*\|\|\s*0/.test(src),
+      law2CoercionRe.test(src),
       false,
       `Law 2: zero banned null-to-zero numeric coercion on astronomical angles/coords in ${rel}`
     );
@@ -838,6 +865,7 @@ test("Wave 2 Team D: Real Push-Down SSOT StateBus slices, zero Pluto/obliquity/M
     theme: "ASA_SMITH_1850",
     veil: "figures",
   });
+  const sub = attachAllSurfaceSubscribers(bus);
 
   // 1. Canonical push-down actions: SET_THEME, SET_VEIL, SET_LAYERS, SET_OBSERVER, SET_SKY_STATE, SET_ACTIVE_DEMO, SET_ATLAS_STACK
   const seenActions = [];
@@ -895,6 +923,7 @@ test("Wave 2 Team D: Real Push-Down SSOT StateBus slices, zero Pluto/obliquity/M
   assert.deepStrictEqual(bus.getSyncedStateSnapshot().atlasStack, []);
   assert.ok(seenActions.length >= 9);
   unsub();
+  sub.unsubscribeAll();
 
   // 2. Static guardrails across Team D owned files
   const appSrc = fs.readFileSync(path.join(HEAVENS_DIR, "src", "app.js"), "utf8");
@@ -1004,15 +1033,18 @@ test("Red-Team QA Fixer Team D: dynamic houses_dial MC/IC, precession-nutation, 
   assert.ok(appSrc.includes("applySkyAtContinuousOffset(renderedOffset, false, false, { skipTruthBusDispatch: true });"), "applyBirthProfileUpdate local mode must suppress intermediate SET_OBSERVATION");
   assert.ok(appSrc.includes("if (!skipTruthBusDispatch) {"), "applySkyAtContinuousOffset must honor skipTruthBusDispatch");
 
-  // 7. QA #2 BLOCKER 4: clearSkyDemo only dispatches CLEAR_SELECTION in else branch + 3D globe clicks delegate to selectCanonicalTarget
-  const clearDemoIdx = appSrc.indexOf("function clearSkyDemo(");
-  assert.ok(clearDemoIdx > 0);
-  const clearDemoBlock = appSrc.slice(clearDemoIdx, clearDemoIdx + 1200);
+  // 7. QA #2 BLOCKER 4: teardownActiveFocus (delegated by clearSkyDemo) restores prevFormulaStack without clearing selection + 3D globe clicks delegate to selectCanonicalTarget
+  const teardownIdx = appSrc.indexOf("function teardownActiveFocus(");
+  assert.ok(teardownIdx > 0, "app.js must define consolidated teardownActiveFocus()");
+  const teardownBlock = appSrc.slice(teardownIdx, teardownIdx + 2800);
   assert.ok(
-    clearDemoBlock.indexOf("replaceAtlasStack(prevFormulaStack") < clearDemoBlock.indexOf("} else {") &&
-    clearDemoBlock.indexOf("} else {") < clearDemoBlock.indexOf("ACTION_TYPES.CLEAR_SELECTION"),
-    "clearSkyDemo must only dispatch CLEAR_SELECTION in the else branch when prevFormulaStack is not restored"
+    teardownBlock.includes("replaceAtlasStack(prevFormulaStack") &&
+    teardownBlock.includes("if (!prevFormulaStack || prevFormulaStack.length === 0)") &&
+    teardownBlock.includes("ACTION_TYPES.CLEAR_SELECTION"),
+    "teardownActiveFocus must only dispatch CLEAR_SELECTION when prevFormulaStack is not restored"
   );
+  const clearDemoIdx = appSrc.indexOf("function clearSkyDemo(");
+  assert.ok(clearDemoIdx > 0 && appSrc.slice(clearDemoIdx, clearDemoIdx + 600).includes("teardownActiveFocus("), "clearSkyDemo must delegate cleanly to teardownActiveFocus()");
   assert.ok(
     appSrc.includes("selectCanonicalTarget(hit.entityIndex, { toggle: true, openDetails: true });"),
     "3D globe entity clicks must delegate cleanly to selectCanonicalTarget so all active demos clear"

@@ -2843,24 +2843,48 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
     transition: border-color 150ms ease, color 150ms ease, opacity 150ms ease;
   }
 
-  #compass-drawer #compass-tray-slot-a {
-    border-bottom-color: color-mix(in srgb, var(--cmp-a) 48%, transparent) !important;
-  }
-
+  #compass-drawer #compass-tray-slot-a,
   #compass-drawer #compass-tray-slot-b {
-    border-bottom-color: color-mix(in srgb, var(--cmp-b) 48%, transparent) !important;
+    border-bottom-color: var(--cmp-line-faint) !important;
   }
 
   #compass-drawer #compass-tray-slot-a.is-armed,
-  #compass-drawer #compass-tray-slot-a:hover {
+  #compass-drawer #compass-tray-slot-a:hover,
+  #compass-drawer #compass-tray-slot-b.is-armed,
+  #compass-drawer #compass-tray-slot-b:hover {
+    border-bottom-color: var(--cmp-line) !important;
+    color: var(--cmp-ink);
+  }
+
+  /* Canonical Role Grammar: Natal = Gold (◆), Live = Cyan (◎), Astronomy = Archival (✦) */
+  #compass-drawer .compass-tray-slot.is-role-natal {
+    border-bottom-color: color-mix(in srgb, var(--cmp-a) 48%, transparent) !important;
+  }
+
+  #compass-drawer .compass-tray-slot.is-role-natal.is-armed,
+  #compass-drawer .compass-tray-slot.is-role-natal:hover {
     border-bottom-color: var(--cmp-a) !important;
     color: var(--cmp-a);
   }
 
-  #compass-drawer #compass-tray-slot-b.is-armed,
-  #compass-drawer #compass-tray-slot-b:hover {
+  #compass-drawer .compass-tray-slot.is-role-live {
+    border-bottom-color: color-mix(in srgb, var(--cmp-b) 48%, transparent) !important;
+  }
+
+  #compass-drawer .compass-tray-slot.is-role-live.is-armed,
+  #compass-drawer .compass-tray-slot.is-role-live:hover {
     border-bottom-color: var(--cmp-b) !important;
     color: var(--cmp-b);
+  }
+
+  #compass-drawer .compass-tray-slot.is-role-astronomy {
+    border-bottom-color: color-mix(in srgb, var(--cmp-ink) 42%, transparent) !important;
+  }
+
+  #compass-drawer .compass-tray-slot.is-role-astronomy.is-armed,
+  #compass-drawer .compass-tray-slot.is-role-astronomy:hover {
+    border-bottom-color: var(--cmp-ink) !important;
+    color: var(--cmp-ink);
   }
 
   #compass-drawer .compass-tray-badge {
@@ -2869,6 +2893,7 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
     height: auto;
     border: none !important;
     background: transparent !important;
+    color: var(--cmp-ink-soft);
     font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.12em;
@@ -2876,22 +2901,31 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
     flex-shrink: 0;
   }
 
-  #compass-drawer #compass-tray-slot-a .compass-tray-badge {
+  #compass-drawer .compass-tray-slot.is-role-natal .compass-tray-badge {
     color: var(--cmp-a);
   }
 
-  #compass-drawer #compass-tray-slot-a .compass-tray-badge::before {
+  #compass-drawer .compass-tray-slot.is-role-natal .compass-tray-badge::before {
     content: "\25C6\00A0";
     font-size: 9px;
   }
 
-  #compass-drawer #compass-tray-slot-b .compass-tray-badge {
+  #compass-drawer .compass-tray-slot.is-role-live .compass-tray-badge {
     color: var(--cmp-b);
   }
 
-  #compass-drawer #compass-tray-slot-b .compass-tray-badge::before {
+  #compass-drawer .compass-tray-slot.is-role-live .compass-tray-badge::before {
     content: "\25CE\00A0";
     font-size: 10px;
+  }
+
+  #compass-drawer .compass-tray-slot.is-role-astronomy .compass-tray-badge {
+    color: var(--cmp-ink);
+  }
+
+  #compass-drawer .compass-tray-slot.is-role-astronomy .compass-tray-badge::before {
+    content: "\2726\00A0";
+    font-size: 9.5px;
   }
 
   #compass-drawer .compass-tray-val {
@@ -2952,15 +2986,26 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
     font-style: italic;
   }
 
-  #compass-drawer .compass-qp-chip.is-compass-a {
+  #compass-drawer .compass-qp-chip.is-role-natal.is-compass-a,
+  #compass-drawer .compass-qp-chip.is-role-natal.is-compass-b,
+  #compass-drawer .compass-qp-chip.is-natal.is-compass-a,
+  #compass-drawer .compass-qp-chip.is-natal.is-compass-b {
     color: var(--cmp-a) !important;
     border-bottom-color: var(--cmp-a) !important;
     background: transparent !important;
   }
 
-  #compass-drawer .compass-qp-chip.is-compass-b {
+  #compass-drawer .compass-qp-chip.is-role-live.is-compass-a,
+  #compass-drawer .compass-qp-chip.is-role-live.is-compass-b {
     color: var(--cmp-b) !important;
     border-bottom-color: var(--cmp-b) !important;
+    background: transparent !important;
+  }
+
+  #compass-drawer .compass-qp-chip.is-role-astronomy.is-compass-a,
+  #compass-drawer .compass-qp-chip.is-role-astronomy.is-compass-b {
+    color: var(--cmp-ink) !important;
+    border-bottom-color: var(--cmp-line) !important;
     background: transparent !important;
   }
 
@@ -3169,17 +3214,35 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
     stroke-width: 0.5;
   }
 
+  .cds-bearing-dial-svg .cds-dial-dot.is-role-natal {
+    fill: var(--cmp-a);
+  }
+
+  .cds-bearing-dial-svg .cds-dial-dot.is-role-live {
+    fill: var(--cmp-b);
+  }
+
+  .cds-bearing-dial-svg .cds-dial-dot.is-role-astronomy {
+    fill: var(--cmp-ink);
+  }
+
   .cds-bearing-dial-svg .cds-dial-dot.is-below {
     fill: none;
     stroke-width: 1.1;
   }
 
-  .cds-bearing-dial-svg .cds-dial-dot--a.is-below {
+  .cds-bearing-dial-svg .cds-dial-dot--a.is-below,
+  .cds-bearing-dial-svg .cds-dial-dot.is-role-natal.is-below {
     stroke: var(--cmp-a);
   }
 
-  .cds-bearing-dial-svg .cds-dial-dot--b.is-below {
+  .cds-bearing-dial-svg .cds-dial-dot--b.is-below,
+  .cds-bearing-dial-svg .cds-dial-dot.is-role-live.is-below {
     stroke: var(--cmp-b);
+  }
+
+  .cds-bearing-dial-svg .cds-dial-dot.is-role-astronomy.is-below {
+    stroke: var(--cmp-ink);
   }
 
   .cds-dial-readout-row {
@@ -3317,32 +3380,52 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
     stroke-dasharray: 2.5 2.5;
   }
 
-  .cds-cross-section-svg .cds-marker--a .cds-marker-halo {
+  .cds-cross-section-svg .cds-marker--a .cds-marker-halo,
+  .cds-cross-section-svg .cds-marker-halo[data-compass-role="natal"] {
     fill: color-mix(in srgb, var(--cmp-a) 18%, transparent);
     stroke: var(--cmp-a);
     stroke-width: 1.35;
   }
 
-  .cds-cross-section-svg .cds-marker--a .cds-marker-dot {
+  .cds-cross-section-svg .cds-marker--a .cds-marker-dot,
+  .cds-cross-section-svg .cds-marker-dot[data-compass-role="natal"] {
     fill: var(--cmp-a);
   }
 
-  .cds-cross-section-svg .cds-marker--a .cds-marker-label {
+  .cds-cross-section-svg .cds-marker--a .cds-marker-label,
+  .cds-cross-section-svg .cds-marker:has([data-compass-role="natal"]) .cds-marker-label {
     fill: var(--cmp-a);
   }
 
-  .cds-cross-section-svg .cds-marker--b .cds-marker-halo {
+  .cds-cross-section-svg .cds-marker--b .cds-marker-halo,
+  .cds-cross-section-svg .cds-marker-halo[data-compass-role="live"] {
     fill: color-mix(in srgb, var(--cmp-b) 18%, transparent);
     stroke: var(--cmp-b);
     stroke-width: 1.35;
   }
 
-  .cds-cross-section-svg .cds-marker--b .cds-marker-dot {
+  .cds-cross-section-svg .cds-marker--b .cds-marker-dot,
+  .cds-cross-section-svg .cds-marker-dot[data-compass-role="live"] {
     fill: var(--cmp-b);
   }
 
-  .cds-cross-section-svg .cds-marker--b .cds-marker-label {
+  .cds-cross-section-svg .cds-marker--b .cds-marker-label,
+  .cds-cross-section-svg .cds-marker:has([data-compass-role="live"]) .cds-marker-label {
     fill: var(--cmp-b);
+  }
+
+  .cds-cross-section-svg .cds-marker-halo[data-compass-role="astronomy"] {
+    fill: color-mix(in srgb, var(--cmp-ink) 16%, transparent);
+    stroke: var(--cmp-ink);
+    stroke-width: 1.35;
+  }
+
+  .cds-cross-section-svg .cds-marker-dot[data-compass-role="astronomy"] {
+    fill: var(--cmp-ink);
+  }
+
+  .cds-cross-section-svg .cds-marker:has([data-compass-role="astronomy"]) .cds-marker-label {
+    fill: var(--cmp-ink);
   }
 
   .cds-cross-section-svg .cds-marker-label,
@@ -3417,6 +3500,18 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
 
   .cds-metric-item--b .cds-metric-kicker {
     color: var(--cmp-b);
+  }
+
+  .cds-metric-item.is-role-natal .cds-metric-kicker {
+    color: var(--cmp-a);
+  }
+
+  .cds-metric-item.is-role-live .cds-metric-kicker {
+    color: var(--cmp-b);
+  }
+
+  .cds-metric-item.is-role-astronomy .cds-metric-kicker {
+    color: var(--cmp-ink);
   }
 
   .cds-metric-val {
@@ -5423,6 +5518,9 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
     gap: 8px;
     flex-wrap: nowrap;
     justify-content: space-between;
+    box-sizing: border-box;
+    max-width: 100vw;
+    overflow: visible;
   }
 
   #fs-control-bar .fs-control-group,
@@ -5435,8 +5533,19 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
     flex-wrap: nowrap;
   }
 
+  #fs-control-bar .fs-control-group {
+    overflow: hidden;
+  }
+
+  #fs-control-bar #btn-fs-hide-ui {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
   #fs-control-bar #btn-fs-edit-birth {
     max-width: 148px;
+    min-width: 0;
+    flex: 0 1 148px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -5458,6 +5567,7 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
     height: 100% !important;
     z-index: 62;
     flex: 0 1 auto;
+    min-width: 0;
     display: inline-flex;
     flex-direction: row;
     align-items: center;
@@ -5481,47 +5591,72 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
 
   @media (max-width: 1480px) {
     #fs-control-bar.fs-control-bar {
-      padding: 0 12px;
-      gap: 6px;
+      padding: 0 10px;
+      gap: 5px;
     }
     #fs-control-bar .fs-control-group,
     #fs-control-bar .fs-control-actions {
-      gap: 5px;
+      gap: 4px;
     }
     #fs-control-bar #desktop-veil-toolbar.desktop-veil-toolbar {
-      gap: 6px;
+      gap: 5px;
+      padding: 0 2px;
     }
+    #fs-control-bar #btn-fs-edit-birth {
+      max-width: 122px;
+      flex: 0 1 122px;
+      font-size: 12px;
+    }
+    body.is-birth-mode #fs-control-bar .d-theme-current-label,
     #fs-control-bar .view-orb-label,
     #fs-control-bar .dco-label {
       display: none !important;
     }
   }
 
+  @media (max-width: 1360px) {
+    body.is-birth-mode #fs-control-bar #desktop-calendar-trigger span:not(.cj-icon-mask),
+    body.is-birth-mode #fs-control-bar #btn-fs-print-shop span,
+    body.is-birth-mode #fs-control-bar .fs-sep--instruments {
+      display: none !important;
+    }
+    body.is-birth-mode #fs-control-bar #btn-fs-edit-birth {
+      max-width: 104px;
+      flex: 0 1 104px;
+    }
+  }
+
   @media (max-width: 1280px) {
     #fs-control-bar.fs-control-bar {
-      padding: 0 10px;
+      padding: 0 8px;
       gap: 4px;
     }
 
     #fs-control-bar .fs-control-group,
     #fs-control-bar .fs-control-actions {
-      gap: 4px;
+      gap: 3px;
     }
 
     #fs-control-bar .d-theme-current-label,
+    #fs-control-bar #desktop-calendar-trigger span:not(.cj-icon-mask),
     #fs-control-bar #btn-fs-print-shop span,
     #fs-control-bar .fs-sep--instruments {
       display: none !important;
     }
 
     #fs-control-bar #btn-fs-edit-birth {
-      max-width: 108px;
+      max-width: 96px;
+      flex: 0 1 96px;
     }
   }
 
   @media (max-width: 1180px) {
     #fs-control-bar .dvt-label {
       display: none !important;
+    }
+    #fs-control-bar #btn-fs-edit-birth {
+      max-width: 82px;
+      flex: 0 1 82px;
     }
     #fs-control-bar #btn-fs-share-card {
       font-size: 9.5px;

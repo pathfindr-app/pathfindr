@@ -31,6 +31,10 @@ const reverseGeocodeCache = new Map();
 export const MAP_ZOOM_MIN = 1;
 export const MAP_ZOOM_MAX = 36;
 
+function getLiveUtcIsoDateStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+
 // Fallback simplified continent paths used only while Natural Earth TopoJSON loads (or in SSR/Node)
 const FALLBACK_WORLD_LAND_PATHS = Object.freeze([
   "M14 30 L24 19 L46 21 L68 23 L86 27 L88 33 L100 38 L102 28 L116 30 L125 38 L120 44 L113 45 L106 49 L105 55 L100 65 L98 61 L90 61 L83 64 L84 71 L93 69 L92 74 L96 75 L101 81 L97 82 L95 80 L80 73 L70 67 L65 61 L63 57 L57 52 L56 42 L50 36 L42 31 L30 29 L18 35 Z",
@@ -281,11 +285,12 @@ export function getIanaOffsetMinAtUtc(ianaTz, utcDate) {
  * Resolve exact UTC offset string (`-04:00`) and short timezone label (`EDT`, `HST`, `JST`)
  * for any IANA timezone on a given date (`YYYY-MM-DD`, including ancient/BCE dates) and local time.
  */
-export function resolveTimezoneForDate(ianaTz, dateStr = "2026-12-13", lonDeg = 0, timeStr = "12:00:00") {
+export function resolveTimezoneForDate(ianaTz, dateStr = getLiveUtcIsoDateStr(), lonDeg = 0, timeStr = "12:00:00") {
+  const nowUtc = new Date();
   const dMatch = /^([+-]?\d{1,6})-(\d{1,2})-(\d{1,2})$/.exec(String(dateStr || "").trim());
-  const y = dMatch ? parseInt(dMatch[1], 10) : 2026;
-  const m = dMatch ? Math.max(1, Math.min(12, parseInt(dMatch[2], 10))) : 12;
-  const d = dMatch ? Math.max(1, Math.min(31, parseInt(dMatch[3], 10))) : 13;
+  const y = dMatch ? parseInt(dMatch[1], 10) : nowUtc.getUTCFullYear();
+  const m = dMatch ? Math.max(1, Math.min(12, parseInt(dMatch[2], 10))) : (nowUtc.getUTCMonth() + 1);
+  const d = dMatch ? Math.max(1, Math.min(31, parseInt(dMatch[3], 10))) : nowUtc.getUTCDate();
   const tMatch = String(timeStr || "12:00:00").trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?/);
   const hh = tMatch ? Math.min(23, Math.max(0, parseInt(tMatch[1], 10))) : 12;
   const mm = tMatch ? Math.min(59, Math.max(0, parseInt(tMatch[2], 10))) : 0;
@@ -383,7 +388,7 @@ export function inferNearestIanaTz(latDeg, lonDeg) {
 /**
  * Normalize a geocoded city or coordinate entry into a complete Pathfindr Sky/Birth location profile.
  */
-export function buildLocationProfile(raw, dateStr = "2026-12-13", timeStr = "12:00:00") {
+export function buildLocationProfile(raw, dateStr = getLiveUtcIsoDateStr(), timeStr = "12:00:00") {
   const latDeg = toFiniteNumberOrNull(raw?.latDeg ?? raw?.latitude);
   const lonDeg = toFiniteNumberOrNull(raw?.lonDeg ?? raw?.longitude);
   const name = String(raw?.name || "Custom Location").trim();
@@ -559,7 +564,7 @@ async function fetchOnlineGeocode(query, normQ, { dateStr, timeStr = "12:00:00",
  * Offline nearest-city resolver using the bundled `WORLD_CITIES` gazetteer.
  * Used on native iOS for live GPS so precise coordinates stay 100% on-device.
  */
-export function findOfflineNearestCityProfile(latDeg, lonDeg, { dateStr = "2026-12-13", timeStr = "12:00:00", maxKm = 250 } = {}) {
+export function findOfflineNearestCityProfile(latDeg, lonDeg, { dateStr = getLiveUtcIsoDateStr(), timeStr = "12:00:00", maxKm = 250 } = {}) {
   const lat = toFiniteNumberOrNull(latDeg);
   const lon = toFiniteNumberOrNull(lonDeg);
   if (lat === null || lon === null || !Array.isArray(WORLD_CITIES) || WORLD_CITIES.length === 0) return null;
@@ -568,9 +573,9 @@ export function findOfflineNearestCityProfile(latDeg, lonDeg, { dateStr = "2026-
   let best = null;
   let bestKm = Infinity;
   for (const c of WORLD_CITIES) {
-    const cLat = Number(c.latDeg ?? c.lat);
-    const cLon = Number(c.lonDeg ?? c.lon);
-    if (!Number.isFinite(cLat) || !Number.isFinite(cLon)) continue;
+    const cLat = toFiniteNumberOrNull(c.latDeg ?? c.lat);
+    const cLon = toFiniteNumberOrNull(c.lonDeg ?? c.lon);
+    if (cLat === null || cLon === null) continue;
     const dLat = (cLat - lat) * toRad;
     const dLon = (cLon - lon) * toRad;
     const a =
@@ -601,7 +606,7 @@ export function findOfflineNearestCityProfile(latDeg, lonDeg, { dateStr = "2026-
  * Reverse geocode a clicked map point via `/api/heavens-geocode?lat=...&lon=...`.
  * Returns a normalized location profile or `null` if unavailable.
  */
-export async function reverseGeocodeLocation(latDeg, lonDeg, { dateStr = "2026-12-13", timeStr = "12:00:00", signal } = {}) {
+export async function reverseGeocodeLocation(latDeg, lonDeg, { dateStr = getLiveUtcIsoDateStr(), timeStr = "12:00:00", signal } = {}) {
   const lat = toFiniteNumberOrNull(latDeg);
   const lon = toFiniteNumberOrNull(lonDeg);
   if (lat === null || lon === null) return null;
@@ -660,7 +665,7 @@ export async function reverseGeocodeLocation(latDeg, lonDeg, { dateStr = "2026-1
  */
 export async function searchWorldwideLocations(
   query,
-  { dateStr = "2026-12-13", timeStr = "12:00:00", allowOnline = true, signal } = {}
+  { dateStr = getLiveUtcIsoDateStr(), timeStr = "12:00:00", allowOnline = true, signal } = {}
 ) {
   const q = String(query || "").trim();
   if (!q) {
@@ -893,7 +898,7 @@ function ensureWorldMapCueStyles() {
  * engraved controls, progressive city dots, and reverse-geocoding on tap.
  */
 export function createWorldMapCue({
-  getDateStr = () => "2026-12-13",
+  getDateStr = () => getLiveUtcIsoDateStr(),
   getTimeStr = () => "12:00:00",
   onSelect = null,
   initialLocation = null,
@@ -1219,7 +1224,7 @@ export function createWorldMapCue({
     const clampedY = Math.max(0, Math.min(180, svgY));
     const lonDeg = Number((clampedX - 180).toFixed(4));
     const latDeg = Number(Math.max(-89.5, Math.min(89.5, 90 - clampedY)).toFixed(4));
-    const dateStr = typeof getDateStr === "function" ? getDateStr() : "2026-12-13";
+    const dateStr = typeof getDateStr === "function" ? getDateStr() : getLiveUtcIsoDateStr();
     const timeStr = timeStrOverride || (typeof getTimeStr === "function" ? getTimeStr() : "12:00:00") || "12:00:00";
 
     // When zoomed in, tighten snap radius so users can pinpoint exact small towns cleanly!
@@ -1449,7 +1454,7 @@ function resolveOfflineLocationFromLabel(label, dateStr, timeStr = "12:00:00") {
 export function attachWorldLocationPicker({
   inputEl,
   resultsEl,
-  getDateStr = () => "2026-12-13",
+  getDateStr = () => getLiveUtcIsoDateStr(),
   getTimeStr = () => "12:00:00",
   onSelect = null,
   showMapCue = true,

@@ -38,14 +38,18 @@ import {
   trueObliquityDeg,
 } from "./ephemeris/ephemeris.js";
 import {
+  COMPASS_ASPECTS,
   computeEclipticDeltaDeg,
   evaluateCompassAnchor,
   evaluateCompassMeasurement,
   findCompassAspectForDelta,
   findIauConstellationForJ2000Vec,
+  getAspectTone,
   isAstrologicalTarget,
   isConstellationTarget,
   j2000VecToEquatorial,
+  normalizeCanonicalBodyName,
+  normalizeCanonicalTargetId,
   projectJ2000ToLiveAltAz,
   toFiniteNumberOrNull,
 } from "./ephemeris/compass-engine.js";
@@ -299,8 +303,15 @@ function computeLiveLocalClock(ianaTz, lonDeg = 0) {
   };
 }
 
+function deriveTitleLocation(rawLoc) {
+  const s = String(rawLoc || "").trim();
+  if (!s) return "";
+  const primary = s.split(",")[0].trim();
+  return (primary || s).toUpperCase().slice(0, 26);
+}
+
 function jdUtcToLocalParts(jdUtc, tzOffsetMin) {
-  const localMs = (jdUtc - 2440587.5) * 86400000.0 + tzOffsetMin * 60000.0;
+  const localMs = Math.round((jdUtc - 2440587.5) * 86400000.0 + tzOffsetMin * 60000.0);
   const d = new Date(localMs);
   const yyyy = d.getUTCFullYear();
   const mm = pad2(d.getUTCMonth() + 1);
@@ -327,7 +338,7 @@ function resolveDynamicTzAtJd(profile, baseTime, jdUtc) {
   if (!ianaTz || !Number.isFinite(jdUtc)) {
     return { tzOffsetMin: fallbackOffMin, tzOffsetStr: fallbackOffStr, tzLabel: fallbackLabel };
   }
-  const utcDate = new Date((jdUtc - 2440587.5) * 86400000.0);
+  const utcDate = new Date(Math.round((jdUtc - 2440587.5) * 86400000.0));
   const exactOffMin = getIanaOffsetMinAtUtc(ianaTz, utcDate);
   if (exactOffMin === null || exactOffMin === fallbackOffMin) {
     return { tzOffsetMin: fallbackOffMin, tzOffsetStr: fallbackOffStr, tzLabel: fallbackLabel };
@@ -479,7 +490,9 @@ function buildPlateTonightSummary(skyState, profile) {
 function buildPlateNatalSummary(natalChart, birthProfile, { isGuestIntro = false } = {}) {
   if (!natalChart) return null;
   const hhmm = String(birthProfile.timeStr || "12:00:00").slice(0, 5);
-  const locShort = String(birthProfile.titleLocation || birthProfile.locationName || "BIRTH").toUpperCase();
+  const locShort = String(
+    birthProfile.titleLocation || deriveTitleLocation(birthProfile.locationName || birthProfile.label) || "BIRTH"
+  ).toUpperCase();
   const posterCopy = formatPosterNatalCopy(natalChart);
   const birthLine = isGuestIntro
     ? "ENTER THE SKY TO INSCRIBE YOUR OWN BIRTH CHART"
@@ -1221,9 +1234,9 @@ async function main() {
   let speedIndex = 0; // Calm poetic 0.5x default pace for continuous looping sky!
 
   let currentView = initialView;
-  let zenithZoom = params.has("zoom") ? Number(params.get("zoom")) : 1.0;
-  let zenithPanX = Number(params.get("panX") || 0);
-  let zenithPanY = Number(params.get("panY") || 0);
+  let zenithZoom = params.has("zoom") ? (toFiniteNumberOrNull(params.get("zoom")) ?? 1.0) : 1.0;
+  let zenithPanX = toFiniteNumberOrNull(params.get("panX")) ?? 0;
+  let zenithPanY = toFiniteNumberOrNull(params.get("panY")) ?? 0;
   let macroAz = 0, macroEl = 0, macroDist = 1.0;
 
   let atlasStack = [];
@@ -1321,12 +1334,30 @@ async function main() {
   const initialBirthSource = savedLocalBirth || pendingGuestBirth;
   let isSampleBirthProfile = !initialBirthSource || Boolean(initialBirthSource.isSample);
   let birthProfile = initialBirthSource
-    ? {
-        ...DEFAULT_BIRTH_PROFILE,
-        ...initialBirthSource,
-        firstName: initialBirthSource.isSample ? "" : (initialBirthSource.firstName || ""),
-        isSample: Boolean(initialBirthSource.isSample),
-      }
+    ? (() => {
+        const srcIsSample = Boolean(initialBirthSource.isSample);
+        const srcLoc = initialBirthSource.locationName || initialBirthSource.label || "";
+        const srcExplicitTitle = String(initialBirthSource.titleLocation || "").trim();
+        const derivedTitle = deriveTitleLocation(srcLoc);
+        const resolvedTitle = srcIsSample
+          ? (srcExplicitTitle ? srcExplicitTitle.toUpperCase().slice(0, 26) : (derivedTitle || DEFAULT_BIRTH_PROFILE.titleLocation))
+          : (srcExplicitTitle && (!derivedTitle || srcExplicitTitle.toUpperCase() === derivedTitle)
+              ? srcExplicitTitle.toUpperCase().slice(0, 26)
+              : derivedTitle);
+        const resolvedId = srcIsSample
+          ? (initialBirthSource.id || DEFAULT_BIRTH_PROFILE.id)
+          : ((initialBirthSource.id && !SHOWCASE_PERSONAS[initialBirthSource.id])
+              ? initialBirthSource.id
+              : (initialBirthSource.chartId || "custom"));
+        return {
+          ...DEFAULT_BIRTH_PROFILE,
+          ...initialBirthSource,
+          id: resolvedId,
+          titleLocation: resolvedTitle,
+          firstName: srcIsSample ? "" : (initialBirthSource.firstName || ""),
+          isSample: srcIsSample,
+        };
+      })()
     : {
         ...DEFAULT_BIRTH_PROFILE,
         firstName: "",
@@ -1370,7 +1401,7 @@ async function main() {
   function getCurrentObservationIso() {
     const jdUtc = toFiniteNumberOrNull(currentSkyState?.timeState?.jdUtc);
     if (jdUtc !== null) {
-      const ms = (jdUtc - 2440587.5) * 86400000;
+      const ms = Math.round((jdUtc - 2440587.5) * 86400000);
       if (Number.isFinite(ms)) return new Date(ms).toISOString();
     }
     const baseProf = activeMode === "birth" ? birthProfile : localProfile;
@@ -1425,7 +1456,7 @@ async function main() {
   const stateBus = createHeavensStateBus({
     activeProfile: birthProfile,
     activePersonaId: resolveActivePersonaId(birthProfile),
-    observationDate: null,
+    observationDate: new Date().toISOString(),
     truthSnapshot: null,
     natalChart,
     theme: initialPreset,
@@ -2395,32 +2426,28 @@ async function main() {
         window.dispatchEvent(new CustomEvent("heavens:sheet-layout-changed"));
       }
     }
-    if (compassState.active && compassState.openedByReading) {
-      setCompassMeasureActive(false, { silent: true });
+    if (!isGuidedTourOpen) {
+      teardownActiveFocus({
+        clearCompass: false,
+        clearReading: false,
+        clearWheel: true,
+        clearWedges: true,
+        clearIsolation: true,
+        preservePersonalOverlay: true,
+        skipStackSync: true,
+      });
+    } else {
+      resetFilterFlags();
+      selectedSkyKeyEntities.clear();
+      stearnsMargins.setSelectedSymbols?.([]);
+      atlasStack = [];
+      inspectedEntityIndex = null;
+      engine.focus.clear();
+      engine.setSelectionReticle?.(null);
+      engine.setMobileSheetFocusTarget?.(null);
+      engine.setHorizonPull?.(null);
+      natalWheelController?.clearSelection?.();
     }
-    if (activeDemo && !isGuidedTourOpen) {
-      if (isMobileViewport() && activeMobileSheet && sheetDetent === "full") {
-        requestAnimationFrame(() => {
-          setTimeout(() => {
-            if (!stearnsMargins.hasActiveReadingContext?.() && activeDemo && !isGuidedTourOpen) {
-              clearSkyDemo({ preservePersonalOverlay: true });
-            }
-          }, 40);
-        });
-      } else {
-        clearSkyDemo({ preservePersonalOverlay: true });
-      }
-    }
-    resetFilterFlags();
-    selectedSkyKeyEntities.clear();
-    stearnsMargins.setSelectedSymbols?.([]);
-    atlasStack = [];
-    inspectedEntityIndex = null;
-    engine.focus.clear();
-    engine.setSelectionReticle?.(null);
-    engine.setMobileSheetFocusTarget?.(null);
-    engine.setHorizonPull?.(null);
-    natalWheelController?.clearSelection?.();
     if (fsFloatingTitleEl && activeFsPanel === "reading") {
       fsFloatingTitleEl.textContent = activeMode === "birth" ? "BIRTH SKY" : "DAILY READING";
     }
@@ -2565,11 +2592,21 @@ async function main() {
     clearMobileDetailSlot({ parkBack: true });
     syncMobileSheetHeaderControls(null);
     if (mobileSheetSlotEl) mobileSheetSlotEl.hidden = false;
-    if (stearnsMargins?.hasActiveReadingContext?.()) {
+    if (
+      !isGuidedTourOpen
+      && (!compassState.active || compassState.openedByReading)
+      && (stearnsMargins?.hasActiveReadingContext?.() || activeDemo || (compassState.active && compassState.openedByReading))
+    ) {
+      teardownActiveFocus({
+        clearCompass: false,
+        clearReading: true,
+        clearWheel: true,
+        clearWedges: true,
+        clearIsolation: true,
+        preservePersonalOverlay: true,
+      });
+    } else if (stearnsMargins?.hasActiveReadingContext?.()) {
       stearnsMargins.clearReadingContext();
-      if (activeDemo && !isGuidedTourOpen && !compassState.active) {
-        clearSkyDemo({ preservePersonalOverlay: true });
-      }
     }
     if (mobileSheetEl) {
       mobileSheetEl.classList.remove("is-open", "is-dragging", "is-animating", "is-reading-scrolled");
@@ -3330,7 +3367,7 @@ async function main() {
     }
   }
 
-  function closeFsFloatingPanel({ silent = false } = {}) {
+  function closeFsFloatingPanel({ silent = false, preserveFocus = false } = {}) {
     if (!activeFsPanel) return;
     activeFsPanel = null;
     fsReturnPanelId = null;
@@ -3340,6 +3377,26 @@ async function main() {
       b.setAttribute("aria-pressed", "false");
     }
     parkFsFloatingChildren();
+    if (
+      !preserveFocus
+      && !isGuidedTourOpen
+      && (
+        activeDemo
+        || (compassState.active && compassState.openedByReading)
+        || stearnsMargins.hasActiveReadingContext?.()
+        || atlasStack.length > 0
+        || selectedSkyKeyEntities.size > 0
+      )
+    ) {
+      teardownActiveFocus({
+        clearCompass: false,
+        clearReading: true,
+        clearWheel: true,
+        clearWedges: true,
+        clearIsolation: true,
+        preservePersonalOverlay: true,
+      });
+    }
     if (!silent) soundEngine.play("panelClose");
   }
 
@@ -4048,7 +4105,7 @@ async function main() {
         soundEngine.play("planetTap", { planetName: item.key || body?.name || "Sun", isBelowHorizon: !isVis });
         // Clear any lingering natal placement or transit spotlight so live planet selection takes over cleanly
         if (activeDemo?.kind === "natal_placement" || activeDemo?.kind === "transit_aspect") {
-          clearSkyDemo();
+          clearSkyDemo({ clearIsolation: !opts?.toggleMulti, preserveReadingContext: Boolean(opts?.toggleMulti) });
           if (showMyAspectsOnSky && activeMode !== "birth" && !compassState.active && !isGuidedTourOpen) {
             applyAmbientPersonalAspects({ keepElapsed: true });
           }
@@ -4490,15 +4547,6 @@ async function main() {
         sheetNav.itemKey = itemKey;
       }
       if (btnAtlasClear) btnAtlasClear.hidden = false;
-      // Bi-directional Wheel sync: clicking a placement in Chart/Reading illuminates it on the Natal Wheel too
-      if (natalWheelController && meta?.bodyName && (appView === "wheel" || showWheelOverlay)) {
-        const canonicalName = normalizeCanonicalNatalKey(meta.bodyName) || meta.bodyName;
-        const prefix = meta.isLive ? "live" : "natal";
-        const targetId = `${prefix}:${canonicalName}`;
-        if (natalWheelController.getState?.()?.selectedBodyId !== targetId) {
-          natalWheelController.updateData({ selectedBodyId: targetId, selectedAspectId: null }, { force: true });
-        }
-      }
     },
   });
   stearnsMargins.setPreset(initialPreset);
@@ -4754,29 +4802,90 @@ async function main() {
     }
   }
 
-  function clearSkyDemo({ preservePersonalOverlay = true } = {}) {
-    const prevFormulaStack = activeDemo?.kind === "formula" && Array.isArray(activeDemo.meta?.prevAtlasStack)
+  function resetFsReadingTitle() {
+    if (!fsFloatingTitleEl || activeFsPanel !== "reading") return;
+    const rMode = stearnsMargins?.getReadingMode?.() || "personal";
+    const rHorizon = stearnsMargins?.getReadingHorizon?.() || timelineSpan || "24h";
+    fsFloatingTitleEl.textContent = activeMode === "birth"
+      ? "BIRTH SKY"
+      : (rMode === "global"
+          ? (timelineSpan === "7d" ? "7-DAY SKY WEATHER" : (timelineSpan === "30d" ? "30-DAY SKY WEATHER" : (timelineSpan === "6h" ? "SKY WEATHER \u00b7 6H" : "SKY WEATHER")))
+          : (rHorizon === "7d" || timelineSpan === "7d" ? "7-DAY OUTLOOK" : (rHorizon === "30d" || timelineSpan === "30d" ? "30-DAY OUTLOOK" : (rHorizon === "now" ? "RIGHT NOW" : (timelineSpan === "6h" ? "6-HOUR READING" : "DAILY READING")))));
+  }
+
+  function teardownActiveFocus({
+    clearCompass = false,
+    clearReading = false,
+    clearWheel = true,
+    clearWedges = true,
+    clearIsolation = true,
+    preservePersonalOverlay = true,
+    preserveReadingContext = false,
+    restoreFormulaStack = true,
+    skipStackSync = false,
+  } = {}) {
+    const prevFormulaStack = restoreFormulaStack
+      && activeDemo?.kind === "formula"
+      && Array.isArray(activeDemo.meta?.prevAtlasStack)
       ? activeDemo.meta.prevAtlasStack
       : null;
+
     stopDemoTimer();
     skySpinAnim = null;
     activeDemo = null;
     engine.clearSkyDemo?.();
+    engine.setHorizonPull?.(null);
+    engine.setSelectionReticle?.(null);
     engine.setMobileSheetFocusTarget?.(null);
+
     if (skyDemoStageEl) skyDemoStageEl.hidden = true;
     document.body.classList.remove("has-sky-demo");
     stearnsMargins.setDemoExpanded?.(false);
     stearnsMargins.setActiveDemoState?.(null);
-    stateBus.dispatch(ACTION_TYPES.SET_ACTIVE_DEMO, { activeDemo: null, activeWedges: [] });
+
+    if (compassState.active && (clearCompass || compassState.openedByReading)) {
+      setCompassMeasureActive(false, { silent: true, skipTeardown: true });
+    }
+
+    if (clearReading) {
+      stearnsMargins.clearReadingContext?.();
+      resetFsReadingTitle();
+    }
+
+    if (clearWheel) {
+      natalWheelController?.clearSelection?.();
+    }
+
     if (prevFormulaStack && prevFormulaStack.length > 0) {
       replaceAtlasStack(prevFormulaStack, prevFormulaStack[0] ?? null, { preserveReadingContext: true });
-    } else {
-      if (prevFormulaStack) {
-        replaceAtlasStack([], null, { preserveReadingContext: true });
+    } else if (clearIsolation) {
+      resetFilterFlags();
+      selectedSkyKeyEntities.clear();
+      stearnsMargins.setSelectedSymbols?.([]);
+      atlasStack = [];
+      inspectedEntityIndex = null;
+      engine.focus.clear();
+      constellationInspector.setStack([], null);
+      if (!skipStackSync) {
+        syncAllStackViews({ preserveReadingContext: !clearReading && preserveReadingContext });
+      } else {
+        syncTargetStatusBanner();
       }
-      stateBus.dispatch(ACTION_TYPES.CLEAR_SELECTION, { clearWedges: true });
+    } else if (prevFormulaStack) {
+      replaceAtlasStack([], null, { preserveReadingContext: true });
+    } else {
+      syncTargetStatusBanner();
     }
-    if (preservePersonalOverlay && showMyAspectsOnSky && activeMode !== "birth" && !isGuidedTourOpen) {
+
+    stateBus.dispatch(ACTION_TYPES.SET_ACTIVE_DEMO, {
+      activeDemo: null,
+      ...(clearWedges ? { activeWedges: [] } : {}),
+    });
+    if (!prevFormulaStack || prevFormulaStack.length === 0) {
+      stateBus.dispatch(ACTION_TYPES.CLEAR_SELECTION, { clearWedges: Boolean(clearWedges) });
+    }
+
+    if (preservePersonalOverlay && showMyAspectsOnSky && activeMode !== "birth" && !isGuidedTourOpen && !compassState.active) {
       applyAmbientPersonalAspects();
     }
     if (typeof syncFullScreenHud === "function") syncFullScreenHud();
@@ -4787,6 +4896,26 @@ async function main() {
     } else {
       syncLiveReadingInstruments(performance.now() * 0.001);
     }
+  }
+
+  function clearSkyDemo({
+    preservePersonalOverlay = true,
+    clearIsolation = true,
+    clearReading = false,
+    clearWheel = true,
+    clearWedges = true,
+    preserveReadingContext = false,
+  } = {}) {
+    teardownActiveFocus({
+      clearCompass: false,
+      clearReading,
+      clearWheel,
+      clearWedges,
+      clearIsolation,
+      preservePersonalOverlay,
+      preserveReadingContext,
+      restoreFormulaStack: true,
+    });
   }
 
   let lastAmbientAspectBeams = [];
@@ -4844,8 +4973,7 @@ async function main() {
         isRetrograde: Boolean(b.isRetrograde),
       }));
 
-    // Smooth orb-weighted alpha fade so transits glide in/out continuously instead of popping!
-    const aspectOrbMax = { Conjunction: 5.0, Opposition: 4.5, Trine: 4.5, Square: 4.5, Sextile: 3.5 };
+    // Smooth orb-weighted alpha fade directly from canonical COMPASS_ASPECTS orbs (zero rogue orb tables!)
     const beams = [];
     for (const h of currentDailyBrief?.highlights || []) {
       if (beams.length >= 6) break;
@@ -4855,7 +4983,10 @@ async function main() {
       const orbDeg = toFiniteNumberOrNull(h.orbDeg);
       if (transitLon === null || natalLon === null || orbDeg === null) continue;
       const liveBody = byName.get(h.transitBodyName || h.transitPlanet);
-      const orbMax = aspectOrbMax[h.aspectName] || 4.5;
+      const aspDef = COMPASS_ASPECTS.find(
+        (a) => a.name.toLowerCase() === String(h.aspectName || "").trim().toLowerCase()
+      );
+      const orbMax = toFiniteNumberOrNull(aspDef?.maxOrb) ?? 8.0;
       const t = Math.max(0.0, Math.min(1.0, (orbMax - orbDeg) / Math.max(0.5, orbMax * 0.45)));
       const smoothAlpha = t * t * (3.0 - 2.0 * t);
       beams.push({
@@ -4867,7 +4998,7 @@ async function main() {
         aspectName: h.aspectName,
         angleDeg: toFiniteNumberOrNull(h.angleDeg),
         orbDeg,
-        tone: h.tone || "flow",
+        tone: h.tone || getAspectTone(h.aspectName) || "flow",
         alpha: Math.max(0.18, smoothAlpha),
         label: h.headline || h.title,
         highlight: h,
@@ -5226,6 +5357,22 @@ async function main() {
 
     const liveA = resolveLiveCompassPoint(compassState.pointA);
     const liveB = resolveLiveCompassPoint(compassState.pointB);
+    const applySlotRoleAttr = (el, pt) => {
+      if (!el) return;
+      const role = !pt
+        ? ""
+        : (pt.isNatal || pt.kind === "natal"
+            ? "natal"
+            : (isAstrologicalTarget(pt) ? "live" : "constellation"));
+      el.dataset.compassRole = role;
+      el.classList.toggle("is-role-natal", role === "natal");
+      el.classList.toggle("is-role-live", role === "live");
+      el.classList.toggle("is-role-astronomy", role === "constellation");
+    };
+    applySlotRoleAttr(compassSlotABtn, liveA);
+    applySlotRoleAttr(compassSlotBBtn, liveB);
+    applySlotRoleAttr(compassTraySlotABtn, liveA);
+    applySlotRoleAttr(compassTraySlotBBtn, liveB);
     const formatSlotText = (pt, fallback) => {
       if (!pt) return fallback;
       if (isConstellationTarget(pt)) {
@@ -5256,7 +5403,16 @@ async function main() {
       if (liveB?.hostConName && !cons.includes(liveB.hostConName)) cons.push(liveB.hostConName);
       if (active && cons.length > 0) {
         stCompassConstellationsEl.hidden = false;
-        const veilSuffix = hasBoth ? " (Pure Stars)" : "";
+        const veilLabelMap = {
+          figures: "Figures",
+          veiled: "Veiled",
+          stars: "Pure Stars",
+          pure: "Pure Stars",
+          planets: "Planets",
+          focus: "Focus",
+        };
+        const activeVeilLabel = veilLabelMap[skyVeilMode] || "";
+        const veilSuffix = activeVeilLabel ? ` (${activeVeilLabel})` : "";
         stCompassConstellationsEl.textContent = cons.length === 2
           ? `Constellations spotlighted: ${cons[0]} \u2194 ${cons[1]}${veilSuffix}`
           : `Constellation spotlighted: ${cons[0]}${veilSuffix}`;
@@ -5290,7 +5446,9 @@ async function main() {
           chip.type = "button";
           const isA = Boolean(liveA && (liveA.sourceKey === c.sourceKey || (!liveA.sourceKey && liveA.entityIndex != null && liveA.entityIndex === c.entityIndex)));
           const isB = Boolean(liveB && (liveB.sourceKey === c.sourceKey || (!liveB.sourceKey && liveB.entityIndex != null && liveB.entityIndex === c.entityIndex)));
-          chip.className = `compass-qp-chip${c.isNatal ? " is-natal" : ""}${isA ? " is-compass-a" : ""}${isB ? " is-compass-b" : ""}`;
+          const chipRole = c.isNatal ? "natal" : (isAstrologicalTarget(c) ? "live" : "astronomy");
+          chip.dataset.compassRole = chipRole;
+          chip.className = `compass-qp-chip is-role-${chipRole}${c.isNatal ? " is-natal" : ""}${isA ? " is-compass-a" : ""}${isB ? " is-compass-b" : ""}`;
           chip.title = isA
             ? `${c.label} (Point A \u2014 click to move to B)`
             : (isB
@@ -5361,24 +5519,45 @@ async function main() {
 
           const shortA = String(liveA.shortName || liveA.label || "A").slice(0, 14);
           const shortB = String(liveB.shortName || liveB.label || "B").slice(0, 14);
-          const diagSig = `${shortA}|${shortB}|${badgeShort}|${eqMain}|${eqSub}`;
+          const isNatalA = Boolean(liveA.isNatal || liveA.kind === "natal");
+          const isNatalB = Boolean(liveB.isNatal || liveB.kind === "natal");
+          const isAstroA = isAstrologicalTarget(liveA);
+          const isAstroB = isAstrologicalTarget(liveB);
+          const GOLD_INK = "var(--ink-gold-bright, #f4cf6e)";
+          const CYAN_INK = "var(--ink-cyan-bright, #7ceeff)";
+          const CREAM_INK = "var(--ink-cream, #f5eedb)";
+          const TENSION_INK = "var(--ink-crimson, #f07167)";
+          // Canonical Pathfindr color grammar: Live = Cyan, Natal = Gold (never inverted by slot!)
+          let colA = isNatalA ? GOLD_INK : (isAstroA ? CYAN_INK : GOLD_INK);
+          let colB = isNatalB ? GOLD_INK : (isAstroB ? CYAN_INK : CREAM_INK);
+          if (isNatalA === isNatalB && isAstroA && isAstroB) {
+            // Same-domain pair: keep primary domain ink on A and luminous cream complement on B
+            colB = CREAM_INK;
+          }
+          const matchedTone = isAstroMode && evalRes?.aspectMatch
+            ? getAspectTone(evalRes.aspectMatch.name)
+            : null;
+          const arcCol = matchedTone === "tension"
+            ? TENSION_INK
+            : (matchedTone === "flow" ? CYAN_INK : GOLD_INK);
+          const diagSig = `${shortA}|${shortB}|${badgeShort}|${eqMain}|${eqSub}|${colA}|${colB}|${arcCol}`;
           compassLiveDiagramEl.hidden = false;
           if (refreshGrid || diagSig !== lastCompassDiagramSig) {
             lastCompassDiagramSig = diagSig;
             const escSvg = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
             compassLiveDiagramEl.innerHTML = `
             <svg class="compass-live-diagram-svg" viewBox="0 0 296 116" aria-hidden="true">
-              <text x="${cx}" y="15" text-anchor="middle" fill="var(--ink-gold-bright, #f4cf6e)" font-family="EB Garamond, Georgia, serif" font-size="12" letter-spacing="1.4">${escSvg(badgeShort)}</text>
+              <text x="${cx}" y="15" text-anchor="middle" fill="${arcCol}" font-family="EB Garamond, Georgia, serif" font-size="12" letter-spacing="1.4">${escSvg(badgeShort)}</text>
               <path d="M ${cx - r} ${cy + 6} A ${r} ${r} 0 0 1 ${cx + r} ${cy + 6}" fill="none" stroke="currentColor" stroke-opacity="0.18" stroke-width="1" stroke-dasharray="2 3"/>
-              <path d="M ${aAx.toFixed(1)} ${(aAy + 6).toFixed(1)} A ${arcR} ${arcR} 0 ${largeArc} 1 ${aBx.toFixed(1)} ${(aBy + 6).toFixed(1)}" fill="none" stroke="var(--ink-gold-bright, #f4cf6e)" stroke-width="1.6"/>
-              <line x1="${cx}" y1="${cy + 6}" x2="${ax.toFixed(1)}" y2="${(ay + 6).toFixed(1)}" stroke="var(--ink-gold-bright, #f4cf6e)" stroke-width="1.35"/>
-              <line x1="${cx}" y1="${cy + 6}" x2="${bx.toFixed(1)}" y2="${(by + 6).toFixed(1)}" stroke="var(--ink-cream, #f5eedb)" stroke-width="1.35"/>
-              <circle cx="${cx}" cy="${cy + 6}" r="3.4" fill="none" stroke="var(--ink-gold-bright, #f4cf6e)" stroke-width="1.2"/>
-              <circle cx="${cx}" cy="${cy + 6}" r="1.2" fill="var(--ink-gold-bright, #f4cf6e)"/>
-              <circle cx="${ax.toFixed(1)}" cy="${(ay + 6).toFixed(1)}" r="3.1" fill="var(--ink-gold-bright, #f4cf6e)"/>
-              <circle cx="${bx.toFixed(1)}" cy="${(by + 6).toFixed(1)}" r="3.1" fill="var(--ink-cream, #f5eedb)"/>
-              <text x="10" y="108" text-anchor="start" fill="var(--ink-gold-bright, #f4cf6e)" font-family="EB Garamond, Georgia, serif" font-size="11">A \u00b7 ${escSvg(shortA)}</text>
-              <text x="286" y="108" text-anchor="end" fill="var(--ink-cream, #f5eedb)" font-family="EB Garamond, Georgia, serif" font-size="11">${escSvg(shortB)} \u00b7 B</text>
+              <path d="M ${aAx.toFixed(1)} ${(aAy + 6).toFixed(1)} A ${arcR} ${arcR} 0 ${largeArc} 1 ${aBx.toFixed(1)} ${(aBy + 6).toFixed(1)}" fill="none" stroke="${arcCol}" stroke-width="1.6"/>
+              <line x1="${cx}" y1="${cy + 6}" x2="${ax.toFixed(1)}" y2="${(ay + 6).toFixed(1)}" stroke="${colA}" stroke-width="1.35"/>
+              <line x1="${cx}" y1="${cy + 6}" x2="${bx.toFixed(1)}" y2="${(by + 6).toFixed(1)}" stroke="${colB}" stroke-width="1.35"/>
+              <circle cx="${cx}" cy="${cy + 6}" r="3.4" fill="none" stroke="${arcCol}" stroke-width="1.2"/>
+              <circle cx="${cx}" cy="${cy + 6}" r="1.2" fill="${arcCol}"/>
+              <circle cx="${ax.toFixed(1)}" cy="${(ay + 6).toFixed(1)}" r="3.1" fill="${colA}"/>
+              <circle cx="${bx.toFixed(1)}" cy="${(by + 6).toFixed(1)}" r="3.1" fill="${colB}"/>
+              <text x="10" y="108" text-anchor="start" fill="${colA}" font-family="EB Garamond, Georgia, serif" font-size="11">A \u00b7 ${escSvg(shortA)}</text>
+              <text x="286" y="108" text-anchor="end" fill="${colB}" font-family="EB Garamond, Georgia, serif" font-size="11">${escSvg(shortB)} \u00b7 B</text>
             </svg>
             ${eqMain ? `<div class="compass-eq-line">${escSvg(eqMain)}</div>` : ""}
             ${eqSub ? `<div class="compass-eq-sub">${escSvg(eqSub)}</div>` : ""}
@@ -5685,7 +5864,7 @@ async function main() {
     }
   }
 
-  function setCompassMeasureActive(on, { silent = false, preserveSkyDemo = false, skipSkyDemo = false } = {}) {
+  function setCompassMeasureActive(on, { silent = false, preserveSkyDemo = false, skipSkyDemo = false, skipTeardown = false } = {}) {
     const next = Boolean(on);
     if (compassState.active === next) return;
     compassState.active = next;
@@ -5697,7 +5876,7 @@ async function main() {
       compassState.prevAtlasStack = [...atlasStack];
       compassState.prevInspected = inspectedEntityIndex;
       if (activeDemo && !isGuidedTourOpen && !preserveSkyDemo) {
-        clearSkyDemo({ preservePersonalOverlay: false });
+        clearSkyDemo({ preservePersonalOverlay: false, clearIsolation: false });
       }
       // If a single planet is currently focused on the sky (e.g. Jupiter or Pluto), pre-pin it as Anchor A automatically!
       if (!compassState.pointA && Number.isInteger(inspectedEntityIndex) && inspectedEntityIndex >= 100 && inspectedEntityIndex <= 111) {
@@ -5754,23 +5933,36 @@ async function main() {
         }
         syncMobileStageShift();
       }
-      if (!activeDemo && !isGuidedTourOpen) {
-        engine.clearSkyDemo?.();
+      if (!isGuidedTourOpen && !skipTeardown) {
         if (compassState.prevAtlasStack.length > 0) {
+          // Always clear compass_measure WebGL overlay unconditionally even if activeDemo was stale!
+          stopDemoTimer();
+          skySpinAnim = null;
+          activeDemo = null;
+          engine.clearSkyDemo?.();
+          engine.setSelectionReticle?.(null);
+          engine.setHorizonPull?.(null);
+          stateBus.dispatch(ACTION_TYPES.SET_ACTIVE_DEMO, { activeDemo: null });
           replaceAtlasStack(compassState.prevAtlasStack, compassState.prevInspected);
-        } else if (skyVeilMode === "focus") {
-          const visIds = (currentSkyState?.planets || [])
-            .filter((p) => p?.visible && (p.name !== "Sun" || currentSkyState.showSun) && Number.isInteger(p.entityIndex))
-            .map((p) => p.entityIndex);
-          if (visIds.length > 0) engine.focus.selectMany(visIds);
-          else engine.focus.clear();
-          syncAllStackViews();
+          if (showMyAspectsOnSky && activeMode !== "birth") {
+            applyAmbientPersonalAspects({ keepElapsed: false });
+          }
         } else {
-          engine.focus.clear();
-          syncAllStackViews();
-        }
-        if (showMyAspectsOnSky && activeMode !== "birth") {
-          applyAmbientPersonalAspects({ keepElapsed: false });
+          teardownActiveFocus({
+            clearCompass: false,
+            clearReading: false,
+            clearWheel: true,
+            clearWedges: true,
+            clearIsolation: true,
+            preservePersonalOverlay: true,
+          });
+          if (skyVeilMode === "focus") {
+            const visIds = (currentSkyState?.planets || [])
+              .filter((p) => p?.visible && (p.name !== "Sun" || currentSkyState.showSun) && Number.isInteger(p.entityIndex))
+              .map((p) => p.entityIndex);
+            if (visIds.length > 0) engine.focus.selectMany(visIds);
+            else engine.focus.clear();
+          }
         }
       }
       compassState.prevAtlasStack = [];
@@ -5836,16 +6028,8 @@ async function main() {
   }
 
   function normalizeCanonicalNatalKey(rawName) {
-    const stripped = String(rawName || "").trim().replace(/^(?:natal|your|birth)\s+/i, "").trim();
-    const lower = stripped.toLowerCase();
-    if (lower === "rising" || lower === "ascendant" || lower === "asc") return "Ascendant";
-    if (lower === "descendant" || lower === "dsc") return "Descendant";
-    if (lower === "mc" || lower === "midheaven" || lower === "medium coeli") return "Midheaven";
-    if (lower === "ic" || lower === "imum coeli" || lower === "imumcoeli") return "IC";
-    if (lower === "mean node" || lower === "meannode" || lower === "mean north node" || lower === "meannorthnode") return "Mean North Node";
-    if (lower === "north node" || lower === "northnode" || lower === "true node" || lower === "truenode" || lower === "true north node") return "North Node";
-    if (lower === "south node" || lower === "southnode") return "South Node";
-    return stripped || "Natal";
+    const stripped = String(rawName || "").trim().replace(/^(?:natal|your|birth|live|transit)\s+/i, "").trim();
+    return normalizeCanonicalBodyName(stripped) || stripped || "Natal";
   }
 
   function resolveNatalEntryFromChart(rawName) {
@@ -6606,7 +6790,7 @@ async function main() {
   }
 
   function isLivePlanetsLayerOn() {
-    return activeMode === "birth" ? Boolean(showCyanMarkers) : Boolean(showMyAspectsOnSky && showCyanMarkers);
+    return Boolean(showMyAspectsOnSky && showCyanMarkers);
   }
 
   function refreshMarkerLayerOverlay() {
@@ -7112,7 +7296,7 @@ async function main() {
         engine.setSkyState(skyState, { isScrubbing: false });
         currentSkyState = skyState;
         guidedState.realDateActive = true;
-        const bUtcMs = (bTs.jdUtc - 2440587.5) * 86400000.0;
+        const bUtcMs = Math.round((bTs.jdUtc - 2440587.5) * 86400000.0);
         guidedState.realDateIso = Number.isFinite(bUtcMs) ? `${new Date(bUtcMs).toISOString().slice(0, 19)}Z` : null;
         engine.renderOnce?.(0);
         setGuidedInteractiveFeedback({
@@ -7154,7 +7338,7 @@ async function main() {
         engine.setSkyState(skyState, { isScrubbing: false });
         currentSkyState = skyState;
         guidedState.realDateActive = true;
-        const pUtcMs = (pTs.jdUtc - 2440587.5) * 86400000.0;
+        const pUtcMs = Math.round((pTs.jdUtc - 2440587.5) * 86400000.0);
         guidedState.realDateIso = Number.isFinite(pUtcMs) ? `${new Date(pUtcMs).toISOString().slice(0, 19)}Z` : null;
         engine.renderOnce?.(0);
         setGuidedInteractiveFeedback({
@@ -11155,6 +11339,7 @@ async function main() {
               if (d > 180) d = 360 - d;
               if (d < bestArc) { bestArc = d; bestP = p; }
             }
+            const canonicalMatch = findCompassAspectForDelta(bestArc)?.match || null;
             dailyBeamHit = {
               transitPlanet: bestP.name,
               transitBodyName: bestP.name,
@@ -11162,9 +11347,10 @@ async function main() {
               natalBodyName: "Sun",
               natalLabel: `${natalChart.sunSign.name} Sun`,
               natalLonDeg: sunLon,
-              aspectName: bestArc <= 10 ? "Conjunction" : "Live Sky Angle",
-              angleDeg: Math.round(bestArc),
-              tone: "harmony",
+              aspectName: canonicalMatch ? canonicalMatch.name : "Live Sky Angle",
+              angleDeg: canonicalMatch ? canonicalMatch.angle : Math.round(bestArc),
+              orbDeg: canonicalMatch ? canonicalMatch.orb : null,
+              tone: (canonicalMatch ? getAspectTone(canonicalMatch.name) : null) || "flow",
             };
           }
         }
@@ -12386,7 +12572,7 @@ async function main() {
     exitSkySightIfActive({ restore: false });
     skySpinAnim = null;
     if (compassState.active) setCompassMeasureActive(false, { silent: true });
-    if (activeFsPanel) closeFsFloatingPanel({ silent: true });
+    if (activeFsPanel) closeFsFloatingPanel({ silent: true, preserveFocus: true });
     calendarJournalController?.closeDesktop?.({ silent: true });
     if (isFsPureSky) setFsPureSky(false);
     onboardingController?.close?.();
@@ -12539,8 +12725,13 @@ async function main() {
       setSkyVeilMode(guidedState.prevSkyVeilMode, { bypassGate: true });
       engine.setSkyVeilMode?.(guidedState.prevSkyVeilMode, { immediate: true });
     }
-    if (guidedState.prevMode && guidedState.prevMode !== activeMode) {
-      setMode(guidedState.prevMode, { bypassGate: true });
+    const restoredMode = (guidedState.prevMode && guidedState.prevMode !== "guided")
+      ? guidedState.prevMode
+      : (activeMode === "guided" ? "local" : activeMode);
+    if (restoredMode !== activeMode) {
+      setMode(restoredMode, { bypassGate: true });
+    } else {
+      stateBus.dispatch(ACTION_TYPES.SET_MODE, { activeMode: restoredMode });
     }
     if (guidedState.prevTimelineSpan && guidedState.prevTimelineSpan !== timelineSpan) {
       setTimelineSpan(guidedState.prevTimelineSpan, { bypassGate: true });
@@ -13803,39 +13994,58 @@ async function main() {
     if (kind === "natal_placement") {
       const targetLon = toFiniteNumberOrNull(meta.targetLonDeg);
       if (targetLon === null) return;
+      const isLiveTarget = Boolean(meta.isLive);
+      const canonBodyName = normalizeCanonicalBodyName(meta.bodyName) || meta.bodyName || "";
       const signIdx = Number.isInteger(meta.signIndex) ? meta.signIndex : (Math.floor(mod360(targetLon) / 30) % 12);
       const degInSign = toFiniteNumberOrNull(meta.degreeInSign) ?? (mod360(targetLon) - signIdx * 30);
-      const natalVec = resolveNatalJ2000Vec(meta.bodyName, targetLon);
+      let resolvedVec = null;
+      if (isLiveTarget) {
+        const liveBody = canonBodyName
+          ? getAllLivePlanets(currentSkyState).find((p) => normalizeCanonicalBodyName(p.name) === canonBodyName)
+          : null;
+        resolvedVec = (Array.isArray(liveBody?.j2000Vec) && liveBody.j2000Vec.length >= 3)
+          ? liveBody.j2000Vec
+          : eclipticLonLatToJ2000Vec(
+              targetLon,
+              0,
+              currentSkyState?.timeState?.jdUtc,
+              currentSkyState?.timeState?.obliquityDeg
+            );
+      } else {
+        resolvedVec = resolveNatalJ2000Vec(canonBodyName, targetLon);
+      }
       const spec = {
         mode: "natal_placement",
-        label: meta.label || `${meta.bodyName || "Placement"}`,
-        planetName: meta.bodyName || "",
+        label: meta.label || `${canonBodyName || "Placement"}`,
+        planetName: canonBodyName,
         targetLonDeg: targetLon,
-        vec: natalVec,
+        vec: resolvedVec,
         signIndex: signIdx,
         signStartLonDeg: signIdx * 30,
         degreeInSign: degInSign,
         sweepDurationSec: 1.55,
         animateSweep: true,
-        tone: meta.isRetrograde ? "retrograde" : "gold",
+        isLive: isLiveTarget,
+        isNatal: !isLiveTarget,
+        tone: meta.isRetrograde ? "retrograde" : (isLiveTarget ? "flow" : "gold"),
         dimBackground: false,
         paused: false,
       };
       activeDemo.lastSpec = spec;
       engine.setSkyDemo?.(spec);
-      const focusNatalVec = natalVec || eclipticLonLatToJ2000Vec(
+      const focusVec = resolvedVec || eclipticLonLatToJ2000Vec(
         targetLon,
         0,
         currentSkyState?.timeState?.jdUtc,
         currentSkyState?.timeState?.obliquityDeg
       );
       if (isInitialOpen) resetInDrawerCameraForFocusSelection();
-      engine.setMobileSheetFocusTarget?.(focusNatalVec ? { vec: focusNatalVec } : null);
-      // Smoothly ease-in-out spin the sky to reveal below-horizon Natal placements when tapped!
+      engine.setMobileSheetFocusTarget?.(focusVec ? { vec: focusVec } : null);
+      // Smoothly ease-in-out spin the sky to reveal below-horizon targets when tapped!
       if (isInitialOpen && activeMode === "local" && !isMultiDayMode() && !isGuidedTourOpen) {
-        spinSkyToRevealTarget({ lonDeg: targetLon, vec: natalVec, label: spec.label });
+        spinSkyToRevealTarget({ lonDeg: targetLon, vec: focusVec, label: spec.label });
       }
-      // Keep the sky clean — reading plate already displays the natal placement details!
+      // Keep the sky clean — reading plate already displays the placement details!
       if (skyDemoStageEl) skyDemoStageEl.hidden = true;
       document.body.classList.remove("has-sky-demo");
       syncTargetStatusBanner();
@@ -13890,11 +14100,16 @@ async function main() {
 
     if (kind === "transit_aspect") {
       const hit = meta.hit;
-      const isGlobalHit = hit?.kind === "global_aspect";
-      const isNatalHit = !isGlobalHit && (hit?.kind === "natal_aspect" || hit?.isTransit === false);
+      const isGlobalHit = Boolean(meta.isGlobal || hit?.kind === "global_aspect" || hit?.isGlobalAspect);
+      const isNatalHit = !isGlobalHit && Boolean(meta.isNatal || hit?.kind === "natal_aspect" || hit?.isTransit === false);
       const livePlanets = getAllLivePlanets(currentSkyState);
       const findLiveBody = (name) => {
         if (!name) return null;
+        const canon = normalizeCanonicalBodyName(name);
+        if (canon) {
+          const hitByCanon = livePlanets.find((p) => normalizeCanonicalBodyName(p?.name) === canon);
+          if (hitByCanon) return hitByCanon;
+        }
         const lower = String(name).trim().toLowerCase();
         return livePlanets.find((p) => String(p?.name || "").trim().toLowerCase() === lower) || null;
       };
@@ -13992,9 +14207,13 @@ async function main() {
         peakLonDeg,
         labelA,
         labelB,
+        isGlobal: isGlobalHit,
+        isNatal: isNatalHit,
+        roleA: isGlobalHit ? "live" : "natal",
+        roleB: isNatalHit ? "natal" : "live",
         isRetrograde: Boolean(hit?.bodyARx ?? hit?.isRetrogradeA ?? hit?.isRetrograde),
         isRetrogradeA: Boolean(hit?.bodyBRx ?? hit?.isRetrogradeB ?? hit?.natalIsRetrograde),
-        tone: hit?.tone || "flow",
+        tone: hit?.tone || getAspectTone(aspName) || "flow",
         paused: false,
         animated: true,
       };
@@ -14554,6 +14773,10 @@ async function main() {
   }
 
   function startSkyDemo(req = {}) {
+    // Explicit "Show on Sky" from Wheel View transitions cleanly back into WebGL Sky View
+    if (req.skipSkyDemo !== true && appView === "wheel") {
+      setAppView("sky");
+    }
     // Cancel any lingering auto-spin so newly selected Sun / Natal / Retrograde never fights a stale spin!
     skySpinAnim = null;
     // If leaving an active formula demo for a different demo, restore prior focus first
@@ -14614,6 +14837,8 @@ async function main() {
     } else if (kind === "transit_aspect") {
       kind = "transit_aspect";
       meta.hit = req.hit;
+      meta.isGlobal = Boolean(req.isGlobal || req.hit?.kind === "global_aspect" || req.hit?.isGlobalAspect);
+      meta.isNatal = !meta.isGlobal && Boolean(req.isNatal || req.hit?.kind === "natal_aspect" || req.hit?.isTransit === false);
       tourPlaying = false;
     } else if (kind === "retrograde") {
       kind = "retrograde";
@@ -14628,13 +14853,16 @@ async function main() {
       intervalMs = 4500;
     } else if (kind === "natal_placement") {
       kind = "natal_placement";
-      meta.bodyName = req.bodyName || "";
+      meta.bodyName = normalizeCanonicalBodyName(req.bodyName) || req.bodyName || "";
       meta.signName = req.signName || "";
       meta.targetLonDeg = toFiniteNumberOrNull(req.targetLonDeg);
       meta.signIndex = req.signIndex;
       meta.degreeInSign = req.degreeInSign;
       meta.label = req.label || "";
       meta.isRetrograde = Boolean(req.isRetrograde);
+      meta.isLive = Boolean(req.isLive);
+      meta.isGlobal = Boolean(req.isGlobal);
+      meta.isNatal = req.isNatal !== undefined ? Boolean(req.isNatal) : !meta.isLive;
       tourPlaying = false;
     } else if (kind === "precession") {
       kind = "precession";
@@ -14659,16 +14887,25 @@ async function main() {
       const targetLon = toFiniteNumberOrNull(meta.targetLonDeg);
       const degInSign = toFiniteNumberOrNull(meta.degreeInSign);
       const isLiveTarget = Boolean(meta.isLive);
+      const canonBody = normalizeCanonicalBodyName(meta.bodyName) || meta.bodyName || meta.signName || "placement";
+      const liveVec = activeDemo?.lastSpec?.vec || null;
+      const horiz = (liveVec && currentSkyState?.skyMatrix)
+        ? projectJ2000ToLiveAltAz(liveVec, currentSkyState.skyMatrix)
+        : null;
       stateBus.dispatch(ACTION_TYPES.SELECT_TARGET, {
         selectedTarget: {
           kind: isLiveTarget ? "planet" : "natal",
-          id: `${isLiveTarget ? "live" : "natal"}:${meta.bodyName || meta.signName || "placement"}`,
-          name: meta.bodyName || meta.label || meta.signName || (isLiveTarget ? "Live Placement" : "Natal Placement"),
-          entityIndex: null,
+          id: normalizeCanonicalTargetId(canonBody, isLiveTarget ? "live" : "natal")
+            || `${isLiveTarget ? "live" : "natal"}:${canonBody}`,
+          name: canonBody || meta.label || (isLiveTarget ? "Live Placement" : "Natal Placement"),
+          entityIndex: isLiveTarget
+            ? (getAllLivePlanets(currentSkyState).find((p) => normalizeCanonicalBodyName(p.name) === canonBody)?.entityIndex ?? null)
+            : null,
           signName: meta.signName || null,
           degInSign,
           eclLonDeg: targetLon,
-          altDeg: null,
+          altDeg: horiz ? horiz.altDeg : null,
+          azDeg: horiz ? horiz.azDeg : null,
           isRetrograde: Boolean(meta.isRetrograde),
           isAstrological: true,
         },
@@ -14676,14 +14913,30 @@ async function main() {
         truthSnapshot: getOrComputeVerifiedTruthSnapshot(),
       });
     } else if (kind === "transit_aspect" && meta.hit) {
+      const isGlobalHit = Boolean(meta.isGlobal || meta.hit.kind === "global_aspect" || meta.hit.isGlobalAspect);
+      const isNatalHit = !isGlobalHit && Boolean(meta.isNatal || meta.hit.kind === "natal_aspect" || meta.hit.isTransit === false);
+      const rawA = isGlobalHit
+        ? (meta.hit.bodyA || meta.hit.transitBodyName || meta.hit.transitPlanet || null)
+        : (meta.hit.transitBodyName || meta.hit.transitPlanet || meta.hit.planetA || meta.hit.bodyA || null);
+      const rawB = isGlobalHit
+        ? (meta.hit.bodyB || meta.hit.natalBodyName || meta.hit.natalLabel || null)
+        : (meta.hit.natalBodyName || meta.hit.natalLabel || meta.hit.planetB || meta.hit.bodyB || null);
+      const bodyA = normalizeCanonicalBodyName(rawA) || rawA || null;
+      const bodyB = normalizeCanonicalBodyName(rawB) || rawB || null;
+      const aspName = meta.hit.aspectName || null;
       stateBus.dispatch(ACTION_TYPES.SET_ACTIVE_ASPECT, {
         activeAspect: {
-          transitBody: meta.hit.transitBodyName || meta.hit.transitPlanet || null,
-          natalBody: meta.hit.natalBodyName || meta.hit.natalLabel || null,
-          aspectName: meta.hit.aspectName || null,
+          bodyA,
+          bodyB,
+          transitBody: bodyA,
+          natalBody: bodyB,
+          isGlobal: isGlobalHit,
+          isNatal: isNatalHit,
+          aspectName: aspName,
+          tone: meta.hit.tone || getAspectTone(aspName) || null,
           exactAngleDeg: toFiniteNumberOrNull(meta.hit.angleDeg),
           orbDeg: toFiniteNumberOrNull(meta.hit.orbDeg),
-          summary: meta.hit.headline || `${meta.hit.transitBodyName || ""} ${meta.hit.aspectName || ""} ${meta.hit.natalBodyName || ""}`.trim(),
+          summary: meta.hit.headline || `${bodyA || ""} ${aspName || ""} ${bodyB || ""}`.trim(),
         },
         activeWedges: demoWedges,
       });
@@ -15584,7 +15837,7 @@ async function main() {
             }
             if (ts && toFiniteNumberOrNull(ts.jdUtc) !== null) {
               const tzMin = toFiniteNumberOrNull(ts.tzOffsetMin) ?? 0;
-              const localMs = (ts.jdUtc - 2440587.5) * 86400000.0 + tzMin * 60000.0;
+              const localMs = Math.round((ts.jdUtc - 2440587.5) * 86400000.0 + tzMin * 60000.0);
               const d = new Date(localMs);
               if (Number.isFinite(d.getTime())) {
                 return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}:${String(d.getUTCSeconds()).padStart(2, "0")}`;
@@ -15616,8 +15869,8 @@ async function main() {
         lonDeg: toFiniteNumberOrNull(activeProf?.lonDeg),
         tzLabel: activeTz,
         title: isBirth
-          ? `Birth Sky \u00b7 ${birthProfile.titleLocation || loc}`
-          : `Pathfindr \u00b7 ${localProfile.titleLocation || loc}`,
+          ? `Birth Sky \u00b7 ${birthProfile.titleLocation || deriveTitleLocation(birthProfile.locationName || birthProfile.label) || loc}`
+          : `Pathfindr \u00b7 ${localProfile.titleLocation || deriveTitleLocation(localProfile.locationName || localProfile.label) || loc}`,
         subtitle: isBirth
           ? `${activeDate}${activeTime && !activeTimeUnknown ? ` ${activeTime} ${activeTz}` : ""} \u00b7 ${loc}`
           : `${activeDate}${activeTime ? ` ${activeTime} ${activeTz}` : ""} \u00b7 ${loc}`,
@@ -15627,7 +15880,7 @@ async function main() {
         ianaTz: activeProf?.ianaTz || "",
         tzOffset: activeProf?.tzOffsetStr || currentSkyState?.tzOffsetStr || "",
         birthLocation: loc,
-        titleLocation: activeProf?.titleLocation || loc,
+        titleLocation: activeProf?.titleLocation || deriveTitleLocation(activeProf?.locationName || activeProf?.label) || loc,
         sunSign: activeChart?.sunSign?.name || "",
         moonSign: activeChart?.moonSign?.name || "",
         risingSign: activeTimeUnknown ? "" : (activeChart?.risingSign?.name || ""),
@@ -16457,14 +16710,19 @@ async function main() {
     // When a Natal Placement (`Leo Rising`, `Scorpio Moon`, etc.) is focused, ALWAYS show a crisp
     // status cue on the map (both above AND below horizon!) + project the live on-map callout pin!
     if (activeDemo?.kind === "natal_placement" && !compassState.active) {
-      const pullSt = engine.getHorizonPullState?.();
       const targetLon = toFiniteNumberOrNull(activeDemo.meta?.targetLonDeg);
       if (targetLon !== null && currentSkyState?.skyMatrix) {
-        const vec = resolveNatalJ2000Vec(activeDemo.meta?.bodyName, targetLon)
-          || eclipticLonLatToJ2000Vec(targetLon, 0, currentSkyState.timeState?.jdUtc, currentSkyState.timeState?.obliquityDeg);
+        const isLivePlacement = Boolean(activeDemo.meta?.isLive);
+        const canonBody = normalizeCanonicalBodyName(activeDemo.meta?.bodyName) || activeDemo.meta?.bodyName || "";
+        const vec = isLivePlacement
+          ? (getAllLivePlanets(currentSkyState).find((p) => normalizeCanonicalBodyName(p.name) === canonBody)?.j2000Vec
+              || eclipticLonLatToJ2000Vec(targetLon, 0, currentSkyState.timeState?.jdUtc, currentSkyState.timeState?.obliquityDeg))
+          : (resolveNatalJ2000Vec(canonBody, targetLon)
+              || eclipticLonLatToJ2000Vec(targetLon, 0, currentSkyState.timeState?.jdUtc, currentSkyState.timeState?.obliquityDeg));
         const horiz = projectJ2000ToLiveAltAz(vec, currentSkyState.skyMatrix);
         const lbl = activeDemo.meta?.label || `${activeDemo.meta?.signName || "Placement"}`;
-        if (horiz && (Math.sin((horiz.altDeg * Math.PI) / 180) < 0.012 || pullSt?.active)) {
+        const isBelowHoriz = Boolean(horiz && Math.sin((horiz.altDeg * Math.PI) / 180) < 0.012);
+        if (horiz && isBelowHoriz) {
           const compass = horiz.compassDir || formatCompassFromAz(horiz.azDeg);
           skyTargetStatusEl.hidden = false;
           skyTargetStatusEl.classList.add("is-below");
@@ -16482,11 +16740,15 @@ async function main() {
           syncSkyFocusPin({ forceClearBelow: forceRefreshWhisper });
           return;
         }
+        engine.setHorizonPull?.(null);
         skyTargetStatusEl.hidden = false;
         skyTargetStatusEl.classList.remove("is-below");
         skyTargetStatusEl.classList.add("is-visible-body");
         skyTargetIconEl.innerHTML = `<span class="sky-target-pip" aria-hidden="true"></span>`;
-        skyTargetTextEl.textContent = `${lbl}`;
+        const altPart = horiz && Number.isFinite(horiz.altDeg)
+          ? ` \u00b7 ${horiz.compassDir || formatCompassFromAz(horiz.azDeg)} ${Math.round(horiz.altDeg)}\u00b0 alt`
+          : "";
+        skyTargetTextEl.textContent = isMobileViewport() ? `${lbl}` : `${lbl}${altPart}`;
         if (btnSkyTargetAction) btnSkyTargetAction.hidden = true;
         document.body.classList.add("has-sky-target-status");
         syncSkyFocusPin({ forceClearBelow: forceRefreshWhisper });
@@ -16745,7 +17007,7 @@ async function main() {
   }
 
   // Canonical target selection shared by 3D globe clicks, search bar commits, and AR Sky-Sight inspection
-  function selectCanonicalTarget(entityIndex, { toggle = false, openDetails = false, silent = false } = {}) {
+  function selectCanonicalTarget(entityIndex, { toggle = false, openDetails = false, silent = false, keepMultiSelect = false } = {}) {
     if (entityIndex == null) return false;
     if (compassState.active) {
       setCompassMeasureActive(false, { silent: true });
@@ -16754,7 +17016,7 @@ async function main() {
     if (body) {
       if (!silent) soundEngine.play("planetTap", { planetName: body.name, isBelowHorizon: !body.visible });
       if (activeDemo) {
-        clearSkyDemo();
+        clearSkyDemo({ clearIsolation: false });
         refreshMarkerLayerOverlay();
       }
       if (toggle && atlasStack.length >= 1 && atlasStack[0] === entityIndex && inspectedEntityIndex === entityIndex) {
@@ -16762,19 +17024,32 @@ async function main() {
         return true;
       }
       resetFilterFlags();
+      if (!keepMultiSelect) {
+        selectedSkyKeyEntities.clear();
+        selectedSkyKeyEntities.add(entityIndex);
+        stearnsMargins.setSelectedSymbols?.([entityIndex]);
+      }
       const dualIds = resolvePlanetWithHostStack(entityIndex);
       replaceAtlasStack(dualIds, entityIndex);
     } else {
       if (activeDemo) {
-        clearSkyDemo({ preservePersonalOverlay: true });
+        clearSkyDemo({ preservePersonalOverlay: true, clearIsolation: false });
         stearnsMargins.clearReadingContext?.();
         refreshMarkerLayerOverlay();
       }
       if (!silent) soundEngine.play("tapSoft");
       if (toggle) {
+        if (!keepMultiSelect && selectedSkyKeyEntities.size > 0) {
+          selectedSkyKeyEntities.clear();
+          stearnsMargins.setSelectedSymbols?.([]);
+        }
         toggleAtlasTarget(entityIndex);
       } else {
         resetFilterFlags();
+        if (!keepMultiSelect) {
+          selectedSkyKeyEntities.clear();
+          stearnsMargins.setSelectedSymbols?.([]);
+        }
         replaceAtlasStack([entityIndex], entityIndex);
       }
     }
@@ -16833,17 +17108,15 @@ async function main() {
   }
 
   function clearAllIsolation() {
-    resetFilterFlags();
-    selectedSkyKeyEntities.clear();
-    stearnsMargins.setSelectedSymbols?.([]);
-    atlasStack = [];
-    inspectedEntityIndex = null;
-    engine.focus.clear();
-    engine.setSelectionReticle?.(null);
-    engine.setMobileSheetFocusTarget?.(null);
-    natalWheelController?.clearSelection?.();
-    syncAllStackViews();
-    stateBus.dispatch(ACTION_TYPES.CLEAR_SELECTION, { clearWedges: false });
+    teardownActiveFocus({
+      clearCompass: false,
+      clearReading: false,
+      clearWheel: true,
+      clearWedges: false,
+      clearIsolation: true,
+      preservePersonalOverlay: true,
+      restoreFormulaStack: false,
+    });
   }
 
   // Seamless Global Click-Outside / Empty-Space Collapse
@@ -17171,11 +17444,43 @@ async function main() {
         };
 
     isSampleBirthProfile = Boolean(isSample || overrides.isSample);
+    const prevWasSample = Boolean(birthProfile?.isSample);
+    const nextLabel = overrides.label !== undefined
+      ? overrides.label
+      : (overrides.locationName !== undefined ? overrides.locationName : birthProfile.label);
+    const nextLocationName = overrides.locationName !== undefined
+      ? overrides.locationName
+      : (overrides.label !== undefined ? overrides.label : birthProfile.locationName);
+    const locationChanged = (
+      (overrides.locationName !== undefined && overrides.locationName !== birthProfile.locationName)
+      || (overrides.label !== undefined && overrides.label !== birthProfile.label)
+      || (!isSampleBirthProfile && prevWasSample)
+    );
+    const explicitTitleLoc = overrides.titleLocation !== undefined
+      ? String(overrides.titleLocation || "").trim()
+      : "";
+    const nextTitleLocation = explicitTitleLoc
+      ? explicitTitleLoc.toUpperCase().slice(0, 26)
+      : (locationChanged
+          ? deriveTitleLocation(nextLocationName || nextLabel)
+          : (String(birthProfile.titleLocation || "").trim()
+              ? String(birthProfile.titleLocation).trim().toUpperCase().slice(0, 26)
+              : deriveTitleLocation(nextLocationName || nextLabel)));
+    const nextChartId = overrides.chartId !== undefined
+      ? overrides.chartId
+      : (isSampleBirthProfile ? null : (birthProfile.chartId || null));
+    const resolvedId = isSampleBirthProfile
+      ? (overrides.id !== undefined ? overrides.id : (birthProfile.id || "rowan"))
+      : ((overrides.id && !SHOWCASE_PERSONAS[overrides.id]) ? overrides.id : (nextChartId || "custom"));
+
     birthProfile = {
       ...birthProfile,
       ...overrides,
-      id: overrides.id !== undefined ? overrides.id : (isSampleBirthProfile ? birthProfile.id : null),
-      chartId: overrides.chartId !== undefined ? overrides.chartId : (isSampleBirthProfile ? null : (birthProfile.chartId || null)),
+      id: resolvedId,
+      chartId: nextChartId,
+      label: nextLabel,
+      locationName: nextLocationName,
+      titleLocation: nextTitleLocation,
       dateStr: nextDate,
       timeStr: nextTime,
       ianaTz,
@@ -17204,6 +17509,9 @@ async function main() {
         });
         if (upRes.ok && upRes.chart) {
           birthProfile.chartId = upRes.chart.chartId;
+          if (!birthProfile.id || birthProfile.id === "custom" || SHOWCASE_PERSONAS[birthProfile.id]) {
+            birthProfile.id = upRes.chart.chartId || "custom";
+          }
         } else if (upRes.reason !== "limit_reached") {
           saveLocalBirthProfile(birthProfile);
         }
@@ -17822,7 +18130,7 @@ async function main() {
     skyState.locationName = (activeDuneShowing && activePresetId === "DUNE_TAROT" && activeMode !== "birth")
       ? activeDuneShowing.locationLine
       : profile.locationName;
-    skyState.titleLocation = profile.titleLocation;
+    skyState.titleLocation = profile.titleLocation || deriveTitleLocation(profile.locationName || profile.label);
     if (activePresetId === "DUNE_TAROT" && activeMode !== "birth") {
       skyState.customLeftTitle = activeDuneShowing?.plateLeftTitle || "CELESTIAL SKY OVER MY DUNE SHOWING";
       skyState.customRightPrefix = null;
@@ -17970,13 +18278,13 @@ async function main() {
         if (nextLonA !== null && nextLonB !== null) {
           const liveDelta = computeEclipticDeltaDeg(nextLonA, nextLonB);
           if (liveDelta !== null) {
-            const matched = findCompassAspectForDelta(liveDelta);
+            const matched = findCompassAspectForDelta(liveDelta)?.match || null;
             liveAspectPatch = {
               angleDeg: matched ? matched.angle : Math.round(liveDelta * 10) / 10,
               aspectName: matched ? matched.name : "",
               orbDeg: matched ? matched.orb : null,
               liveDeltaDeg: liveDelta,
-              tone: matched?.tone || activeDemo.lastSpec.tone || "flow",
+              tone: (matched ? getAspectTone(matched.name) : null) || activeDemo.lastSpec.tone || "flow",
             };
           }
         }
@@ -18296,6 +18604,9 @@ async function main() {
       if (activeMobileSheet === "reading" && mobileSheetTitleEl) {
         mobileSheetTitleEl.textContent = nextMode === "birth" ? "BIRTH SKY" : "DAILY READING";
       } else if (activeMobileSheet === "aspects" && mobileAspectsPaneEl) {
+        if (mobileSheetTitleEl) {
+          mobileSheetTitleEl.textContent = nextMode === "birth" ? "Natal Aspects" : "Aspects";
+        }
         stearnsMargins.renderMobileAspectsPane?.(mobileAspectsPaneEl);
       }
     }
@@ -19067,9 +19378,11 @@ async function main() {
     themePreviewMode = null;
     themePreviewHoverPaused = false;
     engine.setPreset(activePresetId);
-    applyThemeAtmosphereClasses(activePresetId);
+    syncPresetButtons(activePresetId);
+    stateBus.dispatch(ACTION_TYPES.SET_THEME, { theme: activePresetId });
     syncNatalWheel?.({ force: true });
     heavensMembershipVeils?.hideThemePreviewWhisper?.();
+    syncTargetStatusBanner();
     if (playRevertCue) {
       soundEngine.play("tapSoft");
     }
@@ -19085,8 +19398,14 @@ async function main() {
     themePreviewHoverPaused = false;
     engine.setPreset(presetId);
     applyThemeAtmosphereClasses(presetId);
+    const meta = THEME_DISPLAY_META[presetId] || { name: presetId, fullLabel: presetId, seal: "theme-seal--archival" };
+    if (topThemeActiveNameEl) topThemeActiveNameEl.textContent = meta.name;
+    if (topThemeActiveSealEl) topThemeActiveSealEl.className = `theme-seal ${meta.seal || "theme-seal--archival"}`;
+    if (mobileThemeLabelEl) mobileThemeLabelEl.textContent = meta.name;
+    if (mobileThemeSealEl) mobileThemeSealEl.className = `theme-seal ${meta.seal || "theme-seal--archival"}`;
+    stateBus.dispatch(ACTION_TYPES.SET_THEME, { theme: presetId });
     syncNatalWheel?.({ force: true });
-    const meta = THEME_DISPLAY_META[presetId] || { name: presetId, fullLabel: presetId };
+    syncTargetStatusBanner();
     const label = meta.fullLabel || meta.name || presetId;
     heavensMembershipVeils?.showThemePreviewWhisper?.({
       presetId,
@@ -19722,7 +20041,7 @@ async function main() {
     if (fsControlBar) fsControlBar.hidden = !isFullScreenMode || isFsPureSky;
     if (fsToolsDockEl) fsToolsDockEl.hidden = !isFullScreenMode || isFsPureSky;
     if (fsFloatingPanelEl && (!isFullScreenMode || isFsPureSky)) {
-      closeFsFloatingPanel({ silent: true });
+      closeFsFloatingPanel({ silent: true, preserveFocus: isFsPureSky });
     }
     if (btnFsRevealUi) btnFsRevealUi.hidden = !isFullScreenMode || !isFsPureSky;
     document.body.classList.toggle("is-fs-pure-sky", isFullScreenMode && isFsPureSky);
@@ -23189,9 +23508,19 @@ async function main() {
     drawerEl: document.getElementById("desktop-calendar-journal-drawer"),
   });
   calendarJournalController.mountMobile(mobileCalendarJournalPaneEl);
-  stateBus.subscribe?.((nextState, prevState, action) => {
+  let prevCalendarMode = stateBus.getState?.()?.activeMode ?? activeMode;
+  let prevCalendarObsDate = stateBus.getState?.()?.observationDate ?? null;
+  stateBus.subscribe?.((busState, actionMeta) => {
     mobilePanelRenderEpoch += 1;
-    if (action?.type === ACTION_TYPES.SET_OBSERVER || nextState?.mode !== prevState?.mode) {
+    const nextMode = busState?.activeMode;
+    const nextObs = busState?.observationDate ?? null;
+    const modeChanged = nextMode !== prevCalendarMode;
+    const obsChanged = Boolean(nextObs && nextObs !== prevCalendarObsDate);
+    prevCalendarMode = nextMode;
+    prevCalendarObsDate = nextObs;
+    if (actionMeta?.type === ACTION_TYPES.SET_OBSERVER || modeChanged) {
+      calendarJournalController?.syncObserverChange?.();
+    } else if (obsChanged && calendarJournalController?.isDesktopOpen?.()) {
       calendarJournalController?.syncObserverChange?.();
     }
   });
@@ -23315,9 +23644,21 @@ async function main() {
         return;
       }
       soundEngine.play("planetTap", { planetName: body.name || "Sun", isBelowHorizon: false });
+      if (appView === "wheel") {
+        if (activeDemo) {
+          stopDemoTimer();
+          activeDemo = null;
+          engine.clearSkyDemo?.();
+          stearnsMargins.setDemoExpanded?.(false);
+          stearnsMargins.setActiveDemoState?.(null);
+        }
+        if (skyDemoStageEl) skyDemoStageEl.hidden = true;
+        document.body.classList.remove("has-sky-demo");
+      }
       const focusIds = activeMode === "birth" && Number.isInteger(body.entityIndex) ? [body.entityIndex] : [];
+      const canonBody = normalizeCanonicalBodyName(body.name) || body.name;
       stearnsMargins.focusNatalPlacement?.({
-        bodyName: body.name,
+        bodyName: canonBody,
         signName: body.signName,
         degFormatted: body.degFormatted,
         eclLonDeg: body.eclLonDeg,
@@ -23328,6 +23669,23 @@ async function main() {
         forceOpen: true,
         skipSkyDemo: appView === "wheel",
       });
+      if (appView === "wheel") {
+        stateBus.dispatch(ACTION_TYPES.SELECT_TARGET, {
+          selectedTarget: {
+            kind: "natal",
+            id: normalizeCanonicalTargetId(canonBody, "natal") || `natal:${canonBody}`,
+            name: canonBody,
+            entityIndex: Number.isInteger(body.entityIndex) ? body.entityIndex : null,
+            signName: body.signName || null,
+            degInSign: toFiniteNumberOrNull(body.degInSign),
+            eclLonDeg: toFiniteNumberOrNull(body.eclLonDeg),
+            houseNum: birthProfile?.timeUnknown ? null : toFiniteNumberOrNull(body.house),
+            isRetrograde: Boolean(body.isRetrograde),
+            isAstrological: true,
+          },
+          truthSnapshot: getOrComputeVerifiedTruthSnapshot(),
+        });
+      }
       if (isFullScreenMode && !isMobileViewport() && activeFsPanel !== "reading") {
         openFsFloatingPanel("reading", { toggle: false });
       }
@@ -23335,8 +23693,11 @@ async function main() {
     onSelectLiveBody: (body) => {
       if (!body) return;
       if (onboardingController?.isOpen?.()) onboardingController.close();
+      const canonBody = normalizeCanonicalBodyName(body.name) || body.name;
       const liveSky = resolveTrueLiveSkyStateForWheel();
-      const livePl = getAllLivePlanets(liveSky).find((p) => p.name === body.name || p.entityIndex === body.entityIndex) || null;
+      const livePl = getAllLivePlanets(liveSky).find(
+        (p) => normalizeCanonicalBodyName(p.name) === canonBody || p.entityIndex === body.entityIndex
+      ) || null;
       const jdUtcLive = toFiniteNumberOrNull(liveSky?.timeState?.jdUtc) ?? 2451545.0;
       const jdTtLive = toFiniteNumberOrNull(liveSky?.timeState?.jdTt) ?? jdUtcLive;
       const oblLive = toFiniteNumberOrNull(liveSky?.timeState?.obliquityDeg) ?? trueObliquityDeg(jdTtLive);
@@ -23347,9 +23708,9 @@ async function main() {
       if (compassState.active) {
         assignCompassPoint({
           kind: body.isAngle ? "angle" : (body.kind === "node" ? "node" : "sky"),
-          sourceKey: `sky:${body.name}`,
-          bodyName: body.name,
-          label: `Live ${body.displayName || body.name}`,
+          sourceKey: `sky:${canonBody}`,
+          bodyName: canonBody,
+          label: `Live ${body.displayName || canonBody}`,
           entityIndex: livePl?.entityIndex ?? body.entityIndex ?? null,
           vec: resolvedVec,
           eclLonDeg: body.eclLonDeg,
@@ -23359,42 +23720,68 @@ async function main() {
         soundEngine.play("tapSoft");
         return;
       }
-      soundEngine.play("planetTap", { planetName: body.name || "Sun", isBelowHorizon: Boolean(livePl && !livePl.visible) });
+      soundEngine.play("planetTap", { planetName: canonBody || "Sun", isBelowHorizon: Boolean(livePl && !livePl.visible) });
+      const liveFocusIds = (livePl && Number.isInteger(livePl.entityIndex) && activeMode !== "birth")
+        ? resolvePlanetWithHostStack(livePl.entityIndex)
+        : [];
       if (livePl && Number.isInteger(livePl.entityIndex) && activeMode !== "birth") {
         selectedSkyKeyEntities.clear();
         selectedSkyKeyEntities.add(livePl.entityIndex);
         stearnsMargins.setSelectedSymbols?.([livePl.entityIndex]);
         resetFilterFlags();
-        replaceAtlasStack(resolvePlanetWithHostStack(livePl.entityIndex), livePl.entityIndex);
-        if (isFullScreenMode && !isMobileViewport()) {
-          if (activeFsPanel !== "reading") openFsFloatingPanel("reading", { toggle: false });
-          if (fsFloatingTitleEl) {
-            fsFloatingTitleEl.textContent = `LIVE ${body.displayName || body.name} \u00b7 ${body.signName || ""} ${body.degFormatted || ""}`.trim().toUpperCase();
-          }
-        } else if (isMobileViewport()) {
-          openMobileSheet("reading", { toggle: false, detent: "half" });
+        replaceAtlasStack(liveFocusIds, livePl.entityIndex, { preserveReadingContext: true });
+      }
+      // Open honest LIVE placement reading card (never stamp title text over stale Reading content!)
+      if (appView === "wheel") {
+        if (activeDemo) {
+          stopDemoTimer();
+          activeDemo = null;
+          engine.clearSkyDemo?.();
+          stearnsMargins.setDemoExpanded?.(false);
+          stearnsMargins.setActiveDemoState?.(null);
         }
-      } else {
-        // Live Lunar Nodes, Live Local Angles (ASC/DSC/MC/IC), or Live Transits viewed while in BIRTH mode: open honest LIVE sky placement reading!
-        stearnsMargins.focusNatalPlacement?.({
-          bodyName: body.name,
-          signName: body.signName,
-          degFormatted: body.degFormatted,
-          eclLonDeg: body.eclLonDeg,
-          houseNum: null,
-          isRetrograde: Boolean(body.isRetrograde),
-          entityIds: [],
-          primaryEntityId: null,
-          isLive: true,
-          observationLabel: activeMode === "birth" ? (lastLiveObservationLabel || "Live Sky Now") : (timeReadout?.textContent || ""),
-          forceOpen: true,
-          skipSkyDemo: appView === "wheel",
+        if (skyDemoStageEl) skyDemoStageEl.hidden = true;
+        document.body.classList.remove("has-sky-demo");
+      }
+      stearnsMargins.focusNatalPlacement?.({
+        bodyName: canonBody,
+        signName: body.signName,
+        degFormatted: body.degFormatted,
+        eclLonDeg: body.eclLonDeg,
+        houseNum: null,
+        isRetrograde: Boolean(body.isRetrograde),
+        entityIds: liveFocusIds,
+        primaryEntityId: livePl?.entityIndex ?? null,
+        isLive: true,
+        observationLabel: activeMode === "birth" ? (lastLiveObservationLabel || "Live Sky Now") : (timeReadout?.textContent || ""),
+        forceOpen: true,
+        skipSkyDemo: appView === "wheel",
+      });
+      if (appView === "wheel") {
+        const horiz = (resolvedVec && liveSky?.skyMatrix)
+          ? projectJ2000ToLiveAltAz(resolvedVec, liveSky.skyMatrix)
+          : null;
+        stateBus.dispatch(ACTION_TYPES.SELECT_TARGET, {
+          selectedTarget: {
+            kind: "planet",
+            id: normalizeCanonicalTargetId(canonBody, "live") || `live:${canonBody}`,
+            name: canonBody,
+            entityIndex: livePl?.entityIndex ?? body.entityIndex ?? null,
+            signName: body.signName || null,
+            degInSign: toFiniteNumberOrNull(body.degInSign),
+            eclLonDeg: toFiniteNumberOrNull(body.eclLonDeg),
+            altDeg: horiz ? horiz.altDeg : toFiniteNumberOrNull(livePl?.altDeg),
+            azDeg: horiz ? horiz.azDeg : toFiniteNumberOrNull(livePl?.azDeg),
+            isRetrograde: Boolean(body.isRetrograde),
+            isAstrological: true,
+          },
+          truthSnapshot: getOrComputeVerifiedTruthSnapshot(),
         });
-        if (isFullScreenMode && !isMobileViewport() && activeFsPanel !== "reading") {
-          openFsFloatingPanel("reading", { toggle: false });
-        } else if (isMobileViewport()) {
-          openMobileSheet("reading", { toggle: false, detent: "half" });
-        }
+      }
+      if (isFullScreenMode && !isMobileViewport() && activeFsPanel !== "reading") {
+        openFsFloatingPanel("reading", { toggle: false });
+      } else if (isMobileViewport()) {
+        openMobileSheet("reading", { toggle: false, detent: "half" });
       }
     },
     onSelectAspect: (asp, model) => {
@@ -23443,13 +23830,16 @@ async function main() {
       }
       const isGlobal = model?.ringMode === "live";
       const isNatalOnly = model?.ringMode === "natal";
+      const aspectTone = getAspectTone(asp.aspectName) || "flow";
+      const canonA = normalizeCanonicalBodyName(asp.a.name) || asp.a.name;
+      const canonB = normalizeCanonicalBodyName(asp.b.name) || asp.b.name;
       const hit = isGlobal
         ? {
             kind: "global_aspect",
-            bodyA: asp.a.name,
-            bodyB: asp.b.name,
-            transitBodyName: asp.a.name,
-            natalBodyName: asp.b.name,
+            bodyA: canonA,
+            bodyB: canonB,
+            transitBodyName: canonA,
+            natalBodyName: canonB,
             transitLonDeg: asp.a.eclLonDeg,
             natalLonDeg: asp.b.eclLonDeg,
             transitSign: asp.a.signName,
@@ -23460,6 +23850,7 @@ async function main() {
             angleDeg: asp.angleDeg,
             orbDeg: asp.orbDeg,
             eclDeltaDeg: asp.sepDeg,
+            tone: aspectTone,
             bodyARx: Boolean(asp.a.isRetrograde),
             bodyBRx: Boolean(asp.b.isRetrograde),
             headline: `${asp.a.displayName} ${asp.symbol} ${asp.aspectName} ${asp.b.displayName}`,
@@ -23468,9 +23859,9 @@ async function main() {
         : {
             kind: isNatalOnly ? "natal_aspect" : "transit_aspect",
             isTransit: !isNatalOnly,
-            transitBodyName: asp.a.name,
-            transitPlanet: asp.a.name,
-            natalBodyName: asp.b.name,
+            transitBodyName: canonA,
+            transitPlanet: canonA,
+            natalBodyName: canonB,
             natalLabel: `Natal ${asp.b.displayName}`,
             transitLonDeg: asp.a.eclLonDeg,
             natalLonDeg: asp.b.eclLonDeg,
@@ -23481,6 +23872,7 @@ async function main() {
             aspectName: asp.aspectName,
             angleDeg: asp.angleDeg,
             orbDeg: asp.orbDeg,
+            tone: aspectTone,
             isRetrograde: Boolean(asp.a.isRetrograde),
             natalIsRetrograde: Boolean(asp.b.isRetrograde),
             headline: `${isNatalOnly ? "Natal " : ""}${asp.a.displayName} ${asp.symbol} ${asp.aspectName} Natal ${asp.b.displayName}`,
@@ -23491,13 +23883,36 @@ async function main() {
         forceOpen: true,
         skipSkyDemo: appView === "wheel",
       });
+      if (appView === "wheel") {
+        stateBus.dispatch(ACTION_TYPES.SET_ACTIVE_ASPECT, {
+          activeAspect: {
+            bodyA: canonA,
+            bodyB: canonB,
+            transitBody: canonA,
+            natalBody: canonB,
+            isGlobal,
+            isNatal: isNatalOnly,
+            aspectName: asp.aspectName || null,
+            tone: aspectTone,
+            exactAngleDeg: toFiniteNumberOrNull(asp.angleDeg),
+            orbDeg: toFiniteNumberOrNull(asp.orbDeg),
+            summary: hit.headline,
+          },
+        });
+      }
       if (isFullScreenMode && !isMobileViewport() && activeFsPanel !== "reading") {
         openFsFloatingPanel("reading", { toggle: false });
       }
     },
     onClearSelection: () => {
-      stearnsMargins.clearReadingContext?.();
-      stateBus.dispatch(ACTION_TYPES.SET_ACTIVE_WEDGES, { activeWedges: [] });
+      teardownActiveFocus({
+        clearCompass: false,
+        clearReading: true,
+        clearWheel: false,
+        clearWedges: true,
+        clearIsolation: true,
+        preservePersonalOverlay: true,
+      });
       if (fsFloatingTitleEl && activeFsPanel === "reading") {
         fsFloatingTitleEl.textContent = activeMode === "birth" ? "BIRTH SKY" : "DAILY READING";
       }
@@ -24068,11 +24483,38 @@ async function main() {
       targetOffset = nextSpinOff;
       const preserveSheetDom = Boolean(isMobileViewport() && activeMobileSheet && !isGuidedTourOpen);
       applySkyAtContinuousOffset(nextSpinOff, t < 1.0, t >= 1.0, { preserveMobileSheetDom: preserveSheetDom });
+      const spinSettled = t >= 1.0;
       if (t >= 1.0) {
         skySpinAnim = null;
         syncTargetStatusBanner({ forceRefreshWhisper: true });
       } else {
         syncSkyFocusPin();
+      }
+      if (spinSettled && currentSkyState) {
+        stearnsMargins?.refreshFocusedReadingFromSky?.(currentSkyState);
+        const busTarget = stateBus.getState?.()?.selectedTarget;
+        if (busTarget && currentSkyState.skyMatrix) {
+          let liveVec = null;
+          if (activeDemo?.kind === "natal_placement" && Array.isArray(activeDemo.lastSpec?.vec)) {
+            liveVec = activeDemo.lastSpec.vec;
+          } else if (inspectedEntityIndex != null) {
+            const liveBody = getAllLivePlanets(currentSkyState).find((p) => p.entityIndex === inspectedEntityIndex);
+            liveVec = liveBody?.j2000Vec
+              || catalogs?.constellationByEntity?.get?.(inspectedEntityIndex)?.centroidJ2000
+              || null;
+          }
+          const horiz = liveVec ? projectJ2000ToLiveAltAz(liveVec, currentSkyState.skyMatrix) : null;
+          if (horiz) {
+            stateBus.dispatch(ACTION_TYPES.SELECT_TARGET, {
+              selectedTarget: {
+                ...busTarget,
+                altDeg: horiz.altDeg,
+                azDeg: horiz.azDeg,
+              },
+              truthSnapshot: getOrComputeVerifiedTruthSnapshot(),
+            });
+          }
+        }
       }
       syncLiveReadingInstruments(nowMs * 0.001);
       return true;
@@ -24468,122 +24910,142 @@ async function main() {
     stateBus,
   };
 
-  // Synchronous 6-Surface Push-Down StateBus Subscriptions (1: Side Panel, 2: Outer Collar,
-  // 3: Map Legend, 4: Focus Pin & Wedges, 5: Brass Compass, 6: Daily Leda)
+  // Real reactive StateBus surface subscriptions (zero passive DOM-scraping theater!)
   let isBusFanoutActive = false;
-  stateBus.subscribeSurface("sidePanel", (surfState, fullState) => {
+  stateBus.subscribeSurface("sidePanel", (_surfState, fullState, actionMeta) => {
     if (isBusFanoutActive) return;
     isBusFanoutActive = true;
     try {
-      if (leftMarginEl) {
-        leftMarginEl.dataset.syncedRevision = String(fullState.revision);
-        leftMarginEl.dataset.targetKey = String(surfState.targetKey || "");
-        leftMarginEl.dataset.timeUnknown = String(Boolean(surfState.timeUnknown));
-      }
-      const liveSummary = stearnsMargins.getSurfaceSummary?.();
-      if (liveSummary) {
-        stateBus.markSurfaceSynced("sidePanel", {
-          headline: liveSummary.headline || surfState.headline,
-          birthStamp: liveSummary.birthStamp || surfState.birthStamp,
-          targetKey: liveSummary.targetKey || surfState.targetKey,
-          timeUnknown: Boolean(birthProfile?.timeUnknown || natalChart?.timeUnknown),
-        });
+      const t = actionMeta?.type;
+      if (
+        fullState.skyState
+        && (
+          t === ACTION_TYPES.SET_OBSERVATION
+          || t === ACTION_TYPES.SET_SKY_STATE
+          || t === ACTION_TYPES.SET_CHRONOMETER
+          || t === ACTION_TYPES.SET_MODE
+          || t === ACTION_TYPES.SET_PROFILE
+          || t === ACTION_TYPES.SELECT_PERSONA
+        )
+      ) {
+        stearnsMargins?.refreshFocusedReadingFromSky?.(fullState.skyState);
       }
     } finally {
       isBusFanoutActive = false;
     }
   });
 
-  stateBus.subscribeSurface("outerCollar", (surfState, fullState) => {
-    const isNoon = Boolean(birthProfile?.timeUnknown || natalChart?.timeUnknown);
-    const activeHouse = isNoon ? null : toFiniteNumberOrNull(surfState.activeHouse);
-    if (guidedCollarHostEl) {
-      guidedCollarHostEl.dataset.syncedRevision = String(fullState.revision);
-      guidedCollarHostEl.dataset.activeSign = String(surfState.activeSign || "");
-      guidedCollarHostEl.dataset.activeHouse = activeHouse !== null ? String(activeHouse) : "";
+  stateBus.subscribeSurface("outerCollar", (_surfState, fullState, actionMeta) => {
+    if (isBusFanoutActive) return;
+    const t = actionMeta?.type;
+    if (
+      t === ACTION_TYPES.SET_THEME
+      || t === ACTION_TYPES.SET_VEIL
+      || t === ACTION_TYPES.SET_MODE
+      || t === ACTION_TYPES.SET_VIEW
+      || t === ACTION_TYPES.SET_LAYERS
+    ) {
+      isBusFanoutActive = true;
+      try {
+        const snap = {
+          presetId: fullState.theme || activePresetId,
+          skyVeil: fullState.veil || skyVeilMode,
+          mode: fullState.activeMode === "birth" ? "birth" : "local",
+          appView: fullState.activeView || appView,
+          showLivePlanets: isLivePlanetsLayerOn(),
+          showNatalGold: Boolean(showMyAspectsOnSky && showGoldMarkers),
+          showAspects: Boolean(showMyAspectsOnSky && showAspectBeams),
+          showWheelOverlay: isWheelOverlayEffectivelyVisible(),
+        };
+        desktopInstruments?.syncViewState?.(snap);
+        mobileInstruments?.syncViewState?.(snap);
+      } finally {
+        isBusFanoutActive = false;
+      }
     }
-    stateBus.markSurfaceSynced("outerCollar", {
-      mode: guidedState.lastCollarMode || surfState.mode || activeMode,
-      activeSign: surfState.activeSign,
-      activeBody: surfState.activeBody,
-      activeHouse,
-    });
   });
 
-  stateBus.subscribeSurface("mapLegend", (surfState, fullState) => {
-    if (skyMapLegendEl) {
-      skyMapLegendEl.dataset.syncedRevision = String(fullState.revision);
-      skyMapLegendEl.dataset.activeLayer = String(surfState.activeLayer || "both");
-      skyMapLegendEl.dataset.activeEntityKey = String(surfState.activeEntityKey || "");
-      skyMapLegendEl.dataset.highlightedBody = String(surfState.highlightedBody || "");
-      skyMapLegendEl.dataset.theme = String(fullState.theme || "");
-      skyMapLegendEl.dataset.veil = String(fullState.veil || "veiled");
+  stateBus.subscribeSurface("mapLegend", (_surfState, _fullState, actionMeta) => {
+    if (isBusFanoutActive) return;
+    const t = actionMeta?.type;
+    if (
+      t === ACTION_TYPES.SET_LAYERS
+      || t === ACTION_TYPES.SET_VEIL
+      || t === ACTION_TYPES.SET_THEME
+      || t === ACTION_TYPES.CLEAR_SELECTION
+      || t === ACTION_TYPES.SYNC_ALL
+    ) {
+      isBusFanoutActive = true;
+      try {
+        syncMyAspectsButtons();
+        stearnsMargins?.setSelectedSymbols?.(Array.from(selectedSkyKeyEntities));
+      } finally {
+        isBusFanoutActive = false;
+      }
     }
-    stateBus.markSurfaceSynced("mapLegend", {
-      activeLayer: surfState.activeLayer,
-      activeEntityKey: surfState.activeEntityKey,
-      highlightedBody: surfState.highlightedBody,
-    });
   });
 
-  stateBus.subscribeSurface("focusPin", (surfState, fullState) => {
-    if (!surfState.visible && !activeDemo && inspectedEntityIndex == null && skyFocusPinEl) {
-      skyFocusPinEl.hidden = true;
-      if (skyFocusPinLabelEl) skyFocusPinLabelEl.textContent = "";
+  stateBus.subscribeSurface("focusPin", (surfState, _fullState, actionMeta) => {
+    if (isBusFanoutActive) return;
+    isBusFanoutActive = true;
+    try {
+      if (!surfState.visible && !activeDemo && inspectedEntityIndex == null && skyFocusPinEl) {
+        skyFocusPinEl.hidden = true;
+        if (skyFocusPinLabelEl) skyFocusPinLabelEl.textContent = "";
+      } else if (
+        actionMeta?.type === ACTION_TYPES.SELECT_TARGET
+        || actionMeta?.type === ACTION_TYPES.SET_ACTIVE_DEMO
+        || actionMeta?.type === ACTION_TYPES.CLEAR_SELECTION
+      ) {
+        syncSkyFocusPin();
+      }
+    } finally {
+      isBusFanoutActive = false;
     }
-    const liveWedges = extractActiveWedgesForBus();
-    const domVisible = Boolean(skyFocusPinEl && !skyFocusPinEl.hidden);
-    const domLabel = domVisible && skyFocusPinLabelEl
-      ? String(skyFocusPinLabelEl.textContent || "").trim()
-      : "";
-    if (skyFocusPinEl) {
-      skyFocusPinEl.dataset.syncedRevision = String(fullState.revision);
-    }
-    stateBus.markSurfaceSynced("focusPin", {
-      visible: domVisible,
-      label: domVisible ? domLabel : "",
-      wedgeCount: liveWedges.length || surfState.wedgeCount,
-      wedgeSigns: liveWedges.length
-        ? liveWedges.map((w) => w.signName).filter(Boolean)
-        : surfState.wedgeSigns,
-    });
   });
 
-  stateBus.subscribeSurface("brassCompass", (surfState, fullState) => {
-    const isActive = Boolean(compassState.active);
-    if (!isActive && skyCompassArcLabelEl) {
-      skyCompassArcLabelEl.hidden = true;
-      skyCompassArcLabelEl.textContent = "";
+  stateBus.subscribeSurface("brassCompass", (_surfState, _fullState, actionMeta) => {
+    if (isBusFanoutActive) return;
+    isBusFanoutActive = true;
+    try {
+      if (!compassState.active) {
+        if (skyCompassArcLabelEl) {
+          skyCompassArcLabelEl.hidden = true;
+          skyCompassArcLabelEl.textContent = "";
+        }
+      } else if (
+        actionMeta?.type === ACTION_TYPES.UPDATE_COMPASS
+        || actionMeta?.type === ACTION_TYPES.SET_OBSERVATION
+      ) {
+        syncCompassArcLabel();
+      }
+    } finally {
+      isBusFanoutActive = false;
     }
-    const domReadout = isActive
-      ? [compassSepDegEl?.textContent, compassAspectValEl?.textContent]
-          .map((s) => String(s || "").trim())
-          .filter(Boolean)
-          .join(" \u00b7 ")
-      : "";
-    if (compassDrawerEl) {
-      compassDrawerEl.dataset.syncedRevision = String(fullState.revision);
-    }
-    stateBus.markSurfaceSynced("brassCompass", {
-      active: isActive,
-      domain: isActive ? surfState.domain : null,
-      readout: isActive ? (surfState.readout || domReadout) : "",
-    });
   });
 
-  stateBus.subscribeSurface("dailyLeda", (surfState, fullState) => {
-    const domCaption = guidedCaptionTextEl ? String(guidedCaptionTextEl.textContent || "").trim() : "";
-    if (guidedCaptionTextEl) {
-      guidedCaptionTextEl.dataset.syncedRevision = String(fullState.revision);
-      guidedCaptionTextEl.dataset.beatId = String(guidedState.activeBeatId || surfState.beatId || "");
-      guidedCaptionTextEl.dataset.personaId = String(resolveActivePersonaId() || "");
+  stateBus.subscribeSurface("dailyLeda", (surfState, fullState, actionMeta) => {
+    if (isBusFanoutActive) return;
+    const t = actionMeta?.type;
+    if (
+      t === ACTION_TYPES.SET_GUIDED_BEAT
+      || t === ACTION_TYPES.SET_LEDA_STATE
+      || t === ACTION_TYPES.SELECT_PERSONA
+      || t === ACTION_TYPES.SET_PROFILE
+    ) {
+      isBusFanoutActive = true;
+      try {
+        if (fullState.activeBeatId === null && !isGuidedTourOpen) {
+          guidedState.activeBeatId = null;
+        }
+      } finally {
+        isBusFanoutActive = false;
+      }
     }
-    stateBus.markSurfaceSynced("dailyLeda", {
-      beatId: guidedState.activeBeatId || surfState.beatId,
-      caption: domCaption || surfState.caption,
-      personaId: resolveActivePersonaId(),
-    });
   });
+
+  // Ensure Natal Wheel stays reactively bound to stateBus
+  natalWheelController?.bindStateBus?.(stateBus);
 
   // Keep both #natal-showcase-strip and .guided-showcase-switcher pills strictly in sync with stateBus.activePersonaId
   stateBus.subscribe((fullState) => {

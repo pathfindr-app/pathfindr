@@ -2370,8 +2370,12 @@ body.is-ios-native .stage {
    *     Synced across all 10 themes via `--cmp-*` engraved ink tokens.
    * ----------------------------------------------------------------------- */
   /* When Sky Key or Chart is open with Brass Compass active, inline Compass Bar owns the sheet
-     so the full #mobile-compass-stage never collides beneath it */
+     so the full #mobile-compass-stage and legacy #st-compass-bar never collide or stack redundantly */
   body.has-mobile-sheet.is-mobile-compass-open #mobile-compass-stage {
+    display: none !important;
+  }
+
+  #mobile-sheet-body #st-compass-bar {
     display: none !important;
   }
 
@@ -2385,14 +2389,14 @@ body.is-ios-native .stage {
     position: fixed;
     left: var(--m-safe-left);
     right: var(--m-safe-right);
-    bottom: calc(var(--m-dock-clearance) + 6px);
+    bottom: calc(var(--m-dock-clearance) + 12px);
     z-index: 35;
-    max-height: var(--m-zero-clip-max-h, 210px);
+    max-height: min(260px, calc(100dvh - var(--m-dock-clearance) - 180px));
     overflow-y: auto;
     overscroll-behavior-y: contain;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-y;
-    padding: 5px 14px 8px;
+    padding: 6px 14px calc(14px + var(--m-safe-bottom, 0px));
     background: transparent !important;
     background-image: none !important;
     border: none !important;
@@ -3519,17 +3523,17 @@ body.is-ios-native .stage {
 
   /* Persistent minimized grab bar (`peek`) right above bottom dock (applied ONLY on spring settle!) */
   #mobile-sheet.mobile-sheet[data-detent="peek"]:not(.is-dragging):not(.is-animating) {
-    min-height: 42px !important;
-    height: var(--sheet-h, 44px) !important;
-    max-height: 54px !important;
+    min-height: 54px !important;
+    height: var(--sheet-h, 58px) !important;
+    max-height: 64px !important;
     overflow: hidden;
     border-top-color: var(--cmp-line) !important;
   }
 
   #mobile-sheet.mobile-sheet[data-detent="peek"]:not(.is-dragging):not(.is-animating) .mobile-sheet-head {
-    padding: 0 4px 0 10px !important;
-    min-height: 38px;
-    height: 38px;
+    padding: 2px 6px 0 10px !important;
+    min-height: 54px;
+    height: auto;
     border-bottom: none;
   }
 
@@ -3684,11 +3688,11 @@ body.is-ios-native .stage {
   #mobile-sheet .mobile-sheet-head {
     position: relative;
     display: flex;
-    flex-direction: row;
-    align-items: center;
-    padding: 0 4px 0 10px !important;
-    min-height: 38px;
-    height: 38px;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 2px 6px 0 10px !important;
+    min-height: 56px;
+    height: auto;
     border-bottom: 1px solid var(--line-hair);
     background: transparent;
     touch-action: none;
@@ -3699,18 +3703,18 @@ body.is-ios-native .stage {
   }
 
   #mobile-sheet .mobile-sheet-handle {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    width: 48px;
-    height: 48px;
+    position: relative;
+    left: auto;
+    top: auto;
+    transform: none;
+    width: 100%;
+    height: 22px;
     min-width: 48px;
-    min-height: 48px;
+    min-height: 22px;
     padding: 0 !important;
     margin: 0 !important;
     z-index: 4;
-    display: inline-flex;
+    display: flex;
     align-items: center;
     justify-content: center;
     background: transparent;
@@ -3718,12 +3722,23 @@ body.is-ios-native .stage {
     color: var(--cmp-line, var(--ink-gold-bright));
     touch-action: none;
     cursor: grab;
+    flex-shrink: 0;
   }
 
-  #mobile-sheet .mobile-sheet-handle::before,
-  #mobile-sheet .mobile-sheet-handle::after {
+  #mobile-sheet .mobile-sheet-handle::before {
     content: none !important;
     display: none !important;
+  }
+
+  /* Invisible 44px vertical touch target expansion for effortless pull-dragging on iOS */
+  #mobile-sheet .mobile-sheet-handle::after {
+    content: "" !important;
+    display: block !important;
+    position: absolute;
+    left: 20%;
+    right: 20%;
+    top: -11px;
+    bottom: -11px;
   }
 
   #mobile-sheet .mobile-sheet-handle-bar {
@@ -3741,8 +3756,8 @@ body.is-ios-native .stage {
 
   #mobile-sheet .m-sheet-drag-svg {
     display: block;
-    width: 26px;
-    height: 22px;
+    width: 24px;
+    height: 18px;
     pointer-events: none;
   }
 
@@ -3761,14 +3776,16 @@ body.is-ios-native .stage {
     align-items: center;
     justify-content: flex-end;
     flex-wrap: nowrap;
-    flex: 1 1 auto;
+    width: 100%;
+    flex: 0 0 auto;
     min-width: 0;
     gap: 6px;
-    min-height: 38px;
-    height: 38px;
+    min-height: 36px;
+    height: 36px;
   }
 
-  #mobile-sheet.has-head-controls .mobile-sheet-title-row {
+  #mobile-sheet.has-head-controls .mobile-sheet-title-row,
+  #mobile-sheet[data-panel="aspects"] .mobile-sheet-title-row {
     justify-content: space-between;
   }
 
@@ -3785,6 +3802,24 @@ body.is-ios-native .stage {
     clip: rect(0, 0, 0, 0) !important;
     white-space: nowrap !important;
     border: 0 !important;
+  }
+
+  /* Keep Mobile Aspects sheet heading ("ASPECTS" / "NATAL ASPECTS") visible on the left of the header bar */
+  #mobile-sheet[data-panel="aspects"] #mobile-sheet-title {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    padding: 0 !important;
+    margin: 0 auto 0 0 !important;
+    overflow: visible !important;
+    clip: auto !important;
+    white-space: nowrap !important;
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--cmp-ink, #f4ebd4);
   }
 
   #mobile-sheet[data-panel="aspects"] #mobile-aspects-pane .mobile-sheet-context-note,
@@ -5114,6 +5149,24 @@ body.is-ios-native .stage {
     color: var(--ink-muted);
   }
 
+  /* Match Below Horizon legend glyph 1:1 with the hollow ○ ring rendered on mobile SkyKey rows */
+  #mobile-sheet-body #st-ephemeris-plate .ephemeris-legend-note [data-ui-glyph="belowHorizon"] {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 7.5px !important;
+    height: 7.5px !important;
+    border-radius: 50% !important;
+    border: 1.2px solid var(--ink-muted) !important;
+    background: transparent !important;
+    opacity: 0.78;
+    vertical-align: middle;
+  }
+
+  #mobile-sheet-body #st-ephemeris-plate .ephemeris-legend-note [data-ui-glyph="belowHorizon"] svg {
+    display: none !important;
+  }
+
   #mobile-sheet-body #st-key-plate .st-symbols-grid {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -5242,6 +5295,11 @@ body.is-ios-native .stage {
     padding-bottom: 2px !important;
   }
 
+  /* Eliminate duplicate birth header ("Alex · Sep 14, 1988 · Denver") right beneath #st-mini-natal-stamp */
+  #mobile-sheet-body #st-natal-plate #st-natal-foundation-pill .natal-foundation-main {
+    display: none !important;
+  }
+
   #mobile-sheet-body #st-natal-plate #st-mini-natal-stamp {
     min-height: 0 !important;
     max-width: none !important;
@@ -5363,7 +5421,9 @@ body.is-ios-native .stage {
 
   .m-edge-loc-btn {
     position: relative;
-    max-width: 38%;
+    flex: 1 1 auto;
+    min-width: 48px;
+    max-width: 34%;
     min-height: 28px;
     padding: 2px 3px;
     font-style: italic;
@@ -5394,11 +5454,12 @@ body.is-ios-native .stage {
   .m-edge-time-btn,
   .m-edge-time-btn--serif {
     position: relative;
+    flex: 0 0 auto;
     font-family: var(--font-serif, "EB Garamond", Georgia, serif);
     font-style: italic;
     font-variant-numeric: tabular-nums;
     color: var(--cmp-ink);
-    max-width: 44%;
+    max-width: none;
     min-height: 28px;
     padding: 2px 3px;
     touch-action: manipulation;
@@ -6583,6 +6644,10 @@ body.is-ios-native .stage {
   #mobile-sheet-body .st-transit-title {
     font-size: calc(14.5px * var(--heavens-text-scale, 1)) !important;
     line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
   #mobile-sheet-body .st-transit-detail,
@@ -6591,6 +6656,14 @@ body.is-ios-native .stage {
   #mobile-sheet-body .reading-item-summary {
     font-size: calc(13px * var(--heavens-text-scale, 1)) !important;
     line-height: 1.42;
+  }
+
+  /* Clamp accordion row summaries cleanly to max 2 lines in Mobile Aspects & Transit lists (no 12-line sprawl) */
+  #mobile-sheet-body .st-transit-row .st-transit-detail {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
   #mobile-sheet-body .reading-disclosure-label,

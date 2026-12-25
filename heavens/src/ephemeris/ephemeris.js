@@ -551,6 +551,67 @@ export function computeDeltaTSec(jdUtc) {
   return -20.0 + 32.0 * u * u;
 }
 
+const MONTHS_SHORT_EPHEM = Object.freeze([
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+]);
+
+/**
+ * Convert Julian Date (UTC) to rounded Unix epoch milliseconds (eliminates
+ * IEEE-754 sub-millisecond truncation off-by-one minute bugs).
+ */
+export function jdUtcToUtcMs(jdUtc) {
+  const jd = toFiniteNumberOrNull(jdUtc);
+  if (jd === null) return null;
+  const ms = Math.round((jd - 2440587.5) * 86400000.0);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+/**
+ * Convert Julian Date (UTC) to an exact whole-second ISO-8601 UTC timestamp.
+ */
+export function jdUtcToIsoTimestamp(jdUtc) {
+  const ms = jdUtcToUtcMs(jdUtc);
+  if (ms === null) return null;
+  const d = new Date(Math.round(ms / 1000.0) * 1000);
+  return Number.isFinite(d.getTime()) ? d.toISOString().replace(/\.\d{3}Z$/, "Z") : null;
+}
+
+/**
+ * Convert Julian Date (UTC) + signed timezone offset minutes into exact
+ * rounded local wall-clock calendar & time components (0/60 minute drift).
+ */
+export function jdUtcToLocalParts(jdUtc, tzOffsetMin = 0) {
+  const utcMs = jdUtcToUtcMs(jdUtc);
+  if (utcMs === null) return null;
+  const offMin = toFiniteNumberOrNull(tzOffsetMin) ?? 0;
+  const localMs = Math.round(utcMs + offMin * 60000.0);
+  const d = new Date(localMs);
+  if (!Number.isFinite(d.getTime())) return null;
+  const yyyy = d.getUTCFullYear();
+  const month = d.getUTCMonth() + 1;
+  const day = d.getUTCDate();
+  const hour = d.getUTCHours();
+  const minute = d.getUTCMinutes();
+  const second = d.getUTCSeconds();
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const h12 = hour % 12 === 0 ? 12 : hour % 12;
+  const ampm = hour >= 12 ? "PM" : "AM";
+  return {
+    year: yyyy,
+    month,
+    day,
+    hour,
+    minute,
+    second,
+    dateStr: `${String(yyyy).padStart(4, "0")}-${pad2(month)}-${pad2(day)}`,
+    timeStr: `${pad2(hour)}:${pad2(minute)}:${pad2(second)}`,
+    displayHm: `${pad2(hour)}:${pad2(minute)}`,
+    display12h: `${h12}:${pad2(minute)} ${ampm}`,
+    displayDate: `${MONTHS_SHORT_EPHEM[month - 1]} ${day}, ${yyyy}`,
+  };
+}
+
 /**
  * Compute UTC/local timestamps, JD(UTC), JD(TT), GMST, LST, and obliquity.
  * Supports:

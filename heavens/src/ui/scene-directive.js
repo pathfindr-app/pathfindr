@@ -135,7 +135,7 @@ function clamp(val, min, max) {
 function jdUtcToIsoUtc(jdUtc) {
   const safeJd = toFiniteNumberOrNull(jdUtc);
   if (safeJd === null) return null;
-  const ms = (safeJd - 2440587.5) * 86400000.0;
+  const ms = Math.round((safeJd - 2440587.5) * 86400000.0);
   if (!Number.isFinite(ms)) return null;
   return `${new Date(ms).toISOString().slice(0, 19)}Z`;
 }

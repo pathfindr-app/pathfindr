@@ -631,6 +631,21 @@ test("Matrix 4: 6-Surface HeavensStateBus recomputes Jupiter (Leo) houses 10->11
 
   const bus = createHeavensStateBus();
 
+  // Honest sync contract: with zero registered surface subscribers, allSurfacesSynced MUST be false!
+  assert.strictEqual(
+    bus.getSyncedStateSnapshot().allSurfacesSynced,
+    false,
+    "stateBus must report allSurfacesSynced === false when zero surface subscribers are registered"
+  );
+
+  // Register real subscribers on all 6 canonical surfaces so sync status reflects real fan-out execution
+  const surfaceDeliveries = Object.fromEntries(SURFACE_NAMES.map((name) => [name, 0]));
+  const unsubSurfaces = SURFACE_NAMES.map((name) =>
+    bus.subscribeSurface(name, () => {
+      surfaceDeliveries[name] += 1;
+    })
+  );
+
   // Select Rowan first and target Jupiter in Leo (146.2°)
   const rowanTruth = computeVerifiedTruthSnapshot({
     birthProfile: SHOWCASE_PERSONAS.rowan,
@@ -747,6 +762,10 @@ test("Matrix 4: 6-Surface HeavensStateBus recomputes Jupiter (Leo) houses 10->11
   assert.strictEqual(orionSnap.surfaces.outerCollar.activeHouse, null, "Law 3: outerCollar.activeHouse must be null");
   assert.strictEqual(orionSnap.surfaces.focusPin.visible, false, "Law 3: focusPin.visible must be false");
   assert.strictEqual(orionSnap.surfaces.focusPin.label, "", "Law 3: focusPin.label must be empty string");
+  for (const name of SURFACE_NAMES) {
+    assert.ok(surfaceDeliveries[name] >= 6, `Surface subscriber ${name} must have executed across all dispatches`);
+  }
+  for (const unsub of unsubSurfaces) unsub();
 });
 
 // =============================================================================

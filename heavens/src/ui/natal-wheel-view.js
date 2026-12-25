@@ -28,6 +28,7 @@ import {
   findCompassAspectForDelta,
   isAstrologicalTarget,
   mod360 as strictMod360,
+  normalizeCanonicalBodyName as normalizeDomainBodyName,
   toFiniteNumberOrNull,
 } from "../ephemeris/compass-engine.js";
 import {
@@ -99,6 +100,8 @@ function normAspectFilter(raw) {
 }
 
 function normalizeBodyKeyForMatch(raw) {
+  const domainCanon = normalizeDomainBodyName(raw);
+  if (domainCanon) return domainCanon;
   const canon = normalizeCanonicalBodyName(raw);
   if (canon === "Rising") return "Ascendant";
   if (canon === "MC") return "Midheaven";
@@ -1496,6 +1499,19 @@ export function createNatalWheelController({
   let whisperEl = null;
   let discFrameEl = null;
   let keyPanelEl = null;
+  let boundBus = null;
+  let unsubscribeBus = null;
+  let isSyncingFromBus = false;
+  let lastSyncedProfileSig = "";
+
+  function formatBusProfileContextLabel(prof) {
+    if (!prof || typeof prof !== "object") return "";
+    const first = String(prof.firstName || "").trim();
+    const datePart = String(prof.dateStr || "").trim();
+    const loc = String(prof.label || prof.locationName || "").trim();
+    const timePart = prof.timeUnknown ? "Noon Chart" : "";
+    return [first, datePart, timePart, loc].filter(Boolean).join(" \u00b7 ");
+  }
 
   function ensureStructure() {
     if (!stageEl || discFrameEl) return;
@@ -1798,11 +1814,14 @@ export function createNatalWheelController({
         e.stopPropagation();
         const next = normRingMode(btn.dataset.nwRingMode);
         if (next === ui.ringMode) return;
+        const hadSelection = Boolean(ui.selectedBodyId || ui.selectedAspectId || ui.selectedSignIndex !== null);
         ui.ringMode = next;
         ui.selectedBodyId = null;
         ui.selectedAspectId = null;
+        ui.selectedSignIndex = null;
         syncControlsBarState();
         renderNow({ force: true });
+        if (hadSelection) onClearSelection?.();
         onRingModeChange?.(next);
       });
     });
@@ -1812,10 +1831,12 @@ export function createNatalWheelController({
         e.stopPropagation();
         const next = normAspectFilter(btn.dataset.nwAspectFilter);
         if (next === ui.aspectFilter) return;
+        const hadAspectSelection = Boolean(ui.selectedAspectId);
         ui.aspectFilter = next;
         ui.selectedAspectId = null;
         syncControlsBarState();
         renderNow({ force: true });
+        if (hadAspectSelection) onClearSelection?.();
         onAspectFilterChange?.(next);
       });
     });
@@ -1998,13 +2019,15 @@ export function createNatalWheelController({
     renderWhisper();
     syncSymbolKeyDom();
 
-    stateBus?.dispatch?.("SET_NATAL_WHEEL", {
-      visible: ui.visible,
-      overlayMode: ui.overlayMode,
-      ringMode: model.ringMode,
-      aspectFilter: model.aspectFilter,
-      aspectCount: model.aspects.length,
-    });
+    if (!isSyncingFromBus) {
+      (boundBus || stateBus)?.dispatch?.("SET_NATAL_WHEEL", {
+        visible: ui.visible,
+        overlayMode: ui.overlayMode,
+        ringMode: model.ringMode,
+        aspectFilter: model.aspectFilter,
+        aspectCount: model.aspects.length,
+      });
+    }
   }
 
   let cachedBarH = null;
@@ -2177,6 +2200,7 @@ export function createNatalWheelController({
         ui.ringMode = next;
         ui.selectedBodyId = null;
         ui.selectedAspectId = null;
+        ui.selectedSignIndex = null;
         renderControlsBar();
       }
     }
@@ -2197,11 +2221,155 @@ export function createNatalWheelController({
     if (ui.visible) renderNow({ force: true });
   }
 
+  function syncFromStateBus(busState, actionMeta = null) {
+    if (!busState || typeof busState !== "object") return;
+    if (actionMeta?.type === "SET_NATAL_WHEEL") return;
+
+    const prevSig = `${ui.selectedBodyId || ""}|${ui.selectedAspectId || ""}|${ui.selectedSignIndex ?? ""}|${ui.lastData.presetId || ""}|${ui.lastData.activeMode || ""}|${ui.lastData.profileLabel || ""}`;
+    let dataChanged = false;
+
+    const nextNatal = busState.natalChart || busState.truthSnapshot?.natalChart || null;
+    if (nextNatal && nextNatal !== ui.lastData.natalChart) {
+      ui.lastData.natalChart = nextNatal;
+      dataChanged = true;
+    }
+    if (busState.skyState && busState.activeMode !== "birth" && busState.skyState !== ui.lastData.skyState) {
+      ui.lastData.skyState = busState.skyState;
+      dataChanged = true;
+    }
+    if (busState.theme && busState.theme !== ui.lastData.presetId) {
+      ui.lastData.presetId = busState.theme;
+      dataChanged = true;
+    }
+    const nextLat = toFiniteNumberOrNull(
+      busState.observer?.latDeg ?? (busState.activeMode !== "birth" ? busState.skyState?.latDeg : null)
+    );
+    if (nextLat !== null && nextLat !== ui.lastData.latDeg) {
+      ui.lastData.latDeg = nextLat;
+      dataChanged = true;
+    }
+    if (busState.activeMode && busState.activeMode !== ui.lastData.activeMode) {
+      ui.lastData.activeMode = busState.activeMode;
+      dataChanged = true;
+    }
+    if (busState.activeProfile && typeof busState.activeProfile === "object") {
+      const prof = busState.activeProfile;
+      const profSig = `${prof.id || ""}|${prof.firstName || ""}|${prof.dateStr || ""}|${prof.timeStr || ""}|${prof.label || prof.locationName || ""}|${prof.timeUnknown ? 1 : 0}`;
+      const profileChanged = Boolean(lastSyncedProfileSig && profSig !== lastSyncedProfileSig);
+      lastSyncedProfileSig = profSig;
+      const nextProfLabel = formatBusProfileContextLabel(prof);
+      if (nextProfLabel && (!ui.lastData.profileLabel || profileChanged) && nextProfLabel !== ui.lastData.profileLabel) {
+        ui.lastData.profileLabel = nextProfLabel;
+        dataChanged = true;
+      }
+    }
+
+    // Selection & clearing sync (always clears stale selectedSignIndex when body/aspect/clear occurs!)
+    const tgt = busState.selectedTarget || null;
+    const asp = busState.activeAspect || null;
+    const prioritizeTarget = Boolean(
+      tgt && (actionMeta?.type === "SELECT_TARGET" || !asp || !asp.aspectName)
+    );
+    if (!tgt && !asp) {
+      if (
+        actionMeta?.type === "CLEAR_SELECTION" ||
+        actionMeta?.type === "SET_PROFILE" ||
+        actionMeta?.type === "SELECT_PERSONA" ||
+        !actionMeta
+      ) {
+        ui.selectedBodyId = null;
+        ui.selectedAspectId = null;
+        ui.selectedSignIndex = null;
+        ui.hoveredWhisper = "";
+      }
+    } else if (prioritizeTarget) {
+      if (tgt.kind === "natal" || tgt.kind === "planet") {
+        const canon = normalizeBodyKeyForMatch(tgt.name || tgt.id);
+        if (canon) {
+          const prefix = tgt.kind === "natal" ? "natal" : "live";
+          ui.selectedBodyId = `${prefix}:${canon}`;
+          ui.selectedAspectId = null;
+          ui.selectedSignIndex = null;
+        }
+      } else {
+        // Non-astrological target (e.g. constellation/star) clears stale wheel selection
+        ui.selectedBodyId = null;
+        ui.selectedAspectId = null;
+        ui.selectedSignIndex = null;
+      }
+    } else if (asp && asp.aspectName) {
+      const tCanon = normalizeBodyKeyForMatch(asp.transitBody);
+      const nCanon = normalizeBodyKeyForMatch(asp.natalBody);
+      const aspSlug = String(asp.aspectName || "").trim().toLowerCase().replace(/\s+/g, "_");
+      const matched = (ui.lastModel?.aspects || []).find((a) => {
+        const aName = normalizeBodyKeyForMatch(a.a?.name);
+        const bName = normalizeBodyKeyForMatch(a.b?.name);
+        const aSlug = String(a.aspectName || "").trim().toLowerCase().replace(/\s+/g, "_");
+        if (aSlug !== aspSlug) return false;
+        return (aName === tCanon && bName === nCanon) || (aName === nCanon && bName === tCanon);
+      });
+      ui.selectedAspectId = matched
+        ? matched.id
+        : (tCanon && nCanon ? `live:${tCanon}__${aspSlug}__natal:${nCanon}` : null);
+      ui.selectedBodyId = null;
+      ui.selectedSignIndex = null;
+    }
+
+    const nextSig = `${ui.selectedBodyId || ""}|${ui.selectedAspectId || ""}|${ui.selectedSignIndex ?? ""}|${ui.lastData.presetId || ""}|${ui.lastData.activeMode || ""}|${ui.lastData.profileLabel || ""}`;
+    if (ui.visible && (dataChanged || nextSig !== prevSig)) {
+      isSyncingFromBus = true;
+      try {
+        renderNow({ force: nextSig !== prevSig });
+      } finally {
+        isSyncingFromBus = false;
+      }
+    }
+  }
+
+  function bindStateBus(bus) {
+    if (typeof unsubscribeBus === "function") {
+      try {
+        unsubscribeBus();
+      } catch { /* ignore */ }
+      unsubscribeBus = null;
+    }
+    boundBus = bus && typeof bus.subscribe === "function" ? bus : null;
+    if (!boundBus) return () => {};
+    if (typeof boundBus.getState === "function") {
+      syncFromStateBus(boundBus.getState(), null);
+    }
+    unsubscribeBus = boundBus.subscribe((nextState, actionMeta) => {
+      syncFromStateBus(nextState, actionMeta);
+    });
+    return () => {
+      if (typeof unsubscribeBus === "function") {
+        unsubscribeBus();
+        unsubscribeBus = null;
+      }
+      boundBus = null;
+    };
+  }
+
+  function destroy() {
+    if (typeof unsubscribeBus === "function") {
+      unsubscribeBus();
+      unsubscribeBus = null;
+    }
+    boundBus = null;
+  }
+
+  if (stateBus && typeof stateBus.subscribe === "function") {
+    bindStateBus(stateBus);
+  }
+
   return {
     setVisibility,
     updateData,
     syncBounds,
     clearSelection,
+    bindStateBus,
+    syncFromStateBus,
+    destroy,
     getState: () => ({
       visible: ui.visible,
       overlayMode: ui.overlayMode,
@@ -2210,6 +2378,8 @@ export function createNatalWheelController({
       selectedBodyId: ui.selectedBodyId,
       selectedAspectId: ui.selectedAspectId,
       selectedSignIndex: ui.selectedSignIndex,
+      skyState: ui.lastData.skyState,
+      profileLabel: ui.lastData.profileLabel,
     }),
     getModel: () => ui.lastModel,
   };

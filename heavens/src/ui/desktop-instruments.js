@@ -42,7 +42,7 @@ export const SAVED_MOMENTS_KEY = "pathfindr.heavens.savedMoments.v1";
 
 /**
  * Curated 4 Hero Themes (front & center on the Primary Orbital Arc)
- * followed by all 6 remaining Antique & Cosmic Plates (unfolded via "All 10").
+ * followed by all 6 remaining Antique & Cosmic Themes (unfolded via "All 10").
  */
 export const HERO_THEME_IDS = Object.freeze([
   "ASA_SMITH_1850",
@@ -78,8 +78,8 @@ export const DESKTOP_THEME_CATALOG = Object.freeze([
   }),
   Object.freeze({
     id: "AHSOKA_HOLO",
-    label: "Ahsoka",
-    fullLabel: "Ahsoka Indigo",
+    label: "Indigo",
+    fullLabel: "Indigo Holo",
     sealClass: "theme-seal--indigo",
     hero: true,
     swatch: Object.freeze(["#7ceeff", "#143652", "#040b11"]),
@@ -590,7 +590,25 @@ function computePlotCoords(measurement, labelA, labelB, options = {}) {
   };
 }
 
-function buildZenithDiscInsetMarkup(ptA, ptB, effBearing, isAspect) {
+function resolveCompassAnchorRole(pt, rawLabel = "") {
+  const lbl = String(rawLabel || "").trim();
+  if (pt?.isNatal || pt?.kind === "natal" || /^(?:Natal|Birth)\b/i.test(lbl)) {
+    return "natal";
+  }
+  const kind = String(pt?.kind || "").toLowerCase();
+  if (kind === "constellation" || kind === "star" || kind === "fixed_star" || kind === "sky_point") {
+    return "astronomy";
+  }
+  return "live";
+}
+
+function compassAnchorRoleSymbol(role) {
+  if (role === "natal") return "\u25C6";
+  if (role === "astronomy") return "\u2726";
+  return "\u25CE";
+}
+
+function buildZenithDiscInsetMarkup(ptA, ptB, effBearing, isAspect, roleA = "live", roleB = "live") {
   const ix = 22;
   const iy = 23;
   const ir = 9.5;
@@ -621,10 +639,10 @@ function buildZenithDiscInsetMarkup(ptA, ptB, effBearing, isAspect) {
     ? `<line class="cds-sightline-arc${isAspect ? " is-aspect" : ""}" x1="${dA.x.toFixed(1)}" y1="${dA.y.toFixed(1)}" x2="${dB.x.toFixed(1)}" y2="${dB.y.toFixed(1)}" stroke-width="0.9" opacity="0.85" />`
     : "";
   const dotA = dA
-    ? `<g class="cds-marker cds-marker--a"><circle class="${dA.below ? "cds-marker-halo" : "cds-marker-dot"}" cx="${dA.x.toFixed(1)}" cy="${dA.y.toFixed(1)}" r="1.9" /></g>`
+    ? `<g class="cds-marker cds-marker--a"><circle class="${dA.below ? "cds-marker-halo" : "cds-marker-dot"}" data-compass-role="${roleA}" cx="${dA.x.toFixed(1)}" cy="${dA.y.toFixed(1)}" r="1.9" /></g>`
     : "";
   const dotB = dB
-    ? `<g class="cds-marker cds-marker--b"><circle class="${dB.below ? "cds-marker-halo" : "cds-marker-dot"}" cx="${dB.x.toFixed(1)}" cy="${dB.y.toFixed(1)}" r="1.9" /></g>`
+    ? `<g class="cds-marker cds-marker--b"><circle class="${dB.below ? "cds-marker-halo" : "cds-marker-dot"}" data-compass-role="${roleB}" cx="${dB.x.toFixed(1)}" cy="${dB.y.toFixed(1)}" r="1.9" /></g>`
     : "";
 
   return `
@@ -836,29 +854,56 @@ export function renderCompassCrossSectionSvg(measurement, options = {}) {
     return `${clean >= 0 ? "+" : ""}${clean}\u00B0`;
   };
 
-  // Position endpoint labels strictly clear of horizon line (y=122), right-edge horizon labels (ABOVE y=46, BELOW y=158),
-  // AND pairwise de-collided against both each other and both marker dots!
+  const labelSpan = (pos) => (pos.anchor === "end"
+    ? [pos.x - 76, pos.x]
+    : [pos.x, pos.x + 76]);
+
+  // Zenith crown exclusion box around "+90° ZENITH" (x=160, y=29, text-anchor="middle") and dome apex (y=36).
+  // Baseline y >= 54 keeps marker text cap-height (~10px) strictly clear of both zenith text and apex arc.
+  const ZENITH_CROWN_X0 = 112;
+  const ZENITH_CROWN_X1 = 208;
+  const ZENITH_CLEAR_Y = 54;
+  const isNearZenith = (pt) => Boolean(pt && ((pt.altDeg !== null && pt.altDeg >= 70) || pt.y <= 56));
+  const overlapsZenithCrown = (pos) => {
+    if (!pos || pos.y >= ZENITH_CLEAR_Y - 2) return false;
+    const [s0, s1] = labelSpan(pos);
+    return Math.min(s1, ZENITH_CROWN_X1) > Math.max(s0, ZENITH_CROWN_X0);
+  };
+
+  // Position endpoint labels strictly clear of horizon line (y=122), zenith crown (+90° ZENITH at x=160,y=29),
+  // right-edge horizon labels (ABOVE y=46, BELOW y=158), AND pairwise de-collided against each other and marker dots!
   const placeMarkerLabel = (pt, otherPt) => {
+    const nearZenith = isNearZenith(pt);
     let isLeftSide = otherPt ? pt.x <= otherPt.x : pt.x <= 160;
-    if (pt.x > 218 || (pt.y < 58 && pt.x > 155) || (pt.y >= 122 && pt.x > 175)) isLeftSide = true;
+    if (pt.x > 218 || (!nearZenith && pt.y < 58 && pt.x > 155) || (pt.y >= 122 && pt.x > 175)) isLeftSide = true;
     else if (pt.x < 92) isLeftSide = false;
-    const x = isLeftSide
+    let x = isLeftSide
       ? clamp(pt.x - 10, 14, 218)
       : clamp(pt.x + 10, 102, 296);
     const anchor = isLeftSide ? "end" : "start";
-    const y = pt.y < 122
-      ? clamp(pt.y - 6, 42, 104)
-      : clamp(pt.y + 14, 140, 150);
-    return { x, y, anchor };
+    let y;
+    if (nearZenith) {
+      // High-altitude target (>= +70°): offset cleanly below zenith crown & marker medallion, clear of meridian
+      y = clamp(pt.y + 14, ZENITH_CLEAR_Y, 104);
+      x = isLeftSide
+        ? clamp(Math.min(pt.x - 11, 148), 14, 150)
+        : clamp(Math.max(pt.x + 11, 172), 170, 296);
+    } else if (pt.y < 122) {
+      y = clamp(pt.y - 6, 42, 104);
+    } else {
+      y = clamp(pt.y + 14, 140, 150);
+    }
+    const pos = { x, y, anchor };
+    if (overlapsZenithCrown(pos)) {
+      pos.y = clamp(Math.max(pt.y + 14, ZENITH_CLEAR_Y), ZENITH_CLEAR_Y, 104);
+    }
+    return pos;
   };
 
   const labelPosA = ptA ? placeMarkerLabel(ptA, ptB) : null;
   const labelPosB = ptB ? placeMarkerLabel(ptB, ptA) : null;
 
   if (ptA && ptB && labelPosA && labelPosB) {
-    const labelSpan = (pos) => pos.anchor === "end"
-      ? [pos.x - 76, pos.x]
-      : [pos.x, pos.x + 76];
     const [a0, a1] = labelSpan(labelPosA);
     const [b0, b1] = labelSpan(labelPosB);
     const horizOverlap = Math.min(a1, b1) - Math.max(a0, b0) > -6;
@@ -876,8 +921,15 @@ export function renderCompassCrossSectionSvg(measurement, options = {}) {
       const botPos = aIsHigher ? labelPosB : labelPosA;
       const topPt = aIsHigher ? ptA : ptB;
       const botPt = aIsHigher ? ptB : ptA;
-      // Place higher marker's label cleanly ABOVE its dot, and lower marker's label cleanly BELOW/away from upper dot
-      topPos.y = clamp(Math.min(topPt.y - 11, topPos.y), 40, 92);
+      // Place higher marker's label cleanly clear of both zenith crown and its dot, and stagger lower label below
+      if (isNearZenith(topPt)) {
+        topPos.y = clamp(Math.max(topPt.y + 14, ZENITH_CLEAR_Y), ZENITH_CLEAR_Y, 92);
+      } else {
+        topPos.y = clamp(Math.min(topPt.y - 11, topPos.y), 40, 92);
+        if (overlapsZenithCrown(topPos)) {
+          topPos.y = clamp(Math.max(topPt.y + 14, ZENITH_CLEAR_Y), ZENITH_CLEAR_Y, 92);
+        }
+      }
       if (botPt.y < 122 && botPt.y > 106) {
         // Low-altitude dot sitting right on/above horizon: tuck its label cleanly below horizon (y=136) clear of upper dot!
         botPos.y = 136;
@@ -893,6 +945,13 @@ export function renderCompassCrossSectionSvg(measurement, options = {}) {
         topPos.anchor = "end";
         topPos.x = clamp(topPt.x - 10, 14, 218);
       }
+    }
+    // Final zenith-crown safety pass after pairwise de-collision
+    if (overlapsZenithCrown(labelPosA)) {
+      labelPosA.y = clamp(Math.max(ptA.y + 14, ZENITH_CLEAR_Y), ZENITH_CLEAR_Y, 104);
+    }
+    if (overlapsZenithCrown(labelPosB)) {
+      labelPosB.y = clamp(Math.max(ptB.y + 14, ZENITH_CLEAR_Y), ZENITH_CLEAR_Y, 104);
     }
   }
   const displayLabelA = labelA || ptA?.label || ptA?.name || "Point A";
@@ -915,6 +974,8 @@ export function renderCompassCrossSectionSvg(measurement, options = {}) {
     });
   };
 
+  const roleA = resolveCompassAnchorRole(ptA, displayLabelA);
+  const roleB = resolveCompassAnchorRole(ptB, displayLabelB);
   const medallionA = resolveCompassPointMedallion(ptA, displayLabelA, "live");
   const medallionB = resolveCompassPointMedallion(ptB, displayLabelB, "live");
 
@@ -922,11 +983,11 @@ export function renderCompassCrossSectionSvg(measurement, options = {}) {
     ? `
       <g class="cds-marker cds-marker--a">
         <line class="cds-drop-line" x1="${ptA.x.toFixed(1)}" y1="${ptA.y.toFixed(1)}" x2="${ptA.x.toFixed(1)}" y2="122" />
-        <circle class="cds-marker-halo cds-marker-pulse" cx="${ptA.x.toFixed(1)}" cy="${ptA.y.toFixed(1)}" r="7.5" style="fill:none">
+        <circle class="cds-marker-halo cds-marker-pulse" data-compass-role="${roleA}" cx="${ptA.x.toFixed(1)}" cy="${ptA.y.toFixed(1)}" r="7.5" style="fill:none">
           <animate attributeName="r" values="7.2;11.4;7.2" dur="3.0s" repeatCount="indefinite" />
           <animate attributeName="opacity" values="0.52;0.08;0.52" dur="3.0s" repeatCount="indefinite" />
         </circle>
-        ${medallionA || `<circle class="cds-marker-halo" cx="${ptA.x.toFixed(1)}" cy="${ptA.y.toFixed(1)}" r="7.2" /><polygon class="cds-marker-dot" points="${ptA.x.toFixed(1)},${(ptA.y - 4.4).toFixed(1)} ${(ptA.x + 4.4).toFixed(1)},${ptA.y.toFixed(1)} ${ptA.x.toFixed(1)},${(ptA.y + 4.4).toFixed(1)} ${(ptA.x - 4.4).toFixed(1)},${ptA.y.toFixed(1)}" />`}
+        ${medallionA || `<circle class="cds-marker-halo" data-compass-role="${roleA}" cx="${ptA.x.toFixed(1)}" cy="${ptA.y.toFixed(1)}" r="7.2" />${roleA === "natal" ? `<polygon class="cds-marker-dot" data-compass-role="${roleA}" points="${ptA.x.toFixed(1)},${(ptA.y - 4.4).toFixed(1)} ${(ptA.x + 4.4).toFixed(1)},${ptA.y.toFixed(1)} ${ptA.x.toFixed(1)},${(ptA.y + 4.4).toFixed(1)} ${(ptA.x - 4.4).toFixed(1)},${ptA.y.toFixed(1)}" />` : `<circle class="cds-marker-dot" data-compass-role="${roleA}" cx="${ptA.x.toFixed(1)}" cy="${ptA.y.toFixed(1)}" r="3.8" />`}`}
         <text class="cds-marker-label" x="${labelPosA.x.toFixed(1)}" y="${labelPosA.y.toFixed(1)}" text-anchor="${labelPosA.anchor}">${escapeXml(shortLabel(displayLabelA, 12))}${ptA.altDeg !== null ? ` ${escapeXml(fmtAltBadge(ptA.altDeg))}` : ""}</text>
       </g>
     `
@@ -936,11 +997,11 @@ export function renderCompassCrossSectionSvg(measurement, options = {}) {
     ? `
       <g class="cds-marker cds-marker--b">
         <line class="cds-drop-line" x1="${ptB.x.toFixed(1)}" y1="${ptB.y.toFixed(1)}" x2="${ptB.x.toFixed(1)}" y2="122" />
-        <circle class="cds-marker-halo cds-marker-pulse" cx="${ptB.x.toFixed(1)}" cy="${ptB.y.toFixed(1)}" r="7.5" style="fill:none">
+        <circle class="cds-marker-halo cds-marker-pulse" data-compass-role="${roleB}" cx="${ptB.x.toFixed(1)}" cy="${ptB.y.toFixed(1)}" r="7.5" style="fill:none">
           <animate attributeName="r" values="7.2;11.4;7.2" dur="3.0s" begin="0.5s" repeatCount="indefinite" />
           <animate attributeName="opacity" values="0.52;0.08;0.52" dur="3.0s" begin="0.5s" repeatCount="indefinite" />
         </circle>
-        ${medallionB || `<circle class="cds-marker-halo" cx="${ptB.x.toFixed(1)}" cy="${ptB.y.toFixed(1)}" r="7.2" /><circle class="cds-marker-dot" cx="${ptB.x.toFixed(1)}" cy="${ptB.y.toFixed(1)}" r="3.8" />`}
+        ${medallionB || `<circle class="cds-marker-halo" data-compass-role="${roleB}" cx="${ptB.x.toFixed(1)}" cy="${ptB.y.toFixed(1)}" r="7.2" />${roleB === "natal" ? `<polygon class="cds-marker-dot" data-compass-role="${roleB}" points="${ptB.x.toFixed(1)},${(ptB.y - 4.4).toFixed(1)} ${(ptB.x + 4.4).toFixed(1)},${ptB.y.toFixed(1)} ${ptB.x.toFixed(1)},${(ptB.y + 4.4).toFixed(1)} ${(ptB.x - 4.4).toFixed(1)},${ptB.y.toFixed(1)}" />` : `<circle class="cds-marker-dot" data-compass-role="${roleB}" cx="${ptB.x.toFixed(1)}" cy="${ptB.y.toFixed(1)}" r="3.8" />`}`}
         <text class="cds-marker-label" x="${labelPosB.x.toFixed(1)}" y="${labelPosB.y.toFixed(1)}" text-anchor="${labelPosB.anchor}">${escapeXml(shortLabel(displayLabelB, 12))}${ptB.altDeg !== null ? ` ${escapeXml(fmtAltBadge(ptB.altDeg))}` : ""}</text>
       </g>
     `
@@ -948,7 +1009,7 @@ export function renderCompassCrossSectionSvg(measurement, options = {}) {
 
   const zenithInsetMarkup = hideZenithInset
     ? ""
-    : buildZenithDiscInsetMarkup(ptA, ptB, effBearing, isAspectHit);
+    : buildZenithDiscInsetMarkup(ptA, ptB, effBearing, isAspectHit, roleA, roleB);
   const horizonAzBarMarkup = buildHorizonAzimuthBarMarkup(effBearing);
 
   return `
@@ -2202,15 +2263,17 @@ export function createDesktopInstruments(deps = {}) {
       };
       const dA = projDot(ptA);
       const dB = projDot(ptB);
+      const dialRoleA = resolveCompassAnchorRole(ptA, labelA);
+      const dialRoleB = resolveCompassAnchorRole(ptB, labelB);
       const parts = [];
       if (dA && dB) {
         parts.push(`<line class="cds-dial-chord${isAspect ? " is-aspect" : ""}" x1="${dA.x.toFixed(1)}" y1="${dA.y.toFixed(1)}" x2="${dB.x.toFixed(1)}" y2="${dB.y.toFixed(1)}" />`);
       }
       if (dA) {
-        parts.push(`<circle class="cds-dial-dot cds-dial-dot--a${dA.below ? " is-below" : ""}" cx="${dA.x.toFixed(1)}" cy="${dA.y.toFixed(1)}" r="2.3" />`);
+        parts.push(`<circle class="cds-dial-dot cds-dial-dot--a is-role-${dialRoleA}${dA.below ? " is-below" : ""}" cx="${dA.x.toFixed(1)}" cy="${dA.y.toFixed(1)}" r="2.3" />`);
       }
       if (dB) {
-        parts.push(`<circle class="cds-dial-dot cds-dial-dot--b${dB.below ? " is-below" : ""}" cx="${dB.x.toFixed(1)}" cy="${dB.y.toFixed(1)}" r="2.3" />`);
+        parts.push(`<circle class="cds-dial-dot cds-dial-dot--b is-role-${dialRoleB}${dB.below ? " is-below" : ""}" cx="${dB.x.toFixed(1)}" cy="${dB.y.toFixed(1)}" r="2.3" />`);
       }
       dotsLayer.innerHTML = parts.join("");
     }
@@ -2373,29 +2436,31 @@ export function createDesktopInstruments(deps = {}) {
             });
           }
 
-          // 2. Point A & Point B cleanly side-by-side on the EXACT same row (no duplicate Separation box!)
+          // 2. Point A & Point B cleanly side-by-side on the EXACT same row (colored strictly by canonical role: Natal=Gold ◆, Live=Cyan ◎, Astronomy=Archival ✦)
+          const roleA = resolveCompassAnchorRole(measurement.astroA, labelA);
           const cellA = formatHorizonCell(labelA, measurement.astroA);
           rows.push({
-            kicker: `\u25C6 A \u00B7 ${labelA}`,
+            kicker: `${compassAnchorRoleSymbol(roleA)} A \u00B7 ${labelA}`,
             value: cellA.primary,
             sub: cellA.secondary,
             tone: cellA.above === true ? "above" : (cellA.above === false ? "below" : "neutral"),
-            slotClass: "cds-metric-item--a",
+            slotClass: `cds-metric-item--a is-role-${roleA}`,
           });
 
+          const roleB = resolveCompassAnchorRole(measurement.astroB, labelB);
           const cellB = formatHorizonCell(labelB, measurement.astroB);
           rows.push({
-            kicker: `\u25CE B \u00B7 ${labelB}`,
+            kicker: `${compassAnchorRoleSymbol(roleB)} B \u00B7 ${labelB}`,
             value: cellB.primary,
             sub: cellB.secondary,
             tone: cellB.above === true ? "above" : (cellB.above === false ? "below" : "neutral"),
-            slotClass: "cds-metric-item--b",
+            slotClass: `cds-metric-item--b is-role-${roleB}`,
           });
 
           for (const r of rows) {
             const item = document.createElement("div");
             const classes = ["cds-metric-item", `cds-metric-item--${r.tone}`];
-            if (r.slotClass) classes.push(r.slotClass);
+            if (r.slotClass) classes.push(...String(r.slotClass).split(/\s+/).filter(Boolean));
             if (r.fullWidth) classes.push("cds-metric-item--full");
             item.className = classes.join(" ");
             item.innerHTML = `
@@ -2406,11 +2471,12 @@ export function createDesktopInstruments(deps = {}) {
             metricsGrid.appendChild(item);
           }
         } else if (anchorEval) {
+          const singleRole = resolveCompassAnchorRole(anchorEval.astroA, singleLabel);
           const cellSingle = formatHorizonCell(singleLabel, anchorEval.astroA);
           const item = document.createElement("div");
-          item.className = `cds-metric-item cds-metric-item--full ${effSlot === "B" ? "cds-metric-item--b" : "cds-metric-item--a"}`;
+          item.className = `cds-metric-item cds-metric-item--full ${effSlot === "B" ? "cds-metric-item--b" : "cds-metric-item--a"} is-role-${singleRole}`;
           item.innerHTML = `
-            <span class="cds-metric-kicker">${effSlot === "B" ? "\u25CE B" : "\u25C6 A"} \u00B7 ${escapeXml(singleLabel)}</span>
+            <span class="cds-metric-kicker">${compassAnchorRoleSymbol(singleRole)} ${effSlot} \u00B7 ${escapeXml(singleLabel)}</span>
             <strong class="cds-metric-val">${escapeXml(cellSingle.primary)}</strong>
             <span class="cds-metric-sub">${escapeXml(cellSingle.secondary)}</span>
           `;
@@ -3098,7 +3164,7 @@ export function createDesktopInstruments(deps = {}) {
           <button type="button" class="sm-close-btn" aria-label="Close Saved Moments" title="Close">&times;</button>
         </header>
         <div class="sm-capture-bar sm-capture-bar--stacked">
-          <input type="text" class="sm-title-input" maxlength="72" placeholder="Name this sky (optional)\u2026" aria-label="Optional title for saved sky moment" />
+          <input id="desktop-moment-title-input" name="momentTitle" type="text" class="sm-title-input" maxlength="72" autocomplete="off" placeholder="Name this sky (optional)\u2026" aria-label="Optional title for saved sky moment" />
           <div class="sm-capture-actions">
             <button id="btn-save-sky-moment" type="button" class="sm-save-btn">Save This Sky</button>
             <button id="btn-open-shop-from-saved" type="button" class="sm-print-btn" title="Open this exact sky in the Celestial Shop">Print Now &rarr;</button>
@@ -3495,7 +3561,7 @@ export function createDesktopInstruments(deps = {}) {
       const isBirth = busState.activeMode === "birth";
       const layers = busState.layers || null;
       const livePlanetsOn = layers
-        ? (isBirth ? Boolean(layers.showCyanMarkers) : Boolean(layers.showMyAspectsOnSky && layers.showCyanMarkers))
+        ? Boolean(layers.showMyAspectsOnSky && layers.showCyanMarkers)
         : uiState.showLivePlanets;
       const natalGoldOn = layers
         ? Boolean(layers.showMyAspectsOnSky && layers.showGoldMarkers)

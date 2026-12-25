@@ -319,7 +319,7 @@ function wrapSigned180Finite(d) {
 function jdUtcToIsoUtc(jdUtc) {
   const jd = toFiniteNumberOrNull(jdUtc);
   if (jd === null) return null;
-  const d = new Date((jd - UNIX_EPOCH_JD) * MS_PER_DAY);
+  const d = new Date(Math.round((jd - UNIX_EPOCH_JD) * MS_PER_DAY));
   if (!Number.isFinite(d.getTime())) return null;
   return d.toISOString().replace(/\.\d{3}Z$/, "Z");
 }
@@ -396,7 +396,7 @@ function normalizeIanaOffsetToken(rawTzName) {
 
 function formatWithIanaTz(jdUtc, ianaTz) {
   if (typeof ianaTz !== "string" || !ianaTz.trim()) return null;
-  const dateObj = new Date((jdUtc - UNIX_EPOCH_JD) * MS_PER_DAY);
+  const dateObj = new Date(Math.round((jdUtc - UNIX_EPOCH_JD) * MS_PER_DAY));
   if (!Number.isFinite(dateObj.getTime())) return null;
   try {
     const isAncient = dateObj.getUTCFullYear() <= 0;
@@ -3476,6 +3476,7 @@ function buildLiveMomentPayload({
           aboveHorizon: moonHz?.aboveHorizon ?? null,
         }
       : null,
+    observerAvailable: toFiniteNumberOrNull(obsLatDeg) !== null && Boolean(skyState),
     observerAsc,
     observerMc,
     tightestApplying: tightestApplying
@@ -4101,19 +4102,22 @@ export function computeMultiHorizonReading({
     ? Boolean(resolvedNatalChart?.timeUnknown || !resolvedNatalChart?.risingSign)
     : false;
 
-  // Global mode NEVER inherits birthProfile coordinates or timezone!
+  // Law 1 & Law 2: Global mode NEVER inherits birthProfile coordinates or timezone,
+  // and NEVER fabricates (0, 0) Null Island observer geometry when coordinates are absent.
+  // Callers who legitimately pass numeric `0` are preserved by `toFiniteNumberOrNull`.
   const obsLatDeg = normMode === "global"
-    ? (toFiniteNumberOrNull(latDeg) ?? toFiniteNumberOrNull(skyState?.latDeg) ?? 0)
+    ? (toFiniteNumberOrNull(latDeg) ?? toFiniteNumberOrNull(skyState?.latDeg) ?? null)
     : (toFiniteNumberOrNull(latDeg) ??
         toFiniteNumberOrNull(skyState?.latDeg) ??
         toFiniteNumberOrNull(resolvedProfile?.latDeg) ??
         DEFAULT_BIRTH_PROFILE.latDeg);
   const obsLonDeg = normMode === "global"
-    ? (toFiniteNumberOrNull(lonDeg) ?? toFiniteNumberOrNull(skyState?.lonDeg) ?? 0)
+    ? (toFiniteNumberOrNull(lonDeg) ?? toFiniteNumberOrNull(skyState?.lonDeg) ?? null)
     : (toFiniteNumberOrNull(lonDeg) ??
         toFiniteNumberOrNull(skyState?.lonDeg) ??
         toFiniteNumberOrNull(resolvedProfile?.lonDeg) ??
         DEFAULT_BIRTH_PROFILE.lonDeg);
+  const hasObserverCoords = obsLatDeg !== null && obsLonDeg !== null;
 
   const skyTzFromMin = formatTzOffsetFromMin(toFiniteNumberOrNull(skyState?.timeState?.tzOffsetMin));
   const rawTz =
@@ -4133,30 +4137,38 @@ export function computeMultiHorizonReading({
   const startJdUtc = resolveStartJdUtc(observationDate, skyState);
 
   const skyJd = toFiniteNumberOrNull(skyState?.timeState?.jdUtc);
-  const canReuseSky =
+  const skyLat = toFiniteNumberOrNull(skyState?.latDeg);
+  const skyLon = toFiniteNumberOrNull(skyState?.lonDeg);
+  const canReuseSky = Boolean(
+    hasObserverCoords &&
     skyState &&
     skyJd !== null &&
+    skyLat !== null &&
+    skyLon !== null &&
     Math.abs(skyJd - startJdUtc) < 1e-4 &&
-    Math.abs((toFiniteNumberOrNull(skyState.latDeg) ?? 999) - obsLatDeg) < 0.05 &&
-    Math.abs((toFiniteNumberOrNull(skyState.lonDeg) ?? 999) - obsLonDeg) < 0.05;
+    Math.abs(skyLat - obsLatDeg) < 0.05 &&
+    Math.abs(skyLon - obsLonDeg) < 0.05
+  );
 
   const activeSkyState = canReuseSky
     ? skyState
-    : computeSkyState(
-        {
-          jdUtc: startJdUtc,
-          latDeg: obsLatDeg,
-          lonDeg: obsLonDeg,
-          tzOffsetStr: effectiveTz,
-          includeGreatCircles: false,
-          includeGraticule: false,
-          skipStarCounts: true,
-        },
-        catalogs
-      );
+    : (hasObserverCoords
+        ? computeSkyState(
+            {
+              jdUtc: startJdUtc,
+              latDeg: obsLatDeg,
+              lonDeg: obsLonDeg,
+              tzOffsetStr: effectiveTz,
+              includeGreatCircles: false,
+              includeGraticule: false,
+              skipStarCounts: true,
+            },
+            catalogs
+          )
+        : null);
 
   const asOfTs = buildTimestamp(startJdUtc, startJdUtc, effectiveTz, effectiveIanaTz);
-  const hemisphere = obsLatDeg < 0 ? "southern" : "northern";
+  const hemisphere = obsLatDeg === null ? null : (obsLatDeg < 0 ? "southern" : "northern");
   const asOf = {
     jdUtc: startJdUtc,
     isoUtc: asOfTs.isoUtc,
@@ -4169,6 +4181,7 @@ export function computeMultiHorizonReading({
     latDeg: obsLatDeg,
     lonDeg: obsLonDeg,
     hemisphere,
+    observerAvailable: hasObserverCoords,
   };
 
   const sect = normMode === "personal" ? computeHellenisticSect(resolvedNatalChart) : null;

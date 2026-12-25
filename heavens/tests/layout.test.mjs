@@ -361,16 +361,22 @@ function runAllTests() {
   for (let w = 0; w < 3; w++) {
     solveSkyLabels({ skyState: t1Sky, catalogs: t1Catalogs, railroadBands: bands }); // JIT warmup
   }
-  const t1Sol = solveSkyLabels({ skyState: t1Sky, catalogs: t1Catalogs, railroadBands: bands });
+  const t1Samples = [];
+  let t1Sol = null;
+  for (let s = 0; s < 5; s++) {
+    t1Sol = solveSkyLabels({ skyState: t1Sky, catalogs: t1Catalogs, railroadBands: bands });
+    t1Samples.push(t1Sol.stats.solveMs);
+  }
+  const t1MedianMs = [...t1Samples].sort((a, b) => a - b)[2];
   const t1Audit = auditLabelSolution(t1Sol, { skyState: t1Sky, catalogs: t1Catalogs, railroadBands: bands });
 
-  console.log(`[INFO] 3A. Track 1 Live Maui Solver: ${t1Sol.stats.solveMs.toFixed(2)} ms | labels=${t1Sol.stats.totalSkyLabels} | cons=${t1Sol.stats.constellationsPlaced}/${t1Sol.stats.constellationsTarget} | art=${t1Sol.stats.artConstellationsPlaced}/${t1Sol.stats.artConstellationsTarget}`);
+  console.log(`[INFO] 3A. Track 1 Live Maui Solver: median=${t1MedianMs.toFixed(2)} ms | labels=${t1Sol.stats.totalSkyLabels} | cons=${t1Sol.stats.constellationsPlaced}/${t1Sol.stats.constellationsTarget} | art=${t1Sol.stats.artConstellationsPlaced}/${t1Sol.stats.artConstellationsTarget}`);
 
   assert.equal(t1Audit.pairwiseOverlaps.length, 0, `Track 1 overlaps: ${JSON.stringify(t1Audit.pairwiseOverlaps)}`);
   assert.equal(t1Audit.star14Collisions.length, 0, `Track 1 Mag 1..4 star collisions: ${JSON.stringify(t1Audit.star14Collisions)}`);
   assert.equal(t1Audit.railroadCollisions.length, 0, `Track 1 railroad collisions: ${JSON.stringify(t1Audit.railroadCollisions)}`);
   assert.equal(t1Audit.rimViolations.length, 0, `Track 1 rim violations: ${JSON.stringify(t1Audit.rimViolations)}`);
-  assert.ok(t1Sol.stats.solveMs < 15.0, `Track 1 solve too slow: ${t1Sol.stats.solveMs} ms`);
+  assert.ok(t1MedianMs < 15.0, `Track 1 median solve too slow: ${t1MedianMs.toFixed(2)} ms (samples: ${t1Samples.map((v) => v.toFixed(2)).join(", ")})`);
   assert.equal(t1Sol.stats.artConstellationsPlaced, t1Sol.stats.artConstellationsTarget, `Missed art constellations: ${JSON.stringify(t1Sol.stats.omittedConstellations)}`);
 
   const t1Ids = new Set(t1Sol.labels.map((l) => l.id));

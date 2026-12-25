@@ -27,7 +27,12 @@ import {
   computePluto,
   trueObliquityDeg,
 } from "../ephemeris/ephemeris.js";
-import { COMPASS_ASPECTS, toFiniteNumberOrNull } from "../ephemeris/compass-engine.js";
+import {
+  COMPASS_ASPECTS,
+  findCompassAspectForDelta,
+  getAspectTone,
+  toFiniteNumberOrNull,
+} from "../ephemeris/compass-engine.js";
 
 // Bounded memoization caches for 60fps SVG sync loop (avoids redundant 3x ELP/angle trig per frame)
 const _memoLunarNodesCache = new Map();
@@ -638,6 +643,25 @@ function shortBodyName(raw, fallback = "Planet") {
 
 function classifyAspect(aspectName, fallbackAngleDeg) {
   const k = normalizeKey(aspectName);
+  const validFallbackAngle = toFiniteNumberOrNull(fallbackAngleDeg);
+
+  // Explicit neutral / astronomical non-aspect markers NEVER get invented into astrological aspects
+  if (
+    k === "skyangle" ||
+    k === "liveskyangle" ||
+    k === "celestialseparation" ||
+    k === "fixedskyarc" ||
+    k === "noexactaspect" ||
+    k === "skygeometry"
+  ) {
+    return {
+      key: "SkyAngle",
+      label: "SKY ANGLE",
+      nominalDeg: null,
+      tone: "neutral",
+    };
+  }
+
   // Check minor aspects BEFORE major substrings so "semisextile" != "sextile" and "semisquare" != "square"
   if (k.includes("semisext") || k === "30") {
     return { key: "Semisextile", label: "SEMISEXTILE", nominalDeg: 30, tone: "flow" };
@@ -676,24 +700,39 @@ function classifyAspect(aspectName, fallbackAngleDeg) {
     return { key: "Retrograde", label: "RETROGRADE", nominalDeg: null, tone: "tension" };
   }
 
-  // Fallback by nearest aspect angle if numeric angle supplied
-  const validFallbackAngle = toFiniteNumberOrNull(fallbackAngleDeg);
+  // Law 4 SSOT: delegate strictly to `findCompassAspectForDelta` from compass-engine.js.
+  // Never fabricate an aspect with loose ±15° buckets; unmatched separations render as neutral "SKY ANGLE".
   if (validFallbackAngle !== null) {
-    const a = Math.abs(validFallbackAngle);
-    if (a < 15) return { key: "Conjunction", label: "CONJUNCTION", nominalDeg: 0, tone: "fusion" };
-    if (Math.abs(a - 30) <= 3) return { key: "Semisextile", label: "SEMISEXTILE", nominalDeg: 30, tone: "flow" };
-    if (Math.abs(a - 45) <= 3) return { key: "Semisquare", label: "SEMISQUARE", nominalDeg: 45, tone: "tension" };
-    if (Math.abs(a - 60) < 15) return { key: "Sextile", label: "SEXTILE", nominalDeg: 60, tone: "flow" };
-    if (Math.abs(a - 72) <= 3) return { key: "Quintile", label: "QUINTILE", nominalDeg: 72, tone: "flow" };
-    if (Math.abs(a - 90) < 15) return { key: "Square", label: "SQUARE", nominalDeg: 90, tone: "tension" };
-    if (Math.abs(a - 120) < 15) return { key: "Trine", label: "TRINE", nominalDeg: 120, tone: "flow" };
-    if (Math.abs(a - 135) <= 3) return { key: "Sesquiquadrate", label: "SESQUISQUARE", nominalDeg: 135, tone: "tension" };
-    if (Math.abs(a - 150) <= 3.5) return { key: "Quincunx", label: "QUINCUNX", nominalDeg: 150, tone: "tension" };
-    if (Math.abs(a - 180) < 15) return { key: "Opposition", label: "OPPOSITION", nominalDeg: 180, tone: "tension" };
+    const evalRes = findCompassAspectForDelta(Math.abs(validFallbackAngle));
+    const matched = evalRes?.match || null;
+    if (matched) {
+      const canonicalTone = getAspectTone(matched.name);
+      const svgTone = canonicalTone === "focus" ? "fusion" : (canonicalTone || "flow");
+      const keyNorm = matched.name.replace(/[-\s]+/g, "");
+      const labelUpper = matched.name === "Sesquiquadrate"
+        ? "SESQUISQUARE"
+        : matched.name.replace(/[-\s]+/g, "").toUpperCase();
+      return {
+        key: keyNorm === "SemiSextile" ? "Semisextile" : (keyNorm === "SemiSquare" ? "Semisquare" : keyNorm),
+        label: labelUpper,
+        nominalDeg: matched.angle,
+        tone: svgTone,
+      };
+    }
+    return {
+      key: "SkyAngle",
+      label: "SKY ANGLE",
+      nominalDeg: null,
+      tone: "neutral",
+    };
   }
 
-  const clean = String(aspectName || "ASPECT").trim().toUpperCase().slice(0, 12);
-  return { key: "Custom", label: clean, nominalDeg: validFallbackAngle !== null ? Math.round(Math.abs(validFallbackAngle)) : null, tone: "flow" };
+  return {
+    key: "SkyAngle",
+    label: "SKY ANGLE",
+    nominalDeg: null,
+    tone: "neutral",
+  };
 }
 
 function renderMiniGlyph(paths24, cx, cy, glyphSize, color, opacity = 1) {
@@ -890,6 +929,10 @@ export function svgAspectGeometryWheel({
   natalLonDeg = null,
   natalSign = "",
   natalIsLive = false,
+  isNatal = false,
+  isLive = null,
+  kind = "",
+  liveTransitSync = null,
   aspectName = "",
   angleDeg = null,
   orbDeg = null,
@@ -921,12 +964,35 @@ export function svgAspectGeometryWheel({
   const validNatalLon = toFiniteNumberOrNull(natalLonDeg);
   const hasTransit = validTransitLon !== null;
   const hasNatal = validNatalLon !== null;
-  const mode = hasTransit && hasNatal ? "aspect" : hasTransit ? "single" : "natal";
+  const isSingleNatalFromNatalSlot = Boolean(!hasTransit && hasNatal && (natalBodyKey || natalLabel));
+  const mode = hasTransit && hasNatal
+    ? "aspect"
+    : (hasTransit || isSingleNatalFromNatalSlot)
+      ? "single"
+      : "natal";
 
-  const tLon = hasTransit ? mod360(validTransitLon) : null;
-  const nLon = hasNatal ? mod360(validNatalLon) : null;
-  const tZod = hasTransit ? zodiacFromLon(tLon) : null;
-  const nZod = hasNatal ? zodiacFromLon(nLon) : null;
+  const isSingleNatalExplicit = Boolean(
+    isNatal === true ||
+    String(kind || "").trim().toLowerCase() === "natal" ||
+    liveTransitSync === false ||
+    /^(?:natal|birth)\s+/i.test(String(transitBody || "").trim())
+  );
+  const isSingleNatal = mode === "single"
+    ? (isLive === true ? false : (isSingleNatalExplicit || isSingleNatalFromNatalSlot))
+    : false;
+
+  const singleBodyName = isSingleNatalFromNatalSlot
+    ? (natalBodyKey || natalLabel || "")
+    : (transitBody || natalBodyKey || natalLabel || "");
+  const singleSignName = isSingleNatalFromNatalSlot ? natalSign : transitSign;
+  const singleRxFlag = isSingleNatalFromNatalSlot ? Boolean(natalIsRetrograde) : Boolean(isRetrograde);
+
+  const tLon = hasTransit
+    ? mod360(validTransitLon)
+    : (isSingleNatalFromNatalSlot ? mod360(validNatalLon) : null);
+  const nLon = hasNatal && !isSingleNatalFromNatalSlot ? mod360(validNatalLon) : null;
+  const tZod = tLon !== null ? zodiacFromLon(tLon) : null;
+  const nZod = nLon !== null ? zodiacFromLon(nLon) : null;
 
   const dialGradId = uid("wheel-dial");
   const rimGradId = uid("wheel-rim");
@@ -952,8 +1018,8 @@ export function svgAspectGeometryWheel({
   const aspectSoftColor = isTension ? PALETTE.amber : PALETTE.gold;
 
   // Coordinates for active points
-  const tPt = hasTransit ? lonToPoint(CX, CY, mode === "single" ? 66.5 : R_TRANSIT, tLon, anchorLon) : null;
-  const nPt = hasNatal ? lonToPoint(CX, CY, R_NATAL, nLon, anchorLon) : null;
+  const tPt = tLon !== null ? lonToPoint(CX, CY, mode === "single" ? 66.5 : R_TRANSIT, tLon, anchorLon) : null;
+  const nPt = nLon !== null ? lonToPoint(CX, CY, R_NATAL, nLon, anchorLon) : null;
 
   // Non-degenerate chord gradient endpoints in viewBox coordinates
   let chordX1 = CX - 40;
@@ -1008,7 +1074,9 @@ export function svgAspectGeometryWheel({
       glyphColor = PALETTE.goldBright;
       glyphOpacity = 1;
     } else if (isTransitSign) {
-      glyphColor = isRetrograde && mode === "single" ? PALETTE.cinnabarLight : PALETTE.cyan;
+      glyphColor = mode === "single" && singleRxFlag
+        ? PALETTE.cinnabarLight
+        : (isSingleNatal ? PALETTE.goldBright : PALETTE.cyan);
       glyphOpacity = 0.98;
     } else if (isNatalSign) {
       glyphColor = PALETTE.goldBright;
@@ -1255,11 +1323,13 @@ export function svgAspectGeometryWheel({
     calloutMarkup = pills.map((b) => renderCalloutPill(b, CX, CY, anchorLon)).join("");
   } else if (mode === "single") {
     // Single placement or retrograde-in-sign mode
+    // Strictly distinguish Natal (Natal Gold) vs Live (Live Cyan) placements!
     const signStart = tZod.index * 30;
-    const effSingleRx = Boolean(isRetrograde) && !isLuminary(transitBody);
+    const effSingleRx = Boolean(singleRxFlag) && !isLuminary(singleBodyName);
+    const singleBaseColor = isSingleNatal ? PALETTE.goldBright : PALETTE.cyan;
     const wedgeAccent = effSingleRx ? PALETTE.cinnabar : PALETTE.goldBright;
-    const nodeAccent = effSingleRx ? PALETTE.cinnabar : PALETTE.cyan;
-    const nodeHalo = effSingleRx ? rxHaloId : cyanHaloId;
+    const nodeAccent = effSingleRx ? PALETTE.cinnabar : singleBaseColor;
+    const nodeHalo = effSingleRx ? rxHaloId : (isSingleNatal ? goldHaloId : cyanHaloId);
 
     const zodiacBandHighlight = zodiacAnnulusPath(CX, CY, R_ZOD_IN, R_RIM_IN, signStart, 30, anchorLon);
     const innerWedgeHighlight = zodiacAnnulusPath(CX, CY, 25, R_ZOD_IN, signStart, 30, anchorLon);
@@ -1271,7 +1341,7 @@ export function svgAspectGeometryWheel({
     // Always emitted for non-luminaries (hidden via display/visibility when Direct) so scrubbing across
     // a retrograde station transitions cleanly in BOTH directions!
     let rxWedgeArrow = "";
-    if (!isLuminary(transitBody)) {
+    if (!isLuminary(singleBodyName)) {
       const rxG = buildSingleRxWedgeGeom(tLon, CX, CY, anchorLon);
       rxWedgeArrow = `
         <g class="agi-retro-wedge-arc" visibility="${effSingleRx ? "visible" : "hidden"}" opacity="${effSingleRx ? "1" : "0"}"${effSingleRx ? "" : ' display="none"'}>
@@ -1281,16 +1351,16 @@ export function svgAspectGeometryWheel({
           <path class="agi-rx-wedge-back" d="${rxG.rxBackD}" fill="none" stroke="${PALETTE.cinnabar}" stroke-width="1.55" stroke-linecap="round"/>
           <polyline class="agi-rx-wedge-chevron" points="${rxG.chevronPts}" fill="none" stroke="${PALETTE.cinnabarLight}" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
           <polygon class="agi-anim-station-rx" points="${rxG.stRxPts}" fill="${PALETTE.cinnabar}" stroke="${PALETTE.parchment}" stroke-width="0.65"/>
-          <polygon class="agi-anim-station-dir" points="${rxG.stDirPts}" fill="${PALETTE.cyan}" stroke="${PALETTE.parchment}" stroke-width="0.65"/>
+          <polygon class="agi-anim-station-dir" points="${rxG.stDirPts}" fill="${singleBaseColor}" stroke="${PALETTE.parchment}" stroke-width="0.65"/>
         </g>
       `;
     }
 
-    const bodyKey = resolveBodyKey(transitBody);
+    const bodyKey = resolveBodyKey(singleBodyName);
     const centerEmblem = effSingleRx
       ? renderMiniGlyph(MINI_BODY_PATHS_24.Retrograde, CX, CY - 7.4, 16.5, PALETTE.cinnabar, 0.96)
-      : renderMiniGlyph(MINI_BODY_PATHS_24[bodyKey] || MINI_BODY_PATHS_24.Sun, CX, CY - 7.8, 16.5, PALETTE.cyan, 0.96);
-    const tAbbr = resolveSignAbbr(transitSign, tLon);
+      : renderMiniGlyph(MINI_BODY_PATHS_24[bodyKey] || MINI_BODY_PATHS_24.Sun, CX, CY - 7.8, 16.5, singleBaseColor, 0.96);
+    const tAbbr = resolveSignAbbr(singleSignName, tLon);
 
     const centerBadge = `
       <g class="agi-center-badge">
@@ -1313,10 +1383,10 @@ export function svgAspectGeometryWheel({
         <path class="agi-anim-sector" d="${innerWedgeHighlight}" fill="url(#${sectorGradId})" opacity="0.78"/>
         ${rxWedgeArrow}
       </g>
-      <path class="agi-anim-single-sweep" d="${singleSweepD}" fill="none" stroke="${PALETTE.cyan}" stroke-width="1.8" stroke-opacity="0.84" stroke-linecap="round"${effSingleRx ? ' display="none"' : ""}/>
+      <path class="agi-anim-single-sweep" d="${singleSweepD}" fill="none" stroke="${singleBaseColor}" stroke-width="1.8" stroke-opacity="0.84" stroke-linecap="round"${effSingleRx ? ' display="none"' : ""}/>
       <line class="agi-anim-leg-transit" x1="${CX}" y1="${CY}" x2="${fmt(pRim.x)}" y2="${fmt(pRim.y)}" stroke="${nodeAccent}" stroke-width="0.8" stroke-dasharray="2.2 2.0" stroke-opacity="0.72"/>
       <line class="agi-anim-transit-tick" x1="${fmt(pTick.x)}" y1="${fmt(pTick.y)}" x2="${fmt(pRim.x)}" y2="${fmt(pRim.y)}" stroke="${nodeAccent}" stroke-width="1.6"/>
-      <g class="agi-node agi-node--single">
+      <g class="agi-node agi-node--single${isSingleNatal ? " agi-node--natal" : ""}">
         <circle class="agi-anim-transit-wave" cx="${fmt(tPt.x)}" cy="${fmt(tPt.y)}" r="7.2" fill="none" stroke="${nodeAccent}" stroke-width="0.95" stroke-opacity="0"/>
         <circle class="agi-anim-transit-ring" cx="${fmt(tPt.x)}" cy="${fmt(tPt.y)}" r="8.8" fill="none" stroke="${nodeAccent}" stroke-width="0.72" stroke-opacity="0.58"/>
         <circle class="agi-anim-transit-halo" cx="${fmt(tPt.x)}" cy="${fmt(tPt.y)}" r="11.6" fill="url(#${nodeHalo})"/>
@@ -1326,10 +1396,10 @@ export function svgAspectGeometryWheel({
       ${centerBadge}
     `;
 
-    const tName = shortBodyName(transitBody, "Planet");
+    const tName = shortBodyName(singleBodyName, "Planet");
     const pillText = `${tName} · ${tZod.deg}° ${tAbbr}`;
     const pills = layoutCalloutPills(
-      [{ role: "transit", text: pillText, accent: nodeAccent, node: tPt, lon: tLon, showRx: effSingleRx }],
+      [{ role: isSingleNatal ? "natal" : "transit", text: pillText, accent: nodeAccent, node: tPt, lon: tLon, showRx: effSingleRx }],
       CX,
       CY
     );
@@ -1442,10 +1512,16 @@ export function svgAspectGeometryWheel({
 
   const effectiveAnchorLocked = anchorLocked != null
     ? String(anchorLocked)
-    : ((mode === "natal" || (mode === "aspect" && !isLiveSecondary)) && !isNoonOrUnknownAsc ? "natal" : "");
-  const cls = joinClasses("agi-svg", "agi-aspect-wheel", `agi-aspect-wheel--${mode}`, className);
+    : ((mode === "natal" || isSingleNatal || (mode === "aspect" && !isLiveSecondary)) && !isNoonOrUnknownAsc ? "natal" : "");
+  const cls = joinClasses("agi-svg", "agi-aspect-wheel", `agi-aspect-wheel--${mode}`, isSingleNatal ? "agi-aspect-wheel--single-natal" : "", className);
+  const attrTransitLon = isSingleNatal ? "" : (tLon != null ? tLon.toFixed(4) : "");
+  const attrTransitBody = isSingleNatal ? "" : (transitBody || "");
+  const attrNatalLon = isSingleNatal ? (tLon != null ? tLon.toFixed(4) : "") : (nLon != null ? nLon.toFixed(4) : "");
+  const attrNatalBody = isSingleNatal ? (natalBodyKey || singleBodyName || "") : (natalBodyKey || "");
+  const attrSingleRole = mode === "single" ? (isSingleNatal ? "natal" : "live") : "";
+  const goldHaloPt = nPt || (isSingleNatal ? tPt : null);
 
-  return `<svg class="${escAttr(cls)}" viewBox="0 0 260 260" width="${size}" height="${size}" role="img" aria-label="Celestial zodiac aspect geometry wheel" focusable="false" data-agi-mode="${escAttr(mode)}" data-agi-anchor-lon="${anchorLon.toFixed(4)}" data-agi-anchor-locked="${escAttr(effectiveAnchorLocked)}" data-agi-time-unknown="${isNoonOrUnknownAsc ? "1" : "0"}" data-agi-transit-lon="${tLon != null ? tLon.toFixed(4) : ""}" data-agi-natal-lon="${nLon != null ? nLon.toFixed(4) : ""}" data-agi-natal-body="${escAttr(natalBodyKey || "")}" data-agi-natal-is-live="${isLiveSecondary ? "1" : "0"}" data-agi-natal-is-rx="${natalIsRetrograde ? "1" : "0"}" data-agi-aspect-key="${aspectMeta ? escAttr(aspectMeta.key) : ""}" data-agi-aspect-tone="${aspectMeta ? escAttr(aspectMeta.tone) : ""}" data-agi-is-rx="${isRetrograde ? "1" : "0"}" data-agi-transit-body="${escAttr(transitBody || "")}" data-agi-sign-start="${tZod ? String(tZod.index * 30) : ""}" data-agi-sign-name="${tZod ? escAttr(tZod.key.toUpperCase()) : ""}">
+  return `<svg class="${escAttr(cls)}" viewBox="0 0 260 260" width="${size}" height="${size}" role="img" aria-label="Celestial zodiac aspect geometry wheel" focusable="false" data-agi-mode="${escAttr(mode)}" data-agi-single-role="${escAttr(attrSingleRole)}" data-agi-anchor-lon="${anchorLon.toFixed(4)}" data-agi-anchor-locked="${escAttr(effectiveAnchorLocked)}" data-agi-time-unknown="${isNoonOrUnknownAsc ? "1" : "0"}" data-agi-transit-lon="${attrTransitLon}" data-agi-natal-lon="${attrNatalLon}" data-agi-natal-body="${escAttr(attrNatalBody)}" data-agi-natal-is-live="${isLiveSecondary ? "1" : "0"}" data-agi-natal-is-rx="${(isSingleNatal ? singleRxFlag : natalIsRetrograde) ? "1" : "0"}" data-agi-aspect-key="${aspectMeta ? escAttr(aspectMeta.key) : ""}" data-agi-aspect-tone="${aspectMeta ? escAttr(aspectMeta.tone) : ""}" data-agi-is-rx="${singleRxFlag ? "1" : "0"}" data-agi-transit-body="${escAttr(attrTransitBody)}" data-agi-sign-start="${tZod ? String(tZod.index * 30) : ""}" data-agi-sign-name="${tZod ? escAttr(tZod.key.toUpperCase()) : ""}">
   <defs>
     <radialGradient id="${dialGradId}" gradientUnits="userSpaceOnUse" cx="${CX}" cy="${CY}" r="${R_RIM_OUT}">
       <stop offset="0%" stop-color="${PALETTE.dialInner}" stop-opacity="0.98"/>
@@ -1472,7 +1548,7 @@ export function svgAspectGeometryWheel({
       <stop offset="55%" stop-color="${PALETTE.cyanSoft}" stop-opacity="0.22"/>
       <stop offset="100%" stop-color="${PALETTE.cyan}" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient class="agi-anim-gold-halo-grad" id="${goldHaloId}" gradientUnits="userSpaceOnUse" cx="${fmt(nPt ? nPt.x : CX)}" cy="${fmt(nPt ? nPt.y : CY)}" r="10">
+    <radialGradient class="agi-anim-gold-halo-grad" id="${goldHaloId}" gradientUnits="userSpaceOnUse" cx="${fmt(goldHaloPt ? goldHaloPt.x : CX)}" cy="${fmt(goldHaloPt ? goldHaloPt.y : CY)}" r="10">
       <stop offset="0%" stop-color="${PALETTE.goldBright}" stop-opacity="0.65"/>
       <stop offset="55%" stop-color="${PALETTE.gold}" stop-opacity="0.22"/>
       <stop offset="100%" stop-color="${PALETTE.gold}" stop-opacity="0"/>
@@ -2117,6 +2193,8 @@ export function syncAspectGeometryWheel(containerEl, syncCtx = {}) {
   const transitBody = svgEl.getAttribute("data-agi-transit-body") || "";
   const natalBody = svgEl.getAttribute("data-agi-natal-body") || "";
   const natalIsLive = svgEl.getAttribute("data-agi-natal-is-live") === "1";
+  const singleRole = svgEl.getAttribute("data-agi-single-role") || "";
+  const isSingleNatal = mode === "single" && (singleRole === "natal" || (!transitBody && Boolean(natalBody)));
   const signStartRaw = toFiniteNumberOrNull(svgEl.getAttribute("data-agi-sign-start"));
   const baseAnchorLon = anchorLonRaw ?? (baseNatalLon ?? 0);
   const signStart = signStartRaw;
@@ -2124,7 +2202,7 @@ export function syncAspectGeometryWheel(containerEl, syncCtx = {}) {
   const demo = syncCtx.demoState || null;
   const nowSec = toFiniteNumberOrNull(syncCtx.nowSec) ?? 0;
   const anchorLockedAttr = svgEl.dataset?.anchorLocked || svgEl.dataset?.agiAnchorLocked || svgEl.getAttribute("data-agi-anchor-locked") || "";
-  const isAnchorLockedNatal = anchorLockedAttr === "natal" || syncCtx.mode === "natal-transit" || mode === "natal";
+  const isAnchorLockedNatal = anchorLockedAttr === "natal" || syncCtx.mode === "natal-transit" || mode === "natal" || isSingleNatal;
   const isNoonChart = svgEl.getAttribute("data-agi-time-unknown") === "1" || svgEl.dataset?.agiTimeUnknown === "1";
   const isLiveMode = syncCtx.liveTransitSync !== false && syncCtx.mode !== "birth";
   const shouldRotateAnchor = isLiveMode && !isAnchorLockedNatal && !isNoonChart;
@@ -2658,10 +2736,12 @@ export function syncAspectGeometryWheel(containerEl, syncCtx = {}) {
   }
 
   // Single-body mode (Retrograde-in-Sign OR Natal/Live Placement degree sweep!)
-  if (mode === "single" && tLon !== null) {
-    const singleIsRx = liveTransitIsRx;
-    const tZodLive = zodiacFromLon(tLon);
-    const effSignStart = hasLiveTransitPlanet
+  const singleLon = isSingleNatal ? (baseNatalLon ?? baseTransitLon) : tLon;
+  if (mode === "single" && singleLon !== null) {
+    const singleIsRx = isSingleNatal ? baseNatalIsRx : liveTransitIsRx;
+    const singleBaseColor = isSingleNatal ? PALETTE.goldBright : PALETTE.cyan;
+    const tZodLive = zodiacFromLon(singleLon);
+    const effSignStart = (!isSingleNatal && hasLiveTransitPlanet)
       ? tZodLive.index * 30
       : (signStart !== null ? signStart : tZodLive.index * 30);
     // Paths inside `.agi-single-rotatable` live in the `rotBase` frame so they rotate cleanly with the wheel
@@ -2681,20 +2761,25 @@ export function syncAspectGeometryWheel(containerEl, syncCtx = {}) {
     if (nodes.sector) {
       nodes.sector.setAttribute("d", zodiacAnnulusPath(CX, CY, 25, R_ZOD_IN, effSignStart, 30, singleFrameAnchor));
     }
-    if (nodes.singleDeg && hasLiveTransitPlanet) {
+    if (nodes.singleDeg && !isSingleNatal && hasLiveTransitPlanet) {
       const nextDegStr = `${tZodLive.deg}\u00b0 ${tZodLive.abbr}`;
       if (nodes.singleDeg.textContent !== nextDegStr) {
         nodes.singleDeg.textContent = nextDegStr;
       }
     }
-    updateCalloutLeader(nodes.calloutTransit, nodes.calloutTransitLeader, nodes.calloutTransitRimDot, tLon, effAnchorLon, CX, CY);
-    if (nodes.calloutTransitLabel && hasLiveTransitPlanet && transitBody) {
-      const nextTransitTxt = `${shortBodyName(transitBody, "Body")} \u00b7 ${tZodLive.deg}\u00b0 ${tZodLive.abbr}`;
-      if (nodes.calloutTransitLabel.textContent !== nextTransitTxt) {
-        nodes.calloutTransitLabel.textContent = nextTransitTxt;
+    if (isSingleNatal) {
+      updateCalloutLeader(nodes.calloutNatal, nodes.calloutNatalLeader, nodes.calloutNatalRimDot, singleLon, effAnchorLon, CX, CY);
+      syncCalloutRx(nodes.calloutNatalRx, nodes.calloutNatalPillBg, nodes.calloutNatalLabel, singleIsRx);
+    } else {
+      updateCalloutLeader(nodes.calloutTransit, nodes.calloutTransitLeader, nodes.calloutTransitRimDot, singleLon, effAnchorLon, CX, CY);
+      if (nodes.calloutTransitLabel && hasLiveTransitPlanet && transitBody) {
+        const nextTransitTxt = `${shortBodyName(transitBody, "Body")} \u00b7 ${tZodLive.deg}\u00b0 ${tZodLive.abbr}`;
+        if (nodes.calloutTransitLabel.textContent !== nextTransitTxt) {
+          nodes.calloutTransitLabel.textContent = nextTransitTxt;
+        }
       }
+      syncCalloutRx(nodes.calloutTransitRx, nodes.calloutTransitPillBg, nodes.calloutTransitLabel, singleIsRx);
     }
-    syncCalloutRx(nodes.calloutTransitRx, nodes.calloutTransitPillBg, nodes.calloutTransitLabel, singleIsRx);
 
     if (singleIsRx) {
       const rx = resolveRetrogradeSyncParams(syncCtx);
@@ -2710,7 +2795,7 @@ export function syncAspectGeometryWheel(containerEl, syncCtx = {}) {
       }
       if (nodes.rxWedgeGroup) {
         setAttrs(nodes.rxWedgeGroup, { visibility: "visible", opacity: "1", display: "" });
-        const rxG = buildSingleRxWedgeGeom(tLon, CX, CY, singleFrameAnchor);
+        const rxG = buildSingleRxWedgeGeom(singleLon, CX, CY, singleFrameAnchor);
         setAttrs(nodes.rxWedgeFwdIn, { d: rxG.fwdInD });
         setAttrs(nodes.rxWedgeFwdOut, { d: rxG.fwdOutD });
         setAttrs(nodes.rxWedgeBackGlow, { d: rxG.rxBackD });
@@ -2720,13 +2805,13 @@ export function syncAspectGeometryWheel(containerEl, syncCtx = {}) {
         setAttrs(nodes.stationDir, { points: rxG.stDirPts });
       }
 
-      const ev = evalWheelRetrogradeAt(tLon, rx.progress, rx.rxU, rx.dirU);
+      const ev = evalWheelRetrogradeAt(singleLon, rx.progress, rx.rxU, rx.dirU);
       const curPt = lonToPoint(CX, CY, ev.r, ev.lon, effAnchorLon);
       const pRim = lonToPoint(CX, CY, R_ZOD_IN, ev.lon, effAnchorLon);
       const pTick = lonToPoint(CX, CY, R_TICK_IN, ev.lon, effAnchorLon);
 
       const isBackward = rx.phase === "retrograde" || rx.phase === "station_rx";
-      const liveAccent = isBackward ? PALETTE.cinnabar : PALETTE.cyan;
+      const liveAccent = isBackward ? PALETTE.cinnabar : singleBaseColor;
 
       setAttrs(nodes.legTransit, { x2: fmt(pRim.x), y2: fmt(pRim.y), stroke: liveAccent, "stroke-opacity": (0.58 + 0.24 * pulse).toFixed(3) });
       setAttrs(nodes.transitTick, { x1: fmt(pTick.x), y1: fmt(pTick.y), x2: fmt(pRim.x), y2: fmt(pRim.y), stroke: liveAccent });
@@ -2745,10 +2830,11 @@ export function syncAspectGeometryWheel(containerEl, syncCtx = {}) {
         stroke: liveAccent,
         "stroke-opacity": ((0.52 + 0.30 * pulse) * nodeOp).toFixed(3),
       });
-      const haloGradEl = isBackward ? nodes.rxHaloGrad : nodes.cyanHaloGrad;
+      const baseHaloGradEl = isSingleNatal ? nodes.goldHaloGrad : nodes.cyanHaloGrad;
+      const haloGradEl = isBackward ? nodes.rxHaloGrad : baseHaloGradEl;
       const haloFill = haloGradEl?.id ? `url(#${haloGradEl.id})` : liveAccent;
       setAttrs(nodes.rxHaloGrad, { cx: fmt(curPt.x), cy: fmt(curPt.y) });
-      setAttrs(nodes.cyanHaloGrad, { cx: fmt(curPt.x), cy: fmt(curPt.y) });
+      setAttrs(baseHaloGradEl, { cx: fmt(curPt.x), cy: fmt(curPt.y) });
       setAttrs(nodes.transitHalo, { cx: fmt(curPt.x), cy: fmt(curPt.y), fill: haloFill, opacity: nodeOp.toFixed(3) });
       setAttrs(nodes.transitShell, { cx: fmt(curPt.x), cy: fmt(curPt.y), stroke: liveAccent, opacity: nodeOp.toFixed(3) });
       setAttrs(nodes.transitCore, { cx: fmt(curPt.x), cy: fmt(curPt.y), fill: liveAccent, opacity: nodeOp.toFixed(3) });
@@ -2797,7 +2883,7 @@ export function syncAspectGeometryWheel(containerEl, syncCtx = {}) {
         setAttrs(nodes.rxWedgeGroup, { visibility: "hidden", opacity: "0", display: "none" });
       }
 
-      const degInSign = mod360(tLon - effSignStart);
+      const degInSign = mod360(singleLon - effSignStart);
       const curDeg = Math.max(0.2, degInSign * sweepFrac);
       const curLon = mod360(effSignStart + curDeg);
       const curPt = lonToPoint(CX, CY, 66.5, curLon, effAnchorLon);
@@ -2811,32 +2897,34 @@ export function syncAspectGeometryWheel(containerEl, syncCtx = {}) {
         nodes.singleSweep.setAttribute("display", "");
         if (curDeg > 0.35 && effSignStart !== null) {
           nodes.singleSweep.setAttribute("d", zodiacArcPath(CX, CY, 66.5, effSignStart, curLon, effAnchorLon, true));
+          nodes.singleSweep.setAttribute("stroke", singleBaseColor);
           nodes.singleSweep.setAttribute("stroke-opacity", (0.72 + 0.22 * breath).toFixed(3));
         } else {
           nodes.singleSweep.setAttribute("d", "");
         }
       }
-      setAttrs(nodes.legTransit, { x2: fmt(pRim.x), y2: fmt(pRim.y), stroke: PALETTE.cyan, "stroke-opacity": (0.64 + 0.24 * breath).toFixed(3) });
-      setAttrs(nodes.transitTick, { x1: fmt(pTick.x), y1: fmt(pTick.y), x2: fmt(pRim.x), y2: fmt(pRim.y), stroke: PALETTE.cyan });
+      setAttrs(nodes.legTransit, { x2: fmt(pRim.x), y2: fmt(pRim.y), stroke: singleBaseColor, "stroke-opacity": (0.64 + 0.24 * breath).toFixed(3) });
+      setAttrs(nodes.transitTick, { x1: fmt(pTick.x), y1: fmt(pTick.y), x2: fmt(pRim.x), y2: fmt(pRim.y), stroke: singleBaseColor });
       setAttrs(nodes.transitWave, {
         cx: fmt(curPt.x),
         cy: fmt(curPt.y),
         r: fmt(5.6 + wave * 11.2),
-        stroke: PALETTE.cyan,
+        stroke: singleBaseColor,
         "stroke-opacity": ((1.0 - wave) * 0.62 * lockT).toFixed(3),
       });
       setAttrs(nodes.transitRing, {
         cx: fmt(curPt.x),
         cy: fmt(curPt.y),
         r: fmt(7.8 + 1.05 * Math.sin(tSec * 2.0)),
-        stroke: PALETTE.cyan,
+        stroke: singleBaseColor,
         "stroke-opacity": (0.48 + 0.28 * breath).toFixed(3),
       });
-      const directHaloFill = nodes.cyanHaloGrad?.id ? `url(#${nodes.cyanHaloGrad.id})` : PALETTE.cyan;
-      setAttrs(nodes.cyanHaloGrad, { cx: fmt(curPt.x), cy: fmt(curPt.y) });
+      const directHaloGradEl = isSingleNatal ? nodes.goldHaloGrad : nodes.cyanHaloGrad;
+      const directHaloFill = directHaloGradEl?.id ? `url(#${directHaloGradEl.id})` : singleBaseColor;
+      setAttrs(directHaloGradEl, { cx: fmt(curPt.x), cy: fmt(curPt.y) });
       setAttrs(nodes.transitHalo, { cx: fmt(curPt.x), cy: fmt(curPt.y), fill: directHaloFill, opacity: "1" });
-      setAttrs(nodes.transitShell, { cx: fmt(curPt.x), cy: fmt(curPt.y), stroke: PALETTE.cyan, opacity: "1" });
-      setAttrs(nodes.transitCore, { cx: fmt(curPt.x), cy: fmt(curPt.y), fill: PALETTE.cyan, opacity: "1" });
+      setAttrs(nodes.transitShell, { cx: fmt(curPt.x), cy: fmt(curPt.y), stroke: singleBaseColor, opacity: "1" });
+      setAttrs(nodes.transitCore, { cx: fmt(curPt.x), cy: fmt(curPt.y), fill: singleBaseColor, opacity: "1" });
 
       if (nodes.badgeOuter) {
         nodes.badgeOuter.setAttribute("stroke", PALETTE.goldBright);

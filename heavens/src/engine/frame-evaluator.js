@@ -600,7 +600,7 @@ export function evaluateEngineFrame({
   }
 
   const birthIsoFromJd = birthEpochJdUtc !== null
-    ? new Date((birthEpochJdUtc - 2440587.5) * 86400000.0).toISOString().replace(/\.\d{3}Z$/, "Z")
+    ? new Date(Math.round((birthEpochJdUtc - 2440587.5) * 86400000.0)).toISOString().replace(/\.\d{3}Z$/, "Z")
     : null;
   const birthIsoUtc =
     natalChart?.timeState?.datetimeUtc ||

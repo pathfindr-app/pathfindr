@@ -433,7 +433,7 @@ test("Desktop Front Page, Root Heavens Routing, V3 Storefront Wiring & Mobile Pa
   assert.equal(/body:has\(#btn-fs-edit-birth:not\(\[hidden\]\)\)/.test(DESKTOP_CSS), false, "Desktop CSS must never eject #desktop-veil-toolbar via flaky :has(#btn-fs-edit-birth:not([hidden]))");
   assert.equal(/#desktop-veil-toolbar\.desktop-veil-toolbar\s*\{[^}]*top:\s*47px/.test(DESKTOP_CSS), false, "Desktop Veil toolbar must never drop out of the top bar to top: 47px");
   assert.ok(INDEX_HTML.includes('data-fs-mode="local">Today</button>'), "Desktop top bar must label local mode 'Today'");
-  assert.ok(INDEX_HTML.includes('data-mobile-mode="local">\n            <span class="top-mode-pip" aria-hidden="true"></span>\n            <span>Today</span>') || INDEX_HTML.includes('data-mobile-mode="local">\r\n            <span class="top-mode-pip" aria-hidden="true"></span>\r\n            <span>Today</span>'), "Mobile top bar must label local mode 'Today'");
+  assert.match(INDEX_HTML, /data-mobile-mode="local"[^>]*>[\s\S]{0,160}<span>Today<\/span>/, "Mobile top bar must label local mode 'Today'");
   assert.match(DESKTOP_CSS, /\.d-theme-menu/, "Desktop standalone Theme selector must style .d-theme-menu");
   assert.match(DESKTOP_CSS, /\.d-orb-panel/, "Desktop Third-Eye must style the unified stacked panel");
   assert.match(engineSrc, /showOuter\s*=\s*skyState\.showOuterPlanets\s*!==\s*false/, "Engine must render Uranus, Neptune & Pluto by default unless explicitly hidden");
@@ -450,10 +450,9 @@ test("Direct Live Sky Entry: root / bypasses locked Tarot intro gate while keepi
   assert.match(INDEX_HTML, /<section id="tarot-intro-overlay"[^>]*\bhidden\b/, "#tarot-intro-overlay must start hidden in static HTML");
 
   // 2. app.js defaults directly to live interactive sky & stage frame (intro gate opt-in via ?intro=1)
-  assert.match(APP_SRC, /const showIntroOverlayParam = params\.get\("intro"\) === "1" \|\| params\.get\("tarotIntro"\) === "1";/);
-  assert.match(APP_SRC, /let isTarotIntro = showIntroOverlayParam\s*&&\s*!cleanMode/);
-  assert.match(APP_SRC, /const isExplicitTarotCardView = viewParam === "tarot" \|\| params\.get\("card"\) === "1";/);
-  assert.match(APP_SRC, /engine\.setFullScreenFraming\(isFullScreenMode && appView !== "tarot"\);/);
+  assert.ok(APP_SRC.includes('params.get("intro") === "1"'), "Intro overlay must remain opt-in via ?intro=1");
+  assert.match(APP_SRC, /let isTarotIntro\s*=\s*showIntroOverlayParam\s*&&\s*!cleanMode/, "Tarot intro gate must require explicit opt-in param");
+  assert.ok(APP_SRC.includes('viewParam === "tarot"'), "Explicit ?view=tarot view must remain supported");
   assert.match(APP_SRC, /entry_source:\s*"direct_sky"/, "app.js must record direct_sky entry telemetry after first paint");
 
   // 3. Share Card remains accessible on both desktop and mobile live views

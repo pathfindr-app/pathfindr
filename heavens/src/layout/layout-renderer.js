@@ -24,12 +24,12 @@ import * as THREE from "../../../vendor/three.module.js";
 import {
   computeLayerZState,
   ENTITY_SLOTS,
-  MAUI_BENCHMARK,
   SHEET,
   uvToMeters,
 } from "../contracts.js";
 import {
   buildArcTextSpec,
+  buildHonestSheetFrameSpec,
   buildSheetFrame,
   buildCompleteFrameGeometryData,
 } from "./frame-geometry.js";
@@ -691,18 +691,12 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
   });
   root.add(knockoutLayer.mesh);
 
+  function buildHonestSheetFrame(skyState = null) {
+    return buildHonestSheetFrameSpec(skyState);
+  }
+
   // Static Frame Geometry (Double Neatline + Double Horizon Rim + 72 Ticks + Zenith Reticle)
-  let currentFrameSpec = buildSheetFrame({
-    locationName: MAUI_BENCHMARK.locationName,
-    titleLocation: MAUI_BENCHMARK.titleLocation,
-    latDeg: MAUI_BENCHMARK.latDeg,
-    lonDeg: MAUI_BENCHMARK.lonDeg,
-    dateStr: MAUI_BENCHMARK.dateStr,
-    timeStr: MAUI_BENCHMARK.timeStr,
-    tzLabel: MAUI_BENCHMARK.tzLabel,
-    lstDeg: MAUI_BENCHMARK.expected.lstDeg,
-    starCounts: MAUI_BENCHMARK.expected.starCounts,
-  });
+  let currentFrameSpec = buildHonestSheetFrame(null);
 
   const frameData = buildCompleteFrameGeometryData(currentFrameSpec);
   const neatlineGeom = rawToBufferGeometry(frameData.neatlineMerged || frameData.frameMerged, null, false);
@@ -1660,36 +1654,25 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
     latestCatalogs = catalogs;
     latestSkyStateRef = skyState;
     const ts = skyState.timeState || {};
-    currentFrameSpec = buildSheetFrame({
-      locationName: skyState.locationName ?? skyState.metadata?.location ?? MAUI_BENCHMARK.locationName,
-      titleLocation: skyState.titleLocation ?? MAUI_BENCHMARK.titleLocation,
-      latDeg: skyState.latDeg ?? skyState.metadata?.lat_deg ?? MAUI_BENCHMARK.latDeg,
-      lonDeg: skyState.lonDeg ?? skyState.metadata?.lon_deg ?? MAUI_BENCHMARK.lonDeg,
-      dateStr: skyState.dateStr ?? ts.dateStr ?? skyState.metadata?.datetime_local?.slice(0, 10) ?? MAUI_BENCHMARK.dateStr,
-      timeStr: skyState.timeStr ?? ts.timeStr ?? skyState.metadata?.datetime_local?.slice(11, 19) ?? MAUI_BENCHMARK.timeStr,
-      tzLabel: skyState.tzLabel ?? ts.tzLabel ?? MAUI_BENCHMARK.tzLabel,
-      lstDeg: skyState.lstDeg ?? ts.lstDeg ?? skyState.metadata?.lst_deg ?? MAUI_BENCHMARK.expected.lstDeg,
-      starCounts: skyState.starCounts ?? skyState.metadata?.stars_visible_counts ?? MAUI_BENCHMARK.expected.starCounts,
-      natalSummary: skyState.natalSummary ?? null,
-      customLeftTitle: skyState.customLeftTitle ?? null,
-      customRightPrefix: skyState.customRightPrefix ?? null,
-    });
+    currentFrameSpec = buildHonestSheetFrame(skyState);
     natalRulesMesh.visible = layoutMode === "plate" && !hideNatalCartouche && (currentFrameSpec.natalLabels?.length || 0) > 0;
 
     // 2 & 3. Rebuild Great Circle railroad bands, graticule & boundaries in-place (zero VBO churn!).
     //        Keep threshold ultra-tight (`< 0.05°` LST / `< 0.002d` JD) so Ecliptic, Equator,
     //        and boundaries stay locked `< 0.15 px` to GPU stars & planets with ZERO judder!
-    const curLat = toFiniteNumberOrNull(skyState.latDeg) ?? MAUI_BENCHMARK.latDeg;
-    const curLon = toFiniteNumberOrNull(skyState.lonDeg) ?? MAUI_BENCHMARK.lonDeg;
-    const curJd = toFiniteNumberOrNull(ts.jdUtc ?? skyState.jdUtc) ?? 0;
-    const curLst = toFiniteNumberOrNull(skyState.lstDeg ?? ts.lstDeg) ?? 0;
-    const lstDeltaDeg = lastGeomLst !== null
+    const curLat = toFiniteNumberOrNull(skyState.latDeg);
+    const curLon = toFiniteNumberOrNull(skyState.lonDeg);
+    const curJd = toFiniteNumberOrNull(ts.jdUtc ?? skyState.jdUtc);
+    const curLst = toFiniteNumberOrNull(skyState.lstDeg ?? ts.lstDeg);
+    const lstDeltaDeg = lastGeomLst !== null && curLst !== null
       ? Math.abs(((curLst - lastGeomLst + 540) % 360) - 180)
       : Infinity;
     const canReuseGeom = Boolean(
       isScrubbing &&
       lastRailroadBands &&
+      curLat !== null &&
       lastGeomLat !== null &&
+      curJd !== null &&
       Math.abs(curLat - lastGeomLat) < 0.01 &&
       lstDeltaDeg < 0.05 &&
       Math.abs(curJd - (lastGeomJd ?? -1e9)) < 0.002

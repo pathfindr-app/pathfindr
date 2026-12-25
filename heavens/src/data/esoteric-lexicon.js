@@ -21,7 +21,7 @@ export const BODY_MEANINGS = Object.freeze({
     plainIntro:
       "Your Sun sign marks the center of your vitality, willpower, and the steady light you grow into across a lifetime.",
     astronomicalNote:
-      "The exact degree along the ecliptic where the Sun stood at the moment of birth.",
+      "The Sun's apparent longitude along the ecliptic, advancing roughly one degree each day through the twelve zodiac signs.",
     readingLead: "Your core vitality and sense of purpose unfold",
     domainFocus: "In shaping your identity",
     aspectNoun: "core vitality",
@@ -866,7 +866,7 @@ export const UI_LEXICON = Object.freeze({
     }),
     finishHeading: "THEME",
     finishes: Object.freeze({
-      AHSOKA_HOLO: "Nocturne Foil",
+      AHSOKA_HOLO: "Indigo Holo",
       GILDED_OBSIDIAN: "Gilded Obsidian",
       ASA_SMITH_1850: "Archival Rag",
       ROSE_AMETHYST: "Rose Amethyst",

@@ -44,6 +44,7 @@ import {
 } from "./shaders/foil-ink.glsl.js";
 import { toFiniteNumberOrNull } from "../ephemeris/compass-engine.js";
 import { buildEqToEnuMatrix } from "../ephemeris/ephemeris.js";
+import { getCanonicalPlanetRgb } from "../data/celestial-tokens.js";
 
 const DEG2RAD = Math.PI / 180.0;
 const RAD2DEG = 180.0 / Math.PI;
@@ -71,19 +72,6 @@ const SKY_VEIL_WEIGHTS = Object.freeze({
 });
 
 const CON_WEIGHT_RAD = [0.00145, 0.00105, 0.00072];
-
-const PLANET_TINTS_LINEAR = Object.freeze({
-  Sun: [1.0, 0.84, 0.42],
-  Moon: [0.98, 0.96, 0.90],
-  Mercury: [0.82, 0.84, 0.88],
-  Venus: [1.0, 0.95, 0.82],
-  Mars: [0.98, 0.50, 0.32],
-  Jupiter: [0.98, 0.86, 0.68],
-  Saturn: [0.96, 0.82, 0.54],
-  Uranus: [0.58, 0.88, 0.94],
-  Neptune: [0.44, 0.68, 0.98],
-  Pluto: [0.82, 0.72, 0.64],
-});
 
 const ALLOWED_PLANET_NAMES = new Set([
   "Sun",
@@ -1784,7 +1772,9 @@ function createDomeSolarSystemLayer(sharedUniforms, presetState) {
   }
 
   function createBodyFoilMaterial(name, entityIdx, preset) {
-    const tint = PLANET_TINTS_LINEAR[name] || preset.ink.primaryRgb;
+    const tint = ALLOWED_PLANET_NAMES.has(name)
+      ? getCanonicalPlanetRgb(name, Boolean(preset?.isLightPaper))
+      : preset.ink.primaryRgb;
     const blended = [
       preset.ink.primaryRgb[0] * 0.72 + tint[0] * 0.28,
       preset.ink.primaryRgb[1] * 0.72 + tint[1] * 0.28,
@@ -1924,7 +1914,9 @@ function createDomeSolarSystemLayer(sharedUniforms, presetState) {
     let glowMesh = null;
     let glowMat = null;
     if (isSun || isMoon || !isOuter) {
-      const tint = PLANET_TINTS_LINEAR[name] || presetState.ink.primaryRgb;
+      const tint = ALLOWED_PLANET_NAMES.has(name)
+        ? getCanonicalPlanetRgb(name, Boolean(presetState?.isLightPaper))
+        : presetState.ink.primaryRgb;
       glowMat = createGlowMaterial(entityIdx, tint, isSun);
       glowMesh = new THREE.Mesh(glowQuadGeo, glowMat);
       glowMesh.name = `SkySight_Glow_${name}`;
@@ -2202,7 +2194,9 @@ function createDomeSolarSystemLayer(sharedUniforms, presetState) {
     for (const entry of bodies.values()) {
       entry.labelObj.material.color.copy(labelColorLinear);
       if (entry.name === "Moon") continue;
-      const tint = PLANET_TINTS_LINEAR[entry.name] || state.ink.primaryRgb;
+      const tint = ALLOWED_PLANET_NAMES.has(entry.name)
+        ? getCanonicalPlanetRgb(entry.name, Boolean(state?.isLightPaper))
+        : state.ink.primaryRgb;
       const blended = [
         state.ink.primaryRgb[0] * 0.72 + tint[0] * 0.28,
         state.ink.primaryRgb[1] * 0.72 + tint[1] * 0.28,

@@ -17,6 +17,7 @@ import {
   evaluateCompassAnchor,
   findIauConstellationForJ2000Vec,
   j2000VecToEquatorial,
+  normalizeCanonicalBodyName,
   projectJ2000ToLiveAltAz,
   toFiniteNumberOrNull,
 } from "../ephemeris/compass-engine.js";
@@ -1305,7 +1306,7 @@ export function createMobileInstruments(deps = {}) {
     expandBtn.dataset.mOrbRing = "primary";
     expandBtn.dataset.mOrbAction = "toggle-all-themes";
     expandBtn.setAttribute("aria-expanded", "false");
-    expandBtn.title = "Reveal all 10 antique and cosmic plates";
+    expandBtn.title = "Reveal all 10 antique and cosmic themes";
     expandBtn.innerHTML = `
       <span class="m-orb-expand-dot" aria-hidden="true">&#x2726;</span>
       <span class="m-orb-node-label">All 10</span>
@@ -1452,7 +1453,7 @@ export function createMobileInstruments(deps = {}) {
     artFadeRow.innerHTML = `
       <span class="m-orb-nest-kicker">Art Fade</span>
       <div class="m-orb-range-wrap">
-        <input type="range" class="m-orb-range-slider" min="0" max="100" step="1" value="${initArtPct}" data-m-art-opacity-slider="true" aria-label="Constellation Art opacity" />
+        <input id="m-orb-art-opacity-slider" name="artOpacity" type="range" class="m-orb-range-slider" min="0" max="100" step="1" value="${initArtPct}" data-m-art-opacity-slider="true" aria-label="Constellation Art opacity" />
         <span class="m-orb-text-pct" data-m-art-opacity-readout="true">${initArtPct}%</span>
       </div>
     `;
@@ -1510,7 +1511,7 @@ export function createMobileInstruments(deps = {}) {
     mapTextRow.innerHTML = `
       <span class="m-orb-nest-kicker">Map Text Size</span>
       <div class="m-orb-range-wrap">
-        <input type="range" class="m-orb-range-slider" min="85" max="165" step="2" value="${initMapPct}" data-m-map-text-slider="true" aria-label="Map Text Size" />
+        <input id="m-orb-map-text-slider" name="mapTextSize" type="range" class="m-orb-range-slider" min="85" max="165" step="2" value="${initMapPct}" data-m-map-text-slider="true" aria-label="Map Text Size" />
         <span class="m-orb-text-pct" data-map-text-readout="true">${initMapPct}%</span>
       </div>
     `;
@@ -1695,72 +1696,18 @@ export function createMobileInstruments(deps = {}) {
     const el = els.focusWhisper;
     if (!el) return;
 
-    // Priority 1: Compass Active State cleanly below the horizontal timeline
+    // Priority 1: When Compass is active, yield completely to the single unified Compass stage
+    // (#mobile-compass-stage when sky is open, or #mobile-sheet-compass-bar inside Sky Key/Chart)
+    // so mobile NEVER stacks 2-3 redundant Compass toolbars simultaneously!
     if (uiState.compassActive) {
-      const { ptA, ptB, measurement } = uiState.compassState;
-      el.hidden = false;
-      el.dataset.state = "compass";
-
-      let html = "";
-      if (ptA && ptB && measurement) {
-        const nameA = escapeHtml(ptA.label || ptA.name || "Point A");
-        const nameB = escapeHtml(ptB.label || ptB.name || "Point B");
-        const sepDeg = toFiniteNumberOrNull(measurement.sepDeg);
-        let summaryText = "";
-
-        // Strict Law 3: Aspect badge ONLY when mode === "astrological_aspect"
-        if (measurement.mode === "astrological_aspect") {
-          const eclDelta = toFiniteNumberOrNull(measurement.eclDelta);
-          if (measurement.aspectMatch) {
-            const m = measurement.aspectMatch;
-            const orb = toFiniteNumberOrNull(m.orb);
-            summaryText = `${m.symbol} ${m.angle}\u00B0 ${m.name}${orb !== null ? ` (${orb.toFixed(1)}\u00B0)` : ""}`;
-          } else if (eclDelta !== null) {
-            summaryText = `\u0394\u03BB ${eclDelta.toFixed(1)}\u00B0`;
-          } else if (sepDeg !== null) {
-            summaryText = `${sepDeg.toFixed(1)}\u00B0 Sky Arc`;
-          }
-        } else if (sepDeg !== null) {
-          summaryText = `${sepDeg.toFixed(1)}\u00B0 Sky Arc`;
-        } else {
-          summaryText = "Sky Arc";
-        }
-
-        html = `
-          <div class="m-focus-whisper-line m-focus-whisper-line--compass">
-            <span class="m-focus-whisper-primary"><strong>${nameA}</strong> &harr; <strong>${nameB}</strong> &middot; <span class="m-chalk-accent">${escapeHtml(summaryText)}</span></span>
-            <button type="button" class="m-focus-whisper-clear" data-m-whisper-action="exit-compass" title="Exit compass">&times; Exit</button>
-          </div>
-        `;
-      } else if (ptA || ptB) {
-        const isSlotB = !ptA && Boolean(ptB);
-        const singlePt = isSlotB ? ptB : ptA;
-        const singleName = escapeHtml(singlePt.label || singlePt.name || (isSlotB ? "Point B" : "Point A"));
-        html = `
-          <div class="m-focus-whisper-line m-focus-whisper-line--compass">
-            <span class="m-focus-whisper-primary">${isSlotB ? "B" : "A"}: <strong>${singleName}</strong> &middot; Tap Point ${isSlotB ? "A" : "B"}</span>
-            <button type="button" class="m-focus-whisper-clear" data-m-whisper-action="exit-compass" title="Exit compass">&times; Exit</button>
-          </div>
-        `;
-      } else {
-        html = `
-          <div class="m-focus-whisper-line m-focus-whisper-line--compass">
-            <span class="m-focus-whisper-primary">Compass &middot; Pick any two targets in the sky.</span>
-            <button type="button" class="m-focus-whisper-clear" data-m-whisper-action="exit-compass" title="Exit compass">&times; Exit</button>
-          </div>
-        `;
-      }
-
-      if (el.dataset.lastWhisperHtml !== html) {
-        el.dataset.lastWhisperHtml = html;
-        el.innerHTML = html;
-        el.querySelector("[data-m-whisper-action='exit-compass']")?.addEventListener("click", () => {
-          if (typeof deps.onToggleCompass === "function") deps.onToggleCompass(false);
-          else setCompassActive(false);
-        });
+      el.hidden = true;
+      el.dataset.state = "idle";
+      if (el.dataset.lastWhisperHtml !== "") {
+        el.dataset.lastWhisperHtml = "";
+        el.innerHTML = "";
       }
       if (typeof document !== "undefined") {
-        document.body.classList.add("has-mobile-focus-whisper");
+        document.body.classList.remove("has-mobile-focus-whisper");
       }
       return;
     }
@@ -2375,10 +2322,31 @@ export function createMobileInstruments(deps = {}) {
     });
   }
 
+  function bindCrownCompassToggleGuard() {
+    if (typeof document === "undefined") return;
+    const orbBtn = document.getElementById("btn-mobile-compass-orb");
+    if (!orbBtn || orbBtn.dataset.mCompassOffBound) return;
+    orbBtn.dataset.mCompassOffBound = "1";
+    addTrackedListener(orbBtn, "click", (e) => {
+      // When Compass is already active on mobile, tapping the crown Compass button ALWAYS toggles it cleanly OFF
+      if (uiState.compassActive) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation?.();
+        if (typeof deps.onToggleCompass === "function") {
+          deps.onToggleCompass(false);
+        } else {
+          setCompassActive(false);
+        }
+      }
+    }, true);
+  }
+
   function mountCompassStage(el) {
     if (!el) return null;
     els.compassStage = el;
     el.classList.add("mobile-compass-stage");
+    bindCrownCompassToggleGuard();
     renderCompassStageDom();
     return {
       setCompassActive,
@@ -2477,6 +2445,7 @@ export function createMobileInstruments(deps = {}) {
       closeAllPopovers();
     }
     if (typeof document !== "undefined") {
+      bindCrownCompassToggleGuard();
       document.body.classList.toggle("is-mobile-compass-open", next);
       const orbBtn = document.getElementById("btn-mobile-compass-orb");
       if (orbBtn) {
@@ -2857,7 +2826,7 @@ export function createMobileInstruments(deps = {}) {
           <button type="button" class="m-moments-close" data-m-moments-close aria-label="Close Saved Moments">&times;</button>
         </header>
         <div class="m-moments-save-bar">
-          <input type="text" class="m-moments-input" maxlength="72" placeholder="Name this sky moment (optional)\u2026" aria-label="Moment title" />
+          <input id="mobile-moment-title-input" name="mobileMomentTitle" type="text" class="m-moments-input" maxlength="72" autocomplete="off" placeholder="Name this sky moment (optional)\u2026" aria-label="Moment title" />
           <button type="button" class="m-moments-save-btn">Save This Moment</button>
         </div>
         <div class="m-moments-list" role="list"></div>
@@ -3387,8 +3356,17 @@ export function createMobileInstruments(deps = {}) {
     const { ptA, ptB } = uiState.compassState;
     const isMatchSlot = (pt, item) => {
       if (!pt || !item) return false;
-      if (item.kind === "planet" && pt.bodyName && item.bodyKey) {
-        return pt.bodyName.toLowerCase() === item.bodyKey.toLowerCase();
+      const ptIsNatal = Boolean(
+        pt.isNatal === true
+        || pt.kind === "natal"
+        || String(pt.sourceKey || "").toLowerCase().startsWith("natal:")
+      );
+      if (item.kind === "planet") {
+        // Strict Law 3 / Domain Separation: SkyKey search planets are LIVE sky targets — never match Natal Compass points!
+        if (ptIsNatal) return false;
+        const ptCanon = normalizeCanonicalBodyName(pt.bodyName || pt.name || "");
+        const itemCanon = normalizeCanonicalBodyName(item.bodyKey || item.label || "");
+        return Boolean(ptCanon && itemCanon && ptCanon === itemCanon);
       }
       if (item.kind === "constellation" && pt.kind === "constellation") {
         return pt.entityIndex === item.entityIndex;
@@ -3571,7 +3549,7 @@ export function createMobileInstruments(deps = {}) {
       skyKeySearchBar.innerHTML = `
         <div class="m-skykey-search-row-wrap">
           <span class="m-skykey-search-glyph" aria-hidden="true">&#x2315;</span>
-          <input type="search" id="mobile-skykey-search-input" class="m-skykey-search-input" placeholder="Search planet, star, or constellation\u2026" autocomplete="off" aria-label="Search Sky Key planets, stars, or constellations" />
+          <input type="search" id="mobile-skykey-search-input" name="mobileSkyKeySearch" class="m-skykey-search-input" placeholder="Search planet, star, or constellation\u2026" autocomplete="off" aria-label="Search Sky Key planets, stars, or constellations" />
           <button type="button" class="m-skykey-search-clear" hidden aria-label="Clear search">&times;</button>
         </div>
         <div id="mobile-skykey-search-results" class="m-skykey-search-results" hidden role="listbox"></div>
@@ -4090,16 +4068,19 @@ export function createMobileInstruments(deps = {}) {
       const hasMoon = !isBirth && Boolean(ctx.moon || ctx.moonSign);
       if (hasMoon) {
         const lunar = formatLunarPhaseGlyph(ctx.moon);
-        const phaseName = lunar.label && lunar.label !== "Moon" ? lunar.label : "";
         const pctText = lunar.illumPct !== null ? `${lunar.illumPct}%` : "";
         const signText = ctx.moonSign ? String(ctx.moonSign).trim() : "";
-        const compactMoonText = [phaseName, pctText, signText].filter(Boolean).join(" ");
+        const shortSign = signText ? signText.slice(0, 3) : "";
+        // Compact lunar chip (`98% Leo`) so the live clock NEVER truncates to `1...` on 390px viewports
+        const compactMoonText = [pctText, shortSign].filter(Boolean).join(" ");
         const nextMoonSig = `${lunar.label}|${pctText}|${signText}`;
         els.edgeTimelineMoonBtn.hidden = false;
         if (els.edgeTimelineMoonDot) els.edgeTimelineMoonDot.hidden = false;
         if (els.edgeTimelineMoonBtn.dataset.mMoonSig !== nextMoonSig) {
           els.edgeTimelineMoonBtn.dataset.mMoonSig = nextMoonSig;
-          els.edgeTimelineMoonBtn.title = `Locate the Moon (${lunar.label}${pctText ? ` ${pctText}` : ""})`;
+          const fullTitle = `Locate the Moon (${[lunar.label, pctText, signText].filter(Boolean).join(" ")})`;
+          els.edgeTimelineMoonBtn.title = fullTitle;
+          els.edgeTimelineMoonBtn.setAttribute("aria-label", fullTitle);
           els.edgeTimelineMoonBtn.innerHTML = `${lunar.svg}${compactMoonText ? `<span class="m-edge-moon-text">${escapeHtml(compactMoonText)}</span>` : ""}`;
         }
       } else {
@@ -4276,7 +4257,7 @@ export function createMobileInstruments(deps = {}) {
       </div>
       <div class="m-edge-scrub-row">
         <button type="button" class="m-edge-play-btn" data-m-edge-play aria-pressed="false" aria-label="Play sky motion">&#x25B8;</button>
-        <input type="range" class="m-edge-scrub-range" min="0" max="1000" step="1" value="500" aria-label="Scrub sky time" />
+        <input id="mobile-edge-scrub-range" name="mobileEdgeScrub" type="range" class="m-edge-scrub-range" min="0" max="1000" step="1" value="500" aria-label="Scrub sky time" />
       </div>
     `;
 
@@ -4872,7 +4853,7 @@ export function createMobileInstruments(deps = {}) {
       const nextMode = isBirth ? "birth" : "local";
       const layers = busState.layers || null;
       const livePlanetsOn = layers
-        ? (isBirth ? Boolean(layers.showCyanMarkers) : Boolean(layers.showMyAspectsOnSky && layers.showCyanMarkers))
+        ? Boolean(layers.showMyAspectsOnSky && layers.showCyanMarkers)
         : uiState.showLivePlanets;
       const natalGoldOn = layers
         ? Boolean(layers.showMyAspectsOnSky && layers.showGoldMarkers)

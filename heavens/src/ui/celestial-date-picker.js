@@ -121,6 +121,25 @@ function setInputValueSilently(inputEl, nextVal, { dispatch = true } = {}) {
   }
 }
 
+let cdpAutoIdCounter = 0;
+
+function resolveCdpBaseId(inputEl, fallbackPrefix = "cdp") {
+  const nativeId = String(inputEl?.id || "").trim();
+  if (nativeId) return nativeId;
+  cdpAutoIdCounter += 1;
+  return `${fallbackPrefix}-${cdpAutoIdCounter}`;
+}
+
+function retargetLabelsForInput(nativeId, nextForId) {
+  if (!nativeId || !nextForId || typeof document === "undefined") return;
+  const escaped = typeof CSS !== "undefined" && typeof CSS.escape === "function"
+    ? CSS.escape(nativeId)
+    : nativeId.replace(/["\\]/g, "\\$&");
+  document.querySelectorAll(`label[for="${escaped}"]`).forEach((lbl) => {
+    lbl.setAttribute("for", nextForId);
+  });
+}
+
 /**
  * Mount a compact, single-row engraved hairline Date selector (`Month · Day · Year`)
  * replacing a native `<input type="date">`.
@@ -142,7 +161,14 @@ export function attachCelestialDatePicker(inputEl, options = {}) {
   let isUnset = requireExplicitTouch && !String(inputEl.value || "").trim();
   let state = parseIsoDate(inputEl.value, fallback, yearBounds);
 
-  // Convert native date input to hidden text carrier (eliminates OS calendar popup!)
+  const nativeId = String(inputEl.id || "").trim();
+  const baseId = resolveCdpBaseId(inputEl, "cdp-date");
+  const monthId = `${baseId}-cdp-month`;
+  const dayId = `${baseId}-cdp-day`;
+  const yearId = `${baseId}-cdp-year`;
+
+  // Convert native date input to hidden carrier (eliminates OS calendar popup & invalid hidden autocomplete!)
+  inputEl.removeAttribute("autocomplete");
   inputEl.type = "hidden";
   if (!String(inputEl.value || "").trim() && !requireExplicitTouch) {
     setInputValueSilently(inputEl, formatIsoDate(state, yearBounds), { dispatch: false });
@@ -158,20 +184,21 @@ export function attachCelestialDatePicker(inputEl, options = {}) {
   root.innerHTML = `
     <div class="cdp-inline-row cdp-inline-row--date">
       <div class="cdp-seg cdp-seg--month">
-        <select class="cdp-select cdp-select--month" data-cdp-direct="month" aria-label="Birth month">${monthOpts}</select>
+        <select id="${monthId}" name="${baseId}_month" class="cdp-select cdp-select--month" data-cdp-direct="month" aria-label="Birth month">${monthOpts}</select>
       </div>
       <span class="cdp-seg-sep" aria-hidden="true">&middot;</span>
       <div class="cdp-seg cdp-seg--day">
-        <input class="cdp-num cdp-num--day" data-cdp-direct="day" type="text" maxlength="2" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="DD" aria-label="Birth day" />
+        <input id="${dayId}" name="${baseId}_day" class="cdp-num cdp-num--day" data-cdp-direct="day" type="text" maxlength="2" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="DD" aria-label="Birth day" />
       </div>
       <span class="cdp-seg-sep" aria-hidden="true">,</span>
       <div class="cdp-seg cdp-seg--year">
-        <input class="cdp-num cdp-num--year" data-cdp-direct="year" type="text" maxlength="${yearMaxLen}" inputmode="${allowNegativeYear ? "text" : "numeric"}" pattern="${allowNegativeYear ? "-?[0-9]*" : "[0-9]*"}" autocomplete="off" placeholder="YYYY" aria-label="Birth year" />
+        <input id="${yearId}" name="${baseId}_year" class="cdp-num cdp-num--year" data-cdp-direct="year" type="text" maxlength="${yearMaxLen}" inputmode="${allowNegativeYear ? "text" : "numeric"}" pattern="${allowNegativeYear ? "-?[0-9]*" : "[0-9]*"}" autocomplete="off" placeholder="YYYY" aria-label="Birth year" />
       </div>
     </div>
   `;
 
   inputEl.insertAdjacentElement("afterend", root);
+  retargetLabelsForInput(nativeId, monthId);
 
   const monthDirect = root.querySelector('[data-cdp-direct="month"]');
   const dayDirect = root.querySelector('[data-cdp-direct="day"]');
@@ -335,6 +362,12 @@ export function attachCelestialTimePicker(inputEl, options = {}) {
 
   let state = parseTime24(inputEl.value, fallback);
 
+  const nativeId = String(inputEl.id || "").trim();
+  const baseId = resolveCdpBaseId(inputEl, "cdp-time");
+  const hourId = `${baseId}-cdp-hour`;
+  const minId = `${baseId}-cdp-minute`;
+
+  inputEl.removeAttribute("autocomplete");
   inputEl.type = "hidden";
   if (!inputEl.value) {
     setInputValueSilently(inputEl, formatTime24(state), { dispatch: false });
@@ -348,11 +381,11 @@ export function attachCelestialTimePicker(inputEl, options = {}) {
   root.innerHTML = `
     <div class="cdp-inline-row cdp-inline-row--time">
       <div class="cdp-seg cdp-seg--hour">
-        <input class="cdp-num cdp-num--time" data-cdp-direct="hour" type="text" maxlength="2" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="12" aria-label="Hour" />
+        <input id="${hourId}" name="${baseId}_hour" class="cdp-num cdp-num--time" data-cdp-direct="hour" type="text" maxlength="2" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="12" aria-label="Hour" />
       </div>
       <span class="cdp-seg-sep cdp-seg-sep--colon" aria-hidden="true">:</span>
       <div class="cdp-seg cdp-seg--min">
-        <input class="cdp-num cdp-num--time" data-cdp-direct="minute" type="text" maxlength="2" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="00" aria-label="Minute" />
+        <input id="${minId}" name="${baseId}_minute" class="cdp-num cdp-num--time" data-cdp-direct="minute" type="text" maxlength="2" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="00" aria-label="Minute" />
       </div>
       <div class="cdp-ampm-toggle" role="group" aria-label="AM or PM">
         <button class="cdp-ampm-btn" type="button" data-cdp-ampm="AM" aria-pressed="false">AM</button>
@@ -363,6 +396,7 @@ export function attachCelestialTimePicker(inputEl, options = {}) {
   `;
 
   inputEl.insertAdjacentElement("afterend", root);
+  retargetLabelsForInput(nativeId, hourId);
 
   const hourDirect = root.querySelector('[data-cdp-direct="hour"]');
   const minDirect = root.querySelector('[data-cdp-direct="minute"]');

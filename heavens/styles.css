@@ -13172,16 +13172,25 @@ body:has(#heavens-birth-gate-veil:not([hidden])) #pathfindr-consent-modal {
   }
 }
 
-/* Desktop: anchor quietly in the unobstructed bottom-left margin — ZERO overlap with NORTH/SOUTH HORIZON, sky disc, or centered chronometer! */
+/* Desktop: anchor quietly in the unobstructed bottom-left margin — ZERO overlap with #sky-target-status, Compass drawer, NORTH/SOUTH HORIZON, sky disc, or centered chronometer! */
 @media (min-width: 1040px) {
   .theme-preview-whisper {
     top: auto;
     left: 18px;
+    right: auto;
     transform: none;
     bottom: 18px;
     padding: 5px 12px 4px;
-    max-width: calc(50vw - 260px);
+    max-width: min(380px, calc(50vw - 260px));
     background: color-mix(in srgb, var(--drawer-bg, #0d0f14) 94%, transparent);
+    transition: bottom 180ms ease, left 180ms ease;
+  }
+  body:has(#fs-floating-panel:not([hidden])) .theme-preview-whisper {
+    left: calc(var(--fs-panel-w, 336px) + 30px);
+  }
+  body.has-sky-target-status .theme-preview-whisper,
+  body:has(#sky-target-status:not([hidden])) .theme-preview-whisper {
+    bottom: 76px;
   }
   .theme-preview-whisper-text,
   .theme-preview-whisper-cta {

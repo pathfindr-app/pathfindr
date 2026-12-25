@@ -26,8 +26,16 @@ import {
   classifyCompassTarget,
   isAstrologicalTarget,
   isConstellationTarget,
+  normalizeCanonicalBodyName,
   toFiniteNumberOrNull,
 } from "../ephemeris/compass-engine.js";
+import {
+  dateToJdUtc,
+  jdToGmstDeg,
+  jdUtcToIsoTimestamp,
+  jdUtcToLocalParts,
+  parseTzOffsetMin,
+} from "../ephemeris/ephemeris.js";
 
 export const STATE_BUS_VERSION = "heavens.state-bus.v1";
 
@@ -183,10 +191,13 @@ function sanitizeSelectedTarget(raw) {
   const entityNum = toFiniteNumberOrNull(raw.entityIndex);
   const entityIndex = entityNum !== null && Number.isInteger(entityNum) ? entityNum : null;
 
+  const rawName = cleanString(raw.name || raw.label || "");
+  const canonicalName = isAstro ? (normalizeCanonicalBodyName(rawName) || rawName) : rawName;
+
   return {
     kind,
-    id: cleanNullableString(raw.id ?? raw.sourceKey ?? raw.name ?? (entityIndex !== null ? String(entityIndex) : null)),
-    name: cleanString(raw.name || raw.label || ""),
+    id: cleanNullableString(raw.id ?? raw.sourceKey ?? canonicalName ?? (entityIndex !== null ? String(entityIndex) : null)),
+    name: canonicalName,
     entityIndex,
     // Law 3: Constellations & stars NEVER inherit tropical zodiac sign/longitude as astrology metadata
     signName: isAstro ? cleanNullableString(raw.signName) : null,
@@ -202,9 +213,11 @@ function sanitizeSelectedTarget(raw) {
 
 function sanitizeActiveAspect(raw) {
   if (!raw || typeof raw !== "object") return null;
+  const rawTransit = cleanNullableString(raw.transitBody ?? raw.liveBody ?? raw.transitBodyName ?? raw.transitPlanet);
+  const rawNatal = cleanNullableString(raw.natalBody ?? raw.natalBodyName ?? raw.natalLabel);
   return {
-    transitBody: cleanNullableString(raw.transitBody ?? raw.liveBody ?? raw.transitBodyName ?? raw.transitPlanet),
-    natalBody: cleanNullableString(raw.natalBody ?? raw.natalBodyName ?? raw.natalLabel),
+    transitBody: rawTransit ? (normalizeCanonicalBodyName(rawTransit) || rawTransit) : null,
+    natalBody: rawNatal ? (normalizeCanonicalBodyName(rawNatal) || rawNatal) : null,
     aspectName: cleanNullableString(raw.aspectName),
     exactAngleDeg: toFiniteNumberOrNull(raw.exactAngleDeg ?? raw.angleDeg),
     orbDeg: toFiniteNumberOrNull(raw.orbDeg),
@@ -243,18 +256,21 @@ function sanitizeCompassPoint(pt) {
   const taxonomy = classifyCompassTarget(pt);
   const isConst = taxonomy === "constellation";
   const entityNum = toFiniteNumberOrNull(pt.entityIndex);
+  const isAstro = isAstrologicalTarget(pt);
+  const rawBody = cleanNullableString(pt.bodyName ?? pt.name);
+  const canonBody = isAstro && rawBody ? (normalizeCanonicalBodyName(rawBody) || rawBody) : rawBody;
   return {
     kind: cleanNullableString(pt.kind) || taxonomy,
     taxonomy,
     sourceKey: cleanNullableString(pt.sourceKey ?? pt.id),
-    label: cleanString(pt.label || pt.bodyName || pt.name || ""),
-    bodyName: cleanNullableString(pt.bodyName ?? pt.name),
+    label: cleanString(pt.label || canonBody || pt.name || ""),
+    bodyName: canonBody,
     entityIndex: entityNum !== null && Number.isInteger(entityNum) ? entityNum : null,
     eclLonDeg: isConst ? null : toFiniteNumberOrNull(pt.eclLonDeg),
     hostConIauCode: cleanNullableString(pt.hostConIauCode ?? pt.iauCode),
     hostConName: cleanNullableString(pt.hostConName),
     isNatal: Boolean(pt.isNatal || pt.kind === "natal"),
-    isAstrological: isAstrologicalTarget(pt),
+    isAstrological: isAstro,
   };
 }
 
@@ -427,8 +443,12 @@ function resolveCompassDomain(cs) {
   return null;
 }
 
-function deriveSurfaceSnapshots(state, overrides = {}) {
-  const rev = state.revision;
+function deriveSurfaceSnapshots(state, overrides = {}, prevSyncedRevisions = null) {
+  const revFor = (name) => (
+    prevSyncedRevisions && Object.prototype.hasOwnProperty.call(prevSyncedRevisions, name)
+      ? prevSyncedRevisions[name]
+      : (state.surfaces?.[name]?.syncedRevision ?? 0)
+  );
   const timeUnknown = isTimeUnknownState(state);
   const tgt = state.selectedTarget;
   const asp = state.activeAspect;
@@ -506,40 +526,40 @@ function deriveSurfaceSnapshots(state, overrides = {}) {
 
   return {
     sidePanel: {
-      syncedRevision: rev,
+      syncedRevision: revFor("sidePanel"),
       headline: overrides.sidePanel?.headline !== undefined ? cleanString(overrides.sidePanel.headline) : headline,
       birthStamp: overrides.sidePanel?.birthStamp !== undefined ? cleanString(overrides.sidePanel.birthStamp) : birthStamp,
       targetKey: overrides.sidePanel?.targetKey !== undefined ? cleanNullableString(overrides.sidePanel.targetKey) : targetKey,
       timeUnknown,
     },
     outerCollar: {
-      syncedRevision: rev,
+      syncedRevision: revFor("outerCollar"),
       mode: rawCollarOverride.mode !== undefined ? cleanNullableString(rawCollarOverride.mode) : state.activeMode,
       activeSign: collarActiveSign,
       activeBody: collarActiveBody,
       activeHouse: collarActiveHouse,
     },
     mapLegend: {
-      syncedRevision: rev,
+      syncedRevision: revFor("mapLegend"),
       activeLayer: overrides.mapLegend?.activeLayer !== undefined ? cleanString(overrides.mapLegend.activeLayer) : activeLayer,
       activeEntityKey: overrides.mapLegend?.activeEntityKey !== undefined ? cleanNullableString(overrides.mapLegend.activeEntityKey) : activeEntityKey,
       highlightedBody: overrides.mapLegend?.highlightedBody !== undefined ? cleanNullableString(overrides.mapLegend.highlightedBody) : highlightedBody,
     },
     focusPin: {
-      syncedRevision: rev,
+      syncedRevision: revFor("focusPin"),
       visible: overrides.focusPin?.visible !== undefined ? Boolean(overrides.focusPin.visible) : pinVisible,
       label: overrides.focusPin?.label !== undefined ? cleanString(overrides.focusPin.label) : pinLabel,
       wedgeCount: wedges.length,
       wedgeSigns,
     },
     brassCompass: {
-      syncedRevision: rev,
+      syncedRevision: revFor("brassCompass"),
       active: Boolean(cs?.active),
       domain: compassDomain,
       readout: compassReadout,
     },
     dailyLeda: {
-      syncedRevision: rev,
+      syncedRevision: revFor("dailyLeda"),
       beatId: dailyLedaBeatId,
       caption: cleanString(leda?.caption || ""),
       personaId: state.activePersonaId || "custom",
@@ -722,27 +742,163 @@ function sanitizeAtlasStack(raw) {
   return out;
 }
 
+function formatIsoDateShortLabel(dateIso) {
+  const s = cleanString(dateIso || "");
+  const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (!m) return "";
+  const y = toFiniteNumberOrNull(m[1]);
+  const mo = toFiniteNumberOrNull(m[2]);
+  const d = toFiniteNumberOrNull(m[3]);
+  if (y === null || mo === null || d === null || mo < 1 || mo > 12 || d < 1 || d > 31) return "";
+  return `${MONTHS_SHORT[mo - 1]} ${d}, ${y}`;
+}
+
+function syncChronometerFromSkyAndMode(state, explicitChronometer = null) {
+  const isBirthMode = state.activeMode === "birth";
+  const kicker = isBirthMode ? "BIRTH SKY" : "LIVE SKY";
+  const mode = isBirthMode ? "birth" : "live";
+  const prev = state.chronometer || sanitizeChronometer(null);
+  let patch;
+
+  if (isBirthMode) {
+    const prof = state.activeProfile || null;
+    const chartTs = state.natalChart?.timeState || state.truthSnapshot?.natalChart?.timeState || null;
+    const skyTs = state.skyState?.timeState || null;
+    const timeUnknown = Boolean(prof?.timeUnknown || state.natalChart?.timeUnknown || state.truthSnapshot?.timeUnknown);
+    const rawDateStr = cleanString(prof?.dateStr || "");
+    const tzOffsetStr = cleanString(prof?.tzOffsetStr || chartTs?.tzOffsetStr || "+00:00") || "+00:00";
+    const tzOffsetMin = parseTzOffsetMin(tzOffsetStr);
+    const tzLabel = cleanString(
+      prof?.tzLabel || (tzOffsetStr === "+00:00" || tzOffsetStr === "-00:00" ? "UTC" : tzOffsetStr)
+    );
+    const lonDeg = toFiniteNumberOrNull(prof?.lonDeg)
+      ?? toFiniteNumberOrNull(state.observer?.lonDeg)
+      ?? 0;
+    const rawTimeStr = timeUnknown ? "12:00:00" : (cleanString(prof?.timeStr || "") || "12:00:00");
+    let jdUtc = toFiniteNumberOrNull(chartTs?.jdUtc);
+    if (jdUtc === null && /^\d{4}-\d{1,2}-\d{1,2}$/.test(rawDateStr)) {
+      const normTime = rawTimeStr.split(":").length === 2 ? `${rawTimeStr}:00` : rawTimeStr;
+      jdUtc = toFiniteNumberOrNull(dateToJdUtc(rawDateStr, normTime, tzOffsetStr));
+    }
+    if (jdUtc === null) {
+      jdUtc = toFiniteNumberOrNull(skyTs?.jdUtc);
+    }
+    const isoUtc = sanitizeObservationDate(chartTs?.datetimeUtc)
+      || (jdUtc !== null ? jdUtcToIsoTimestamp(jdUtc) : null)
+      || state.observationDate;
+    const lstDeg = toFiniteNumberOrNull(chartTs?.lstDeg)
+      ?? (jdUtc !== null ? ((((jdToGmstDeg(jdUtc) + lonDeg) % 360) + 360) % 360) : null);
+    const localParts = jdUtc !== null ? jdUtcToLocalParts(jdUtc, tzOffsetMin) : null;
+    const dateIso = rawDateStr || localParts?.dateStr || (isoUtc ? isoUtc.slice(0, 10) : "");
+    const dateLabel = formatIsoDateShortLabel(dateIso) || localParts?.displayDate || "";
+    const timeLabel = timeUnknown
+      ? "Noon Chart"
+      : (cleanString(prof?.timeStr || "") ? cleanString(prof.timeStr).slice(0, 5) : (localParts?.displayHm || ""));
+    const timeAndTz = timeUnknown ? "Noon Chart" : [timeLabel, tzLabel].filter(Boolean).join(" ");
+    const exactStamp = [dateLabel, timeAndTz].filter(Boolean).join(" \u00b7 ");
+    const locationLabel = cleanString(
+      prof?.label || prof?.locationName || state.observer?.label || state.observer?.locationName || ""
+    );
+
+    patch = {
+      mode,
+      kicker,
+      isoUtc,
+      jdUtc,
+      lstDeg,
+      dateIso,
+      dateLabel,
+      timeLabel,
+      tzLabel,
+      exactStamp,
+      locationLabel,
+    };
+  } else {
+    const sky = state.skyState || null;
+    const skyTs = sky?.timeState || null;
+    const obs = state.observer || null;
+    const truthObs = state.truthSnapshot?.observation || null;
+    const lonDeg = toFiniteNumberOrNull(obs?.lonDeg)
+      ?? toFiniteNumberOrNull(sky?.lonDeg)
+      ?? toFiniteNumberOrNull(truthObs?.lonDeg)
+      ?? 0;
+    const isoUtc = sanitizeObservationDate(
+      state.observationDate ?? skyTs?.datetimeUtc ?? truthObs?.isoUtc ?? prev.isoUtc
+    );
+    let jdUtc = toFiniteNumberOrNull(skyTs?.jdUtc) ?? toFiniteNumberOrNull(truthObs?.jdUtc);
+    if (jdUtc === null && isoUtc) {
+      const parsedMs = Date.parse(isoUtc);
+      if (Number.isFinite(parsedMs)) {
+        jdUtc = parsedMs / 86400000.0 + 2440587.5;
+      }
+    }
+    const lstDeg = toFiniteNumberOrNull(skyTs?.lstDeg)
+      ?? toFiniteNumberOrNull(truthObs?.lstDeg)
+      ?? (jdUtc !== null ? ((((jdToGmstDeg(jdUtc) + lonDeg) % 360) + 360) % 360) : null);
+    const tzOffsetMin = toFiniteNumberOrNull(skyTs?.tzOffsetMin)
+      ?? (obs?.tzOffsetStr ? parseTzOffsetMin(obs.tzOffsetStr) : null)
+      ?? (sky?.tzOffsetStr ? parseTzOffsetMin(sky.tzOffsetStr) : null)
+      ?? 0;
+    const tzLabel = cleanString(
+      sky?.tzLabel || skyTs?.tzLabel || obs?.tzLabel || (tzOffsetMin === 0 ? "UTC" : "")
+    );
+    const localParts = jdUtc !== null ? jdUtcToLocalParts(jdUtc, tzOffsetMin) : null;
+    const dateIso = cleanString(sky?.dateStr || localParts?.dateStr || (isoUtc ? isoUtc.slice(0, 10) : ""));
+    const dateLabel = formatIsoDateShortLabel(dateIso) || localParts?.displayDate || "";
+    const timeLabel = cleanString(
+      localParts?.display12h || (sky?.timeStr ? String(sky.timeStr).slice(0, 5) : "")
+    );
+    const exactStamp = [dateLabel, [timeLabel, tzLabel].filter(Boolean).join(" ")].filter(Boolean).join(" \u00b7 ");
+    const locationLabel = cleanString(obs?.label || obs?.locationName || sky?.locationName || "");
+
+    patch = {
+      mode,
+      kicker,
+      isoUtc,
+      jdUtc,
+      lstDeg,
+      dateIso,
+      dateLabel,
+      timeLabel,
+      tzLabel,
+      exactStamp,
+      locationLabel,
+    };
+  }
+
+  const merged = explicitChronometer && typeof explicitChronometer === "object"
+    ? { ...patch, ...explicitChronometer }
+    : patch;
+  state.chronometer = sanitizeChronometer(merged, prev);
+  return state.chronometer;
+}
+
 export function createHeavensStateBus(initialState = {}) {
   const init = initialState && typeof initialState === "object" ? initialState : {};
+
+  const initObsDate = sanitizeObservationDate(init.observationDate ?? init.skyState?.timeState?.datetimeUtc ?? init.chronometer?.isoUtc);
+  const initObserver = sanitizeObserver(init.observer);
+  const initActiveMode = VALID_MODES.has(init.activeMode) ? init.activeMode : "local";
+  const initSkyState = init.skyState && typeof init.skyState === "object" ? init.skyState : null;
 
   const state = {
     revision: toFiniteNumberOrNull(init.revision) ?? 0,
     activeProfile: sanitizeProfile(init.activeProfile),
     activePersonaId: cleanString(init.activePersonaId || init.activeProfile?.id || "rowan") || "rowan",
-    observationDate: sanitizeObservationDate(init.observationDate),
+    observationDate: initObsDate,
     truthSnapshot: init.truthSnapshot && typeof init.truthSnapshot === "object" ? init.truthSnapshot : null,
     truthSnapshotStale: false,
-    skyState: init.skyState && typeof init.skyState === "object" ? init.skyState : null,
+    skyState: initSkyState,
     natalChart: init.natalChart && typeof init.natalChart === "object" ? init.natalChart : null,
     theme: cleanString(init.theme || "ASA_SMITH_1850") || "ASA_SMITH_1850",
     veil: sanitizeVeil(init.veil, "figures"),
     layers: sanitizeLayers(init.layers),
-    observer: sanitizeObserver(init.observer),
+    observer: initObserver,
     activeDemo: sanitizeActiveDemo(init.activeDemo),
     atlasStack: sanitizeAtlasStack(init.atlasStack),
     selectedTarget: sanitizeSelectedTarget(init.selectedTarget),
     activeAspect: sanitizeActiveAspect(init.activeAspect),
-    activeMode: VALID_MODES.has(init.activeMode) ? init.activeMode : "local",
+    activeMode: initActiveMode,
     activeView: VALID_VIEWS.has(init.activeView) ? init.activeView : "tarot",
     activeBeatId: cleanNullableString(init.activeBeatId),
     activeWedges: sanitizeWedges(init.activeWedges),
@@ -761,14 +917,17 @@ export function createHeavensStateBus(initialState = {}) {
     },
   };
 
+  syncChronometerFromSkyAndMode(state, init.chronometer && typeof init.chronometer === "object" ? init.chronometer : null);
   state.surfaces = deriveSurfaceSnapshots(state);
 
   const globalListeners = new Set();
   const chronometerListeners = new Set();
   const viewTransformListeners = new Set();
   const surfaceListeners = Object.create(null);
+  const surfaceManualAckRevision = Object.create(null);
   for (const name of SURFACE_NAMES) {
     surfaceListeners[name] = new Set();
+    surfaceManualAckRevision[name] = null;
   }
 
   function recomputeSelectedTargetHouse() {
@@ -802,6 +961,28 @@ export function createHeavensStateBus(initialState = {}) {
     return /\b(asc|ascendant|rising|dsc|descendant|mc|midheaven|medium\s+coeli|ic|imum\s+coeli)\b/.test(raw);
   }
 
+  function lookupNatalLonForProfileChange(bodyName) {
+    const canon = normalizeCanonicalBodyName(bodyName);
+    if (!canon) return null;
+    const snapNatal = state.truthSnapshot?.natalByName?.[canon] || null;
+    if (snapNatal) {
+      const lon = toFiniteNumberOrNull(snapNatal.tropical?.eclLonDeg ?? snapNatal.eclLonDeg);
+      if (lon !== null) return lon;
+    }
+    const nc = state.natalChart || state.truthSnapshot?.natalChart || null;
+    if (!nc) return null;
+    if (canon === "Ascendant") return toFiniteNumberOrNull(nc.risingSign?.eclLonDeg);
+    if (canon === "Descendant") return toFiniteNumberOrNull(nc.descendantSign?.eclLonDeg);
+    if (canon === "Midheaven") return toFiniteNumberOrNull(nc.mcSign?.eclLonDeg);
+    if (canon === "IC") return toFiniteNumberOrNull(nc.icSign?.eclLonDeg);
+    if (canon === "North Node") return toFiniteNumberOrNull(nc.northNodeSign?.eclLonDeg);
+    if (canon === "South Node") return toFiniteNumberOrNull(nc.southNodeSign?.eclLonDeg);
+    const pl = Array.isArray(nc.placements)
+      ? nc.placements.find((p) => normalizeCanonicalBodyName(p?.name) === canon)
+      : null;
+    return toFiniteNumberOrNull(pl?.eclLonDeg);
+  }
+
   function clearStaleNatalStateOnProfileChange({ preserveCompass = false } = {}) {
     const tgt = state.selectedTarget;
     const timeUnknown = isTimeUnknownState(state);
@@ -809,7 +990,7 @@ export function createHeavensStateBus(initialState = {}) {
     const shouldDropTarget = Boolean(
       tgt && (
         tgt.kind === "natal" ||
-        (isBirthMode && (tgt.kind === "planet" || tgt.kind === "sky" || tgt.kind === "angle")) ||
+        (isBirthMode && tgt.kind === "planet") ||
         (timeUnknown && isChartAngleTarget(tgt))
       )
     );
@@ -820,7 +1001,7 @@ export function createHeavensStateBus(initialState = {}) {
       }
       if (state.surfaces?.focusPin) {
         state.surfaces.focusPin = {
-          syncedRevision: state.revision,
+          syncedRevision: state.surfaces.focusPin.syncedRevision ?? 0,
           visible: false,
           label: "",
           wedgeCount: 0,
@@ -837,16 +1018,35 @@ export function createHeavensStateBus(initialState = {}) {
         state.surfaces.outerCollar.activeBody = null;
       }
     }
-    if (preserveCompass !== true) {
+    if (preserveCompass !== true && state.compassState?.active) {
       const cs = state.compassState;
-      const hasNatalCompassAnchor = Boolean(
-        cs?.anchorA?.isNatal ||
-        cs?.anchorB?.isNatal ||
-        cs?.anchorA?.kind === "natal" ||
-        cs?.anchorB?.kind === "natal"
-      );
-      if (hasNatalCompassAnchor) {
-        state.compassState = sanitizeCompassState({ active: false });
+      const isNatalPt = (pt) => Boolean(pt && (pt.isNatal || pt.kind === "natal"));
+      const hasNatalA = isNatalPt(cs.anchorA);
+      const hasNatalB = isNatalPt(cs.anchorB);
+      if (hasNatalA || hasNatalB) {
+        // Attempt atomic re-anchor onto the new profile's chart when available (zero 1-revision flicker!).
+        // On Noon Charts, chart angles (ASC/DSC/MC/IC) have no valid longitude and must clear honestly.
+        const reanchorPt = (pt) => {
+          if (!isNatalPt(pt)) return pt;
+          if (timeUnknown && isChartAngleTarget(pt)) return null;
+          const nextLon = lookupNatalLonForProfileChange(pt.bodyName || pt.label);
+          if (nextLon === null) return null;
+          return { ...pt, eclLonDeg: nextLon };
+        };
+        const nextA = hasNatalA ? reanchorPt(cs.anchorA) : cs.anchorA;
+        const nextB = hasNatalB ? reanchorPt(cs.anchorB) : cs.anchorB;
+        const brokenA = hasNatalA && !nextA;
+        const brokenB = hasNatalB && !nextB;
+        if (brokenA || brokenB) {
+          state.compassState = sanitizeCompassState({ active: false });
+        } else {
+          state.compassState = sanitizeCompassState({
+            active: true,
+            anchorA: nextA,
+            anchorB: nextB,
+            measurement: null,
+          });
+        }
       }
     }
   }
@@ -991,6 +1191,7 @@ export function createHeavensStateBus(initialState = {}) {
       };
     }
 
+    surfaceManualAckRevision[surfaceName] = state.revision;
     enforceNoonChartHonesty();
     return deepCloneJsonSafe(state.surfaces[surfaceName]);
   }
@@ -1033,12 +1234,13 @@ export function createHeavensStateBus(initialState = {}) {
         }
         if (p.observationDate !== undefined) {
           state.observationDate = sanitizeObservationDate(p.observationDate);
-          state.chronometer = { ...state.chronometer, isoUtc: state.observationDate };
         }
-        if (p.compassState && typeof p.compassState === "object") {
+        const explicitCompassProvided = Boolean(p.compassState && typeof p.compassState === "object");
+        if (explicitCompassProvided) {
           state.compassState = sanitizeCompassState(p.compassState);
         }
-        clearStaleNatalStateOnProfileChange({ preserveCompass: p.preserveCompass === true });
+        clearStaleNatalStateOnProfileChange({ preserveCompass: p.preserveCompass === true || explicitCompassProvided });
+        syncChronometerFromSkyAndMode(state);
         break;
       }
 
@@ -1070,19 +1272,19 @@ export function createHeavensStateBus(initialState = {}) {
         }
         if (p.observationDate !== undefined) {
           state.observationDate = sanitizeObservationDate(p.observationDate);
-          state.chronometer = { ...state.chronometer, isoUtc: state.observationDate };
         }
-        if (p.compassState && typeof p.compassState === "object") {
+        const explicitPersonaCompassProvided = Boolean(p.compassState && typeof p.compassState === "object");
+        if (explicitPersonaCompassProvided) {
           state.compassState = sanitizeCompassState(p.compassState);
         }
-        clearStaleNatalStateOnProfileChange({ preserveCompass: p.preserveCompass === true });
+        clearStaleNatalStateOnProfileChange({ preserveCompass: p.preserveCompass === true || explicitPersonaCompassProvided });
+        syncChronometerFromSkyAndMode(state);
         break;
       }
 
       case ACTION_TYPES.SET_OBSERVATION: {
         const prevObs = state.observationDate;
         state.observationDate = sanitizeObservationDate(p.observationDate ?? p.iso ?? p.timestamp);
-        state.chronometer = { ...state.chronometer, isoUtc: state.observationDate };
         if (p.skyState !== undefined) {
           state.skyState = p.skyState && typeof p.skyState === "object" ? p.skyState : null;
         }
@@ -1092,6 +1294,7 @@ export function createHeavensStateBus(initialState = {}) {
         } else if (state.observationDate !== prevObs) {
           state.truthSnapshotStale = true;
         }
+        syncChronometerFromSkyAndMode(state);
         break;
       }
 
@@ -1100,11 +1303,11 @@ export function createHeavensStateBus(initialState = {}) {
         state.truthSnapshotStale = false;
         if (p.observationDate !== undefined) {
           state.observationDate = sanitizeObservationDate(p.observationDate);
-          state.chronometer = { ...state.chronometer, isoUtc: state.observationDate };
         }
         if (p.activeProfile !== undefined) {
           state.activeProfile = sanitizeProfile(p.activeProfile);
         }
+        syncChronometerFromSkyAndMode(state);
         break;
       }
 
@@ -1118,6 +1321,8 @@ export function createHeavensStateBus(initialState = {}) {
         }
         if (p.activeAspect !== undefined) {
           state.activeAspect = sanitizeActiveAspect(p.activeAspect);
+        } else {
+          state.activeAspect = null;
         }
         if (p.truthSnapshot !== undefined) {
           state.truthSnapshot = p.truthSnapshot && typeof p.truthSnapshot === "object" ? p.truthSnapshot : state.truthSnapshot;
@@ -1150,15 +1355,12 @@ export function createHeavensStateBus(initialState = {}) {
         const nextMode = cleanString(p.activeMode ?? p.mode ?? "");
         if (VALID_MODES.has(nextMode)) {
           state.activeMode = nextMode;
-          state.chronometer = {
-            ...state.chronometer,
-            mode: state.activeMode === "birth" ? "birth" : "live",
-          };
         }
         if (p.truthSnapshot !== undefined) {
           state.truthSnapshot = p.truthSnapshot && typeof p.truthSnapshot === "object" ? p.truthSnapshot : state.truthSnapshot;
           state.truthSnapshotStale = false;
         }
+        syncChronometerFromSkyAndMode(state);
         break;
       }
 
@@ -1198,6 +1400,7 @@ export function createHeavensStateBus(initialState = {}) {
 
       case ACTION_TYPES.SET_OBSERVER: {
         state.observer = sanitizeObserver(p.observer ?? p.localProfile ?? p, state.observer);
+        syncChronometerFromSkyAndMode(state);
         break;
       }
 
@@ -1206,7 +1409,8 @@ export function createHeavensStateBus(initialState = {}) {
         state.skyState = nextSky && typeof nextSky === "object" ? nextSky : null;
         if (p.observationDate !== undefined) {
           state.observationDate = sanitizeObservationDate(p.observationDate);
-          state.chronometer = { ...state.chronometer, isoUtc: state.observationDate };
+        } else if (state.skyState?.timeState?.datetimeUtc) {
+          state.observationDate = sanitizeObservationDate(state.skyState.timeState.datetimeUtc);
         }
         if (p.truthSnapshot !== undefined) {
           state.truthSnapshot = p.truthSnapshot && typeof p.truthSnapshot === "object" ? p.truthSnapshot : null;
@@ -1215,6 +1419,7 @@ export function createHeavensStateBus(initialState = {}) {
         if (p.natalChart !== undefined) {
           state.natalChart = p.natalChart && typeof p.natalChart === "object" ? p.natalChart : null;
         }
+        syncChronometerFromSkyAndMode(state);
         break;
       }
 
@@ -1358,15 +1563,10 @@ export function createHeavensStateBus(initialState = {}) {
         if (p.activeWedges !== undefined) state.activeWedges = sanitizeWedges(p.activeWedges);
         if (p.compassState !== undefined) state.compassState = sanitizeCompassState(p.compassState, state.compassState);
         if (p.ledaState !== undefined) state.ledaState = sanitizeLedaState(p.ledaState, state.ledaState);
-        if (p.chronometer !== undefined) state.chronometer = sanitizeChronometer(p.chronometer, state.chronometer);
-        if (p.activeMode !== undefined && VALID_MODES.has(p.activeMode) && p.chronometer?.mode === undefined) {
-          state.chronometer = { ...state.chronometer, mode: state.activeMode === "birth" ? "birth" : "live" };
+        if (p.chronometer?.isoUtc !== undefined && p.observationDate === undefined) {
+          state.observationDate = sanitizeObservationDate(p.chronometer.isoUtc);
         }
-        if (p.observationDate !== undefined && p.chronometer?.isoUtc === undefined) {
-          state.chronometer = { ...state.chronometer, isoUtc: state.observationDate };
-        } else if (p.chronometer?.isoUtc !== undefined && p.observationDate === undefined) {
-          state.observationDate = state.chronometer.isoUtc;
-        }
+        syncChronometerFromSkyAndMode(state, p.chronometer && typeof p.chronometer === "object" ? p.chronometer : null);
         if (p.truthSnapshot === undefined && state.observationDate !== prevObs) {
           state.truthSnapshotStale = true;
         }
@@ -1383,23 +1583,33 @@ export function createHeavensStateBus(initialState = {}) {
     state.chronometer.syncedRevision = state.revision;
     state.viewTransform.syncedRevision = state.revision;
     recomputeSelectedTargetHouse();
-    state.surfaces = deriveSurfaceSnapshots(state, surfaceOverrides);
+    const prevSyncedRevisions = Object.create(null);
+    for (const surfaceName of SURFACE_NAMES) {
+      prevSyncedRevisions[surfaceName] = state.surfaces?.[surfaceName]?.syncedRevision ?? 0;
+    }
+    state.surfaces = deriveSurfaceSnapshots(state, surfaceOverrides, prevSyncedRevisions);
     enforceNoonChartHonesty();
 
     const actionMeta = Object.freeze({ type: actionType, revision: state.revision });
 
     // Fan out synchronously to all 6 surface subscribers in deterministic order.
-    // Honest subscriber tracking: if any surface listener throws, mark that surface out-of-sync
-    // instead of falsely claiming allSurfacesSynced === true!
+    // Honest subscriber tracking: a surface ONLY advances `syncedRevision` to `state.revision`
+    // when at least one real subscriber exists and every subscriber executes without throwing!
+    // Surfaces with 0 registered listeners remain at their previous revision (zero passive theater).
     for (const surfaceName of SURFACE_NAMES) {
       const listeners = surfaceListeners[surfaceName];
       if (!listeners || listeners.size === 0) continue;
+      state.surfaces[surfaceName].syncedRevision = state.revision;
+      let anyFailed = false;
       for (const fn of listeners) {
         try {
           fn(state.surfaces[surfaceName], state, actionMeta);
         } catch {
-          state.surfaces[surfaceName].syncedRevision = Math.max(0, state.revision - 1);
+          anyFailed = true;
         }
+      }
+      if (anyFailed) {
+        state.surfaces[surfaceName].syncedRevision = prevSyncedRevisions[surfaceName];
       }
     }
 
@@ -1450,14 +1660,23 @@ export function createHeavensStateBus(initialState = {}) {
 
   function getSyncedStateSnapshot() {
     enforceNoonChartHonesty();
-    const allSurfacesSynced = SURFACE_NAMES.every(
+    const registeredSurfaces = SURFACE_NAMES.filter(
+      (name) => surfaceListeners[name].size > 0 || surfaceManualAckRevision[name] === state.revision
+    );
+    const syncedSurfaces = registeredSurfaces.filter(
       (name) => state.surfaces[name].syncedRevision === state.revision
     );
+    // Truthful sync status: never claims `true` when zero real subscribers exist or any surface is unsubscribed/failed
+    const allSurfacesSynced =
+      registeredSurfaces.length === SURFACE_NAMES.length &&
+      syncedSurfaces.length === SURFACE_NAMES.length;
 
     return deepCloneJsonSafe({
       busVersion: STATE_BUS_VERSION,
       revision: state.revision,
       allSurfacesSynced,
+      registeredSurfaces,
+      syncedSurfaces,
       truthSnapshotStale: Boolean(state.truthSnapshotStale),
       activePersonaId: state.activePersonaId,
       activeProfile: state.activeProfile,

@@ -20,6 +20,7 @@
 
 import { PROD_HEAVENS_ORIGIN, isNativeIOS, resolveHeavensApiUrl } from "./entitlements.js";
 import { applyAlignedBeatsToStep } from "./personal-guide-compiler.js";
+import { toFiniteNumberOrNull } from "../ephemeris/compass-engine.js";
 
 const CACHE_EXPIRY_BUFFER_MS = 5 * 60 * 1000; // Refresh 5 minutes before signed URL expires
 
@@ -222,13 +223,14 @@ export function createPersonalGuideClient({
           if (!data || !data.audioUrl) {
             return fallback("invalid_audio_response", res.status);
           }
+          const parsedDurationSec = toFiniteNumberOrNull(data.durationSec);
           const result = {
             ok: true,
             mode: "voiced_instrument",
             audioUrl: data.audioUrl,
             mimeType: data.mimeType || "audio/wav",
-            durationSec: Number.isFinite(Number(data.durationSec)) && Number(data.durationSec) > 0
-              ? Number(data.durationSec)
+            durationSec: parsedDurationSec !== null && parsedDurationSec > 0
+              ? parsedDurationSec
               : step.estSec,
             wordTimings: Array.isArray(data.wordTimings) ? data.wordTimings : null,
             alignedBeats: Array.isArray(data.alignedBeats) ? data.alignedBeats : null,

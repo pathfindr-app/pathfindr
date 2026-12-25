@@ -61,7 +61,7 @@ function signedAngleDeltaDeg(angleDeg, targetDeg) {
 }
 
 function jdToUtcMs(jdUtc) {
-  return (jdUtc - UNIX_EPOCH_JD) * MS_PER_DAY;
+  return Math.round((jdUtc - UNIX_EPOCH_JD) * MS_PER_DAY);
 }
 
 function utcMsToJd(ms) {

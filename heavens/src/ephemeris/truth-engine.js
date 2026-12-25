@@ -249,7 +249,7 @@ function resolveBirthDateBounds(truthSnapshot) {
   }
   const birthJd = toFiniteNumberOrNull(truthSnapshot?.natalChart?.timeState?.jdUtc);
   if (birthJd !== null) {
-    const bd = new Date((birthJd - 2440587.5) * 86400000.0);
+    const bd = new Date(Math.round((birthJd - 2440587.5) * 86400000.0));
     return {
       year: bd.getUTCFullYear(),
       month: bd.getUTCMonth(),
@@ -264,7 +264,7 @@ function findDifferentObservationDateSpans(text, truthSnapshot) {
   const spans = [];
   const obsJd = toFiniteNumberOrNull(truthSnapshot?.observation?.jdUtc);
   if (obsJd === null || typeof text !== "string" || !text) return spans;
-  const obsDate = new Date((obsJd - 2440587.5) * 86400000.0);
+  const obsDate = new Date(Math.round((obsJd - 2440587.5) * 86400000.0));
   const obsYear = obsDate.getUTCFullYear();
   const obsMs = obsDate.getTime();
   const birthInfo = resolveBirthDateBounds(truthSnapshot);

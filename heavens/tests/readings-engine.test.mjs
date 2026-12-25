@@ -484,7 +484,7 @@ test("readings-engine.js temporal scanners, retrograde multi-hits, lunar speed, 
 test("Multi-horizon readings satisfy C1/N1/N2/N5/H1/H7/H8/N9, Kenji timeUnknown & Law 3", () => {
   const obs = "2026-12-19T08:50:00Z";
 
-  // N1 + H2: global mode with skyState derives Maui -10:00; without skyState defaults to 0, 0, +00:00
+  // N1 + H2 + Law 2: global mode with skyState derives Maui -10:00; without observer coords keeps lat/lon null (never Null Island 0,0)
   const mauiSky = computeSkyState({ dateStr: "2026-12-18", timeStr: "22:50:00", tzOffsetStr: "-10:00", latDeg: 20.7984, lonDeg: -156.3319 });
   assert.equal(mauiSky.timeState.tzOffsetStr, "-10:00");
   const gMaui = computeMultiHorizonReading({
@@ -494,14 +494,28 @@ test("Multi-horizon readings satisfy C1/N1/N2/N5/H1/H7/H8/N9, Kenji timeUnknown 
     mode: "global",
   });
   assert.equal(gMaui.asOf.tzOffsetStr, "-10:00");
+  assert.equal(gMaui.asOf.observerAvailable, true);
   const gNeutral = computeGlobalSkyWeatherForHorizon({
     birthProfile: SHOWCASE_PERSONAS.kenji, // must be IGNORED in global mode!
     observationDate: obs,
     horizon: "30d",
   });
-  assert.equal(gNeutral.asOf.latDeg, 0);
-  assert.equal(gNeutral.asOf.lonDeg, 0);
+  assert.equal(gNeutral.asOf.latDeg, null);
+  assert.equal(gNeutral.asOf.lonDeg, null);
+  assert.equal(gNeutral.asOf.observerAvailable, false);
   assert.equal(gNeutral.asOf.tzOffsetStr, "+00:00");
+
+  // Law 2 zero preservation: explicit numeric (0, 0) at Prime Meridian/Equator MUST be preserved (never nullified)
+  const gZeroOrigin = computeGlobalSkyWeatherForHorizon({
+    observationDate: obs,
+    horizon: "now",
+    latDeg: 0,
+    lonDeg: 0,
+    tzOffsetStr: "+00:00",
+  });
+  assert.equal(gZeroOrigin.asOf.latDeg, 0);
+  assert.equal(gZeroOrigin.asOf.lonDeg, 0);
+  assert.equal(gZeroOrigin.asOf.observerAvailable, true);
 
   // H1: zero "Birth time unknown" leaks inside global mode items/why/traditionSummary!
   for (const it of gNeutral.items) {

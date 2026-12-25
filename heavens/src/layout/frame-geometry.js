@@ -126,6 +126,10 @@ function ordinalSuffix(day) {
  * into "DECEMBER 13TH, 2026  ·  21:11 HST".
  */
 export function formatDateHeader(dateStr, timeStr, tzLabel = "UTC") {
+  const rawDate = String(dateStr ?? "").trim();
+  if (rawDate === "\u2014" || rawDate === "-") {
+    return "\u2014";
+  }
   const dParts = String(dateStr || MAUI_BENCHMARK.dateStr).split("-").map(Number);
   const year = dParts[0] || 2026;
   const monthIdx = Math.max(0, Math.min(11, (dParts[1] || 12) - 1));
@@ -814,6 +818,84 @@ export function buildSheetFrame(options = {}) {
     colophon,
     zenithMarker,
   };
+}
+
+/**
+ * Law 1 honest sheet-frame builder: never stamps MAUI_BENCHMARK onto missing
+ * `skyState` fields; neutralizes absent fields (including `title_right.chars`)
+ * cleanly to "—" until verified sky data arrives.
+ */
+export function buildHonestSheetFrameSpec(skyState = null) {
+  const ts = skyState?.timeState || {};
+  const explicitLoc = skyState?.locationName ?? skyState?.metadata?.location ?? null;
+  const explicitTitleLoc = skyState?.titleLocation ?? explicitLoc ?? null;
+  const explicitLat = toFiniteNumberOrNull(skyState?.latDeg ?? skyState?.metadata?.lat_deg);
+  const explicitLon = toFiniteNumberOrNull(skyState?.lonDeg ?? skyState?.metadata?.lon_deg);
+  const explicitDate = skyState?.dateStr ?? ts.dateStr ?? skyState?.metadata?.datetime_local?.slice(0, 10) ?? null;
+  const explicitTime = skyState?.timeStr ?? ts.timeStr ?? skyState?.metadata?.datetime_local?.slice(11, 19) ?? null;
+  const explicitTz = skyState?.tzLabel ?? ts.tzLabel ?? null;
+  const explicitLst = toFiniteNumberOrNull(skyState?.lstDeg ?? ts.lstDeg ?? skyState?.metadata?.lst_deg);
+  const explicitStarCounts = skyState?.starCounts ?? skyState?.metadata?.stars_visible_counts ?? null;
+
+  const spec = buildSheetFrame({
+    locationName: explicitLoc || "\u2014",
+    titleLocation: explicitTitleLoc || "\u2014",
+    latDeg: explicitLat ?? 0,
+    lonDeg: explicitLon ?? 0,
+    dateStr: explicitDate || "\u2014",
+    timeStr: explicitTime || "\u2014",
+    tzLabel: explicitTz || "\u2014",
+    lstDeg: explicitLst ?? 0,
+    starCounts: explicitStarCounts || { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+    natalSummary: skyState?.natalSummary ?? null,
+    customLeftTitle: skyState?.customLeftTitle ?? (explicitTitleLoc ? null : "\u2014"),
+    customRightPrefix: skyState?.customRightPrefix ?? null,
+  });
+
+  if (Array.isArray(spec.archedTitle) && !explicitDate) {
+    for (let i = 0; i < spec.archedTitle.length; i += 1) {
+      const item = spec.archedTitle[i];
+      if (item && item.id === "title_right") {
+        spec.archedTitle[i] = buildArcTextSpec({
+          id: item.id,
+          text: "\u2014",
+          centerXM: item.centerXM,
+          centerYM: item.centerYM,
+          radiusM: item.radiusM,
+          midAngleDeg: item.midAngleDeg,
+          sizeMm: item.sizeMm,
+          tracking: item.tracking,
+          clockwise: item.clockwise,
+          fontStyle: item.fontStyle,
+          opacity: item.opacity,
+          targetSpanDeg: null,
+          entityIndex: item.entityIndex,
+        });
+      }
+    }
+  }
+  if (Array.isArray(spec.colophon)) {
+    for (const item of spec.colophon) {
+      if (!item) continue;
+      if (item.id === "colophon_coords" && (explicitLat === null || explicitLon === null)) {
+        item.text = "\u2014";
+      } else if (item.id === "colophon_time" && (!explicitTime || explicitLst === null)) {
+        item.text = explicitTime && explicitTz
+          ? `${String(explicitTime).slice(0, 5)} ${String(explicitTz).toUpperCase()}  \u00b7  LST \u2014`
+          : "\u2014";
+      } else if (item.id === "colophon_cat" && !explicitDate) {
+        item.text = "HYG v4.1";
+      }
+    }
+  }
+  if (Array.isArray(spec.legendLabels) && !explicitStarCounts) {
+    for (const item of spec.legendLabels) {
+      if (item && typeof item.id === "string" && item.id.startsWith("legend_cnt_")) {
+        item.text = "\u2014";
+      }
+    }
+  }
+  return spec;
 }
 
 // ---------------------------------------------------------------------------
