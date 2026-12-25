@@ -980,14 +980,14 @@ test("Wave 2 Mobile Layout & Full SSOT Integration: Engine Team 1 wiring, drag s
   assert.match(css, /#mobile-dock-sacred-border\.mobile-dock-sacred-border/, "mobile-ui.css must style subtle sacred geometry bottom dock border");
   assert.doesNotMatch(appSrc, /m-head-beams-btn|m-head-rx-btn/, "Redundant Aspects Beams/Rx top-bar buttons must be removed");
 
-  // 4. Service Worker precache & ux30 sync
+  // 4. Service Worker precache & ux31 sync
   assert.ok(sw.includes('"./src/data/deep-sky-catalog.js"'), "sw.js PRECACHE_URLS must include deep-sky-catalog.js");
-  assert.ok(sw.includes('const CACHE_NAME = "heavens-v20261224-perf-ux30";'), "sw.js CACHE_NAME must be bumped to ux30");
+  assert.ok(sw.includes('const CACHE_NAME = "heavens-v20261224-perf-ux31";'), "sw.js CACHE_NAME must be bumped to ux31");
   for (const token of [
     "mobile-ui.css?v=20261224ux28",
     "onboarding-tour.css?v=20261224ux27",
-    "calendar-journal.css?v=20261224ux30",
-    "src/app.js?v=20261224ux30",
+    "calendar-journal.css?v=20261224ux31",
+    "src/app.js?v=20261224ux31",
     "icon-192.png?v=compass2",
     "apple-touch-icon.png?v=compass2",
   ]) {

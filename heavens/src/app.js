@@ -100,7 +100,11 @@ import { renderEsotericTarotPlateHtml } from "./engine/esoteric-tarot-diagrams.j
 import { verifyCompiledStoryEndToEnd } from "./engine/story-verifier.js";
 import { createStearnsMargins } from "./ui/stearns-margins.js";
 import { createDesktopInstruments } from "./ui/desktop-instruments.js";
-import { createMobileInstruments, saveSkyMoment as saveSkyMomentWithCamera } from "./ui/mobile-instruments.js";
+import {
+  createMobileInstruments,
+  saveSkyMoment as saveSkyMomentWithCamera,
+  deleteSavedMoment as deleteSavedSkyMoment,
+} from "./ui/mobile-instruments.js";
 import { createNatalWheelController } from "./ui/natal-wheel-view.js";
 import {
   TEXT_SCALE_PRESETS,
@@ -1550,6 +1554,7 @@ async function main() {
   const mobileAspectsPaneEl = document.getElementById("mobile-aspects-pane");
   const mobileCalendarJournalPaneEl = document.getElementById("mobile-calendar-journal-pane");
   let calendarJournalController = null;
+  let lastCalendarSyncedSkyDateStr = null;
   const btnMobileSheetClose = document.getElementById("btn-mobile-sheet-close");
   const btnMobileSheetHandle = document.getElementById("mobile-sheet-handle");
   const btnMobileTarot = document.getElementById("btn-mobile-tarot");
@@ -6298,7 +6303,6 @@ async function main() {
       tzOffsetStr: targetTzInfo.tzOffsetStr,
       dateStr,
     });
-    calendarJournalController?.syncObserverChange?.();
     soundEngine.play("viewSwitch");
     if (openReading) {
       if (surface === "mobile" || isMobileViewport()) {
@@ -6306,6 +6310,8 @@ async function main() {
       } else {
         openFsFloatingPanel("reading", { toggle: false });
       }
+    } else if (surface === "mobile" || isMobileViewport()) {
+      closeMobileSheet?.({ silent: true });
     }
   }
 
@@ -16982,7 +16988,6 @@ async function main() {
       });
     }
     skySight?.handleLocationChange?.(localProfile);
-    calendarJournalController?.syncObserverChange?.();
     onboardingController?.syncLocation?.();
     stateBus.dispatch(ACTION_TYPES.SET_OBSERVER, {
       observer: localProfile,
@@ -17849,6 +17854,12 @@ async function main() {
       lastLiveSkyComputedMs = Date.now();
       lastLiveSkyLocKey = `${toFiniteNumberOrNull(localProfile?.latDeg) ?? ""}|${toFiniteNumberOrNull(localProfile?.lonDeg) ?? ""}`;
       lastLiveObservationLabel = readoutText || "";
+      if (skyState.dateStr && skyState.dateStr !== lastCalendarSyncedSkyDateStr) {
+        lastCalendarSyncedSkyDateStr = skyState.dateStr;
+        if (calendarJournalController?.isDesktopOpen?.()) {
+          calendarJournalController.syncObserverChange();
+        }
+      }
     }
     if (appView === "wheel" && !isTarotIntro) {
       syncNatalWheel?.({ force: !scrubbing });
@@ -21845,11 +21856,14 @@ async function main() {
   // Keepsake Saved Moments Drawer & Persistent Foundational Sky Context Strip)
   // ---------------------------------------------------------------------------
   // Shared single-source-of-truth Saved Moment capture & restoration (exact zoom, pan, bearing & sky layers!)
-  function captureMomentSnapshot({ title = undefined, dateStr = null } = {}) {
+  function captureMomentSnapshot({ title = undefined } = {}) {
     const activeBearing = toFiniteNumberOrNull(engine.getCompassBearing?.()) ?? 0;
     const activeZoom = toFiniteNumberOrNull(zenithZoom) ?? 1.0;
     const activePanX = toFiniteNumberOrNull(zenithPanX) ?? 0;
     const activePanY = toFiniteNumberOrNull(zenithPanY) ?? 0;
+    const actualDateStr = activeMode === "birth"
+      ? (birthProfile?.dateStr || "")
+      : (currentSkyState?.dateStr || localProfile?.dateStr || "");
     return {
       title: title || undefined,
       presetId: activePresetId,
@@ -21864,9 +21878,7 @@ async function main() {
       timeUnknown: Boolean(birthProfile?.timeUnknown),
       isPaused: !isPlaying,
       timestampIso: getCurrentObservationIso(),
-      dateStr: dateStr || (activeMode === "birth"
-        ? (birthProfile?.dateStr || "")
-        : (currentSkyState?.dateStr || localProfile?.dateStr || "")),
+      dateStr: actualDateStr,
       timeStr: activeMode === "birth"
         ? String(birthProfile?.timeStr || "").slice(0, 5)
         : String(currentSkyState?.timeStr || localProfile?.timeStr || "").slice(0, 5),
@@ -21896,14 +21908,19 @@ async function main() {
   }
 
   function saveCurrentSkyMoment({ title = undefined, dateStr = null } = {}) {
-    const snap = captureMomentSnapshot({ title, dateStr });
+    const snap = captureMomentSnapshot({ title });
     const res = saveSkyMomentWithCamera(snap);
     mobileInstruments?.refreshSavedMoments?.();
     desktopInstruments?.refreshSavedMoments?.();
     calendarJournalController?.refreshSavedMoments?.();
     soundEngine.play("tapSoft");
     if (res?.moment) {
-      showShareToast(`Saved sky: ${res.moment.title}`);
+      const savedDate = res.moment.dateStr || "";
+      if (dateStr && savedDate && dateStr !== savedDate) {
+        showShareToast(`Saved active sky to ${savedDate}`);
+      } else {
+        showShareToast(`Saved sky: ${res.moment.title}`);
+      }
     }
     return res;
   }
@@ -22058,6 +22075,7 @@ async function main() {
     syncZoomUiState();
     syncMobileApertureCollar();
     syncSkyLayerToggleUi();
+    calendarJournalController?.syncObserverChange?.();
     if (!silent) soundEngine.play("viewSwitch");
   }
 
@@ -23124,6 +23142,13 @@ async function main() {
     },
     onSaveCurrentSky: (opts) => {
       return saveCurrentSkyMoment(opts || {});
+    },
+    onDeleteSavedMoment: (momentId) => {
+      if (!momentId) return;
+      deleteSavedSkyMoment(momentId);
+      mobileInstruments?.refreshSavedMoments?.();
+      desktopInstruments?.refreshSavedMoments?.();
+      soundEngine.play("tapSoft");
     },
     onDesktopOpenChange: (isOpenNow) => {
       if (isOpenNow) {

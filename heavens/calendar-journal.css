@@ -266,16 +266,28 @@ body.is-studio-render #desktop-calendar-journal-drawer {
 
 .cj-tab,
 .cj-nav-arrow,
+.cj-month-label-btn,
+.cj-month-picker-btn,
 .cj-cell,
+.cj-phase-item,
+.cj-day-mark-badge,
 .cj-legend-btn,
+.cj-legend-filter-btn,
 .cj-legend-color-btn,
+.cj-legend-edit,
+.cj-legend-remove,
 .cj-color-swatch,
+.cj-quick-glyph-btn,
 .cj-marks-toggle-btn,
 .cj-saved-sky-btn,
+.cj-saved-sky-del,
+.cj-log-filter-btn,
+.cj-history-btn,
 .cj-action-link,
 .cj-text-link,
 .cj-close-btn {
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .cj-tab {
@@ -356,6 +368,97 @@ body.is-studio-render #desktop-calendar-journal-drawer {
   letter-spacing: 0.04em;
   font-weight: 500;
   color: var(--cj-ink);
+}
+
+.cj-month-label-btn {
+  appearance: none;
+  border: none;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--cj-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 2px 6px;
+  font-family: "EB Garamond", Georgia, serif;
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease;
+}
+
+.cj-month-label-btn:hover,
+.cj-month-label-btn:focus-visible,
+.cj-month-label-btn.is-open {
+  color: var(--cj-accent);
+  border-bottom-color: var(--cj-hair-strong);
+  outline: none;
+}
+
+.cj-month-label-btn:hover .cj-month-label,
+.cj-month-label-btn.is-open .cj-month-label {
+  color: var(--cj-accent);
+}
+
+/* Inline Hairline Month / Year Jump Picker (100% consistent across WebKit, Android & Desktop) */
+.cj-month-picker {
+  padding: 6px 0 10px;
+  border-top: 1px solid var(--cj-hair);
+  border-bottom: 1px solid var(--cj-hair);
+  margin-bottom: 6px;
+}
+
+.cj-month-picker-year-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 6px;
+}
+
+.cj-month-picker-year {
+  font-size: calc(15px * var(--heavens-text-scale, 1));
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  color: var(--cj-accent);
+  font-weight: 500;
+}
+
+.cj-month-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--cj-hair);
+  border-left: 1px solid var(--cj-hair);
+}
+
+.cj-month-picker-btn {
+  appearance: none;
+  border: none;
+  border-right: 1px solid var(--cj-hair);
+  border-bottom: 1px solid var(--cj-hair);
+  border-radius: 0;
+  background: transparent;
+  color: var(--cj-ink-soft);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: calc(13px * var(--heavens-text-scale, 1));
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  min-height: 36px;
+  padding: 4px 2px;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.cj-month-picker-btn:hover,
+.cj-month-picker-btn:focus-visible {
+  background: var(--cj-cell-hover);
+  color: var(--cj-ink);
+  outline: none;
+}
+
+.cj-month-picker-btn.is-active {
+  background: var(--cj-cell-selected);
+  color: var(--cj-accent);
+  font-weight: 600;
 }
 
 .cj-nav-arrow {
@@ -458,6 +561,19 @@ body.is-studio-render #desktop-calendar-journal-drawer {
   background: var(--cj-accent);
 }
 
+.cj-cell.is-filter-dim {
+  opacity: 0.34;
+}
+
+.cj-cell.is-filter-match {
+  box-shadow: inset 0 0 0 1px var(--cj-accent);
+  background: var(--cj-cell-hover);
+}
+
+.cj-grid.is-brush-mode .cj-cell:not(.cj-cell--empty) {
+  cursor: crosshair;
+}
+
 .cj-cell-top {
   display: flex;
   align-items: center;
@@ -471,11 +587,36 @@ body.is-studio-render #desktop-calendar-journal-drawer {
   font-variant-numeric: tabular-nums;
 }
 
+.cj-cell-indicators {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
 .cj-cell-phase {
   display: inline-flex;
   align-items: center;
   color: var(--cj-accent);
   opacity: 0.94;
+}
+
+.cj-cell-sky-dot {
+  width: 4px;
+  height: 4px;
+  border: 1px solid var(--cj-accent);
+  background: transparent;
+  opacity: 0.9;
+  flex-shrink: 0;
+}
+
+.cj-cell-note-dot {
+  width: 4px;
+  height: 4px;
+  background: var(--cj-accent);
+  opacity: 0.92;
+  transform: rotate(45deg);
+  flex-shrink: 0;
 }
 
 .cj-cell-marks {
@@ -487,34 +628,47 @@ body.is-studio-render #desktop-calendar-journal-drawer {
   line-height: 1;
   color: var(--cj-ink-soft);
   overflow: hidden;
+  white-space: nowrap;
 }
 
 .cj-cell-mark {
   line-height: 1;
+  flex-shrink: 0;
 }
 
 .cj-cell-more {
   font-size: 9px;
   color: var(--cj-ink-dim);
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
 }
 
-.cj-cell-note-dot {
-  margin-left: auto;
-  width: 4px;
-  height: 4px;
-  background: var(--cj-accent);
-  opacity: 0.92;
-  transform: rotate(45deg);
+/* Active Stamp-Brush / Icon-Filter Hairline Banner */
+.cj-mode-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--cj-hair-strong);
+  font-size: calc(12.5px * var(--heavens-text-scale, 1));
+  color: var(--cj-ink-soft);
 }
 
-/* Month Major Moon Phases Index Strip */
+.cj-mode-banner-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Month Major Moon Phases Index Strip (Directly beneath grid for immediate month scanning) */
 .cj-phases-strip {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px 12px;
-  padding: 10px 0 4px;
-  margin-top: 10px;
-  border-top: 1px solid var(--cj-hair);
+  gap: 4px 10px;
+  padding: 7px 0 8px;
+  border-bottom: 1px solid var(--cj-hair);
 }
 
 .cj-phase-item {
@@ -533,7 +687,8 @@ body.is-studio-render #desktop-calendar-journal-drawer {
 }
 
 .cj-phase-item:hover,
-.cj-phase-item:focus-visible {
+.cj-phase-item:focus-visible,
+.cj-phase-item.is-active {
   color: var(--cj-accent);
   border-bottom-color: var(--cj-hair-strong);
   outline: none;
@@ -648,10 +803,22 @@ body.is-studio-render #desktop-calendar-journal-drawer {
   color: var(--cj-danger);
 }
 
+.cj-text-link.is-current {
+  opacity: 0.56;
+}
+
+.cj-sky-synced-tag {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cj-ink-dim);
+}
+
 .cj-subhead {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   font-size: 11px;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -659,7 +826,20 @@ body.is-studio-render #desktop-calendar-journal-drawer {
   margin-bottom: 6px;
 }
 
-/* Symbol Legend (Minimal 2-column hairline rows — zero pill badges) */
+.cj-subhead-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.cj-history-count-inline {
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.82;
+}
+
+/* Symbol Legend (Minimal 2-column Stamp mode vs spacious 1-column Edit mode — zero pill badges) */
 .cj-legend-block {
   padding: 10px 0;
   border-bottom: 1px solid var(--cj-hair);
@@ -675,6 +855,11 @@ body.is-studio-render #desktop-calendar-journal-drawer {
   gap: 2px 10px;
 }
 
+.cj-legend-grid--edit {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+
 .cj-legend-slot {
   display: flex;
   align-items: center;
@@ -683,8 +868,52 @@ body.is-studio-render #desktop-calendar-journal-drawer {
   transition: border-color 120ms ease;
 }
 
+.cj-legend-slot--edit {
+  border-bottom-color: var(--cj-hair);
+  padding: 1px 0;
+}
+
 .cj-legend-slot.is-active {
   border-bottom-color: var(--cj-mark-ink, var(--cj-accent));
+}
+
+.cj-legend-slot.is-filtered {
+  background: var(--cj-cell-hover);
+}
+
+.cj-legend-count {
+  margin-left: auto;
+  padding-left: 4px;
+  font-size: 10.5px;
+  color: var(--cj-ink-dim);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.cj-legend-filter-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--cj-ink-dim);
+  font-size: 11px;
+  min-width: 26px;
+  min-height: 32px;
+  padding: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  opacity: 0.65;
+  transition: opacity 120ms ease, color 120ms ease;
+}
+
+.cj-legend-filter-btn:hover,
+.cj-legend-filter-btn:focus-visible,
+.cj-legend-filter-btn.is-active {
+  color: var(--cj-accent);
+  opacity: 1;
+  outline: none;
 }
 
 .cj-mark-colored {
@@ -696,7 +925,7 @@ body.is-sun .cj-mark-colored {
   --cj-mark-ink: var(--cj-mark-sun, var(--cj-accent));
 }
 
-/* Dedicated Marks Toggle Bar & Active Day Mark Badges (Unboxed Hairline) */
+/* Dedicated Marks Toggle Bar & Clickable Active Day Mark Badges (Unboxed Hairline) */
 .cj-marks-section {
   border-bottom: 1px solid var(--cj-hair);
 }
@@ -706,7 +935,7 @@ body.is-sun .cj-mark-colored {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
-  padding: 8px 0;
+  padding: 6px 0;
 }
 
 .cj-marks-toggle-btn {
@@ -718,12 +947,9 @@ body.is-sun .cj-mark-colored {
   color: var(--cj-accent);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 6px 12px 6px 2px;
-  margin-top: 6px;
   gap: 5px;
-  padding: 3px 0;
+  min-height: 36px;
+  padding: 4px 2px;
   font-family: "EB Garamond", Georgia, serif;
   font-size: calc(12px * var(--heavens-text-scale, 1));
   letter-spacing: 0.13em;
@@ -754,13 +980,27 @@ body.is-sun .cj-mark-colored {
 }
 
 .cj-day-mark-badge {
+  appearance: none;
+  border: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--cj-mark-ink, var(--cj-accent)) 45%, transparent);
+  border-radius: 0;
+  background: transparent;
   display: inline-flex;
   align-items: baseline;
   gap: 4px;
+  padding: 3px 1px 2px;
+  font-family: "EB Garamond", Georgia, serif;
   font-size: calc(12.5px * var(--heavens-text-scale, 1));
   color: var(--cj-mark-ink, var(--cj-accent));
-  border-bottom: 1px solid color-mix(in srgb, var(--cj-mark-ink, var(--cj-accent)) 45%, transparent);
-  padding-bottom: 1px;
+  cursor: pointer;
+  transition: opacity 120ms ease, border-color 120ms ease;
+}
+
+.cj-day-mark-badge:hover,
+.cj-day-mark-badge:focus-visible {
+  opacity: 0.78;
+  border-bottom-color: var(--cj-danger);
+  outline: none;
 }
 
 .cj-day-mark-badge-glyph {
@@ -884,8 +1124,19 @@ body.is-sun .cj-color-swatch {
   padding: 0;
 }
 
+.cj-legend-color-btn.is-theme-default .cj-legend-color-chip {
+  background: linear-gradient(135deg, var(--cj-accent) 48%, transparent 52%);
+}
+
+.cj-color-swatch--default {
+  background: linear-gradient(135deg, var(--cj-accent) 48%, transparent 52%) !important;
+}
+
 .cj-saved-sky-row {
   border-top: 1px solid var(--cj-hair);
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .cj-saved-sky-row:first-child {
@@ -896,7 +1147,8 @@ body.is-sun .cj-color-swatch {
   appearance: none;
   border: none;
   background: transparent;
-  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
   min-height: 44px;
   padding: 8px 0;
   display: flex;
@@ -909,6 +1161,28 @@ body.is-sun .cj-color-swatch {
   font-size: calc(13.5px * var(--heavens-text-scale, 1));
   cursor: pointer;
   transition: color 120ms ease;
+}
+
+.cj-saved-sky-del {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--cj-ink-dim);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 13px;
+  min-width: 34px;
+  min-height: 36px;
+  padding: 4px 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 120ms ease;
+}
+
+.cj-saved-sky-del:hover,
+.cj-saved-sky-del:focus-visible,
+.cj-saved-sky-del.is-armed {
+  color: var(--cj-danger);
+  outline: none;
 }
 
 .cj-saved-sky-btn:hover,
@@ -1013,7 +1287,7 @@ body.is-sun .cj-color-swatch {
 }
 
 @media (hover: hover) and (min-width: 1040px) {
-  .cj-legend-edit {
+  .cj-legend-slot:not(.cj-legend-slot--edit) .cj-legend-edit {
     opacity: 0;
   }
   .cj-legend-slot:hover .cj-legend-edit,
@@ -1043,6 +1317,12 @@ body.is-sun .cj-color-swatch {
   align-items: center;
   gap: 6px;
   padding: 4px 0;
+}
+
+.cj-input--glyph-edit {
+  width: 38px;
+  text-align: center;
+  flex-shrink: 0;
 }
 
 .cj-input--rename {
@@ -1156,6 +1436,73 @@ body.is-sun .cj-color-swatch {
 
 .cj-journal-meta {
   padding-bottom: 2px;
+}
+
+.cj-journal-meta--compact {
+  padding: 2px 0 8px;
+  border-bottom: 1px solid var(--cj-hair);
+}
+
+.cj-astro-row--compact {
+  font-size: calc(12.5px * var(--heavens-text-scale, 1));
+  color: var(--cj-ink-soft);
+  line-height: 1.35;
+}
+
+.cj-journal-quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 3px;
+}
+
+/* Filterable & Searchable Journal Log */
+.cj-log-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 2px 0 6px;
+}
+
+.cj-log-filter-btn {
+  appearance: none;
+  border: none;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--cj-ink-dim);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 13px;
+  min-width: 28px;
+  min-height: 32px;
+  padding: 2px 4px;
+  cursor: pointer;
+  transition: color 120ms ease, border-color 120ms ease;
+}
+
+.cj-log-filter-btn:hover,
+.cj-log-filter-btn:focus-visible {
+  color: var(--cj-ink);
+  outline: none;
+}
+
+.cj-log-filter-btn.is-active {
+  color: var(--cj-mark-ink, var(--cj-accent));
+  border-bottom-color: var(--cj-mark-ink, var(--cj-accent));
+}
+
+.cj-log-search {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.cj-history-more-btn {
+  margin-top: 6px;
+  display: inline-block;
 }
 
 .cj-editor {

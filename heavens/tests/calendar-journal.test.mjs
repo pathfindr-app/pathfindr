@@ -573,6 +573,131 @@ test("Saved Skies for This Day filters YYYY-MM-DD from storage/deps, displays zo
   assert.equal(savedTriggers[0].dateStr, "2026-12-24");
 });
 
+test("Calendar red-team fixes: WebKit/Android click safety, local-tz moments, exact lunar phase day readout, brush/filter/edit marks & month jump", () => {
+  const storage = createMemoryStorage();
+  const mobileHost = createMockEventHost();
+  const skyCalls = [];
+  const deletedMoments = [];
+
+  // 1. Legacy saved moment without dateStr must resolve in observer's local IANA timezone (Hawaii 8pm Dec 24 != Dec 25 UTC)
+  storage.setItem(SAVED_MOMENTS_STORAGE_KEY, JSON.stringify([
+    {
+      id: "mom_maui_eve",
+      title: "Maui Evening Sky",
+      timestampIso: "2026-12-25T06:00:00.000Z",
+      ianaTz: "Pacific/Honolulu",
+      zoom: 1.8,
+    },
+  ]));
+  assert.equal(getSavedMomentsForDateFromStorage("2026-12-24", storage).length, 1, "8pm HST Dec 24 must resolve to Dec 24");
+  assert.equal(getSavedMomentsForDateFromStorage("2026-12-25", storage).length, 0, "8pm HST Dec 24 must not bleed into Dec 25 UTC");
+
+  const ctrl = createCalendarJournalController({
+    storage,
+    onSelectSkyDate: (dateStr, opts) => skyCalls.push({ dateStr, opts }),
+    onDeleteSavedMoment: (id) => deletedMoments.push(id),
+    getObserverContext: () => ({
+      latDeg: 40.7128,
+      lonDeg: -74.006,
+      ianaTz: "America/New_York",
+      locationLabel: "New York, NY",
+      activeSkyDateStr: "2026-12-25",
+      activeMode: "local",
+    }),
+  });
+  ctrl.mountMobile(mobileHost);
+  ctrl.renderMobile({ view: "calendar", resetScroll: true });
+
+  // 2. Exact lunar phase day readout matches grid phase icon & displays exact local time (Dec 17 2026 NYC = First Quarter 12:43 AM)
+  ctrl.selectDate("2026-12-17", { syncMonth: true });
+  assert.ok(mobileHost.innerHTML.includes("First Quarter"), "First Quarter day detail must display First Quarter (not contradictory Waxing Gibbous)");
+  assert.match(mobileHost.innerHTML, /12:43\s*AM/i, "First Quarter day detail must display exact local phase time");
+
+  // 3. Live Sky button only appears when sky is actually off live (never when sky is already live on today)
+  assert.equal(mobileHost.innerHTML.includes('data-cj-action="return-live"'), false, "Live Sky must not appear when sky is already live today");
+
+  // 4. Jump Sky vs Daily Reading split
+  mobileHost.dispatch("click", { target: makeMockButton({ cjAction: "jump-sky-only" }) });
+  assert.equal(skyCalls.length, 1);
+  assert.equal(skyCalls[0].dateStr, "2026-12-17");
+  assert.equal(skyCalls[0].opts.openReading, false);
+
+  // 5. Right-click pointerdown/pointerup must NEVER synthesize a mark click (no fastBtnTap ghost-click hack!)
+  let syntheticClicks = 0;
+  const markBtn = makeMockButton({ cjMark: "notable" });
+  markBtn.isConnected = true;
+  markBtn.click = () => { syntheticClicks += 1; };
+  mobileHost.dispatch("pointerdown", { target: markBtn, pointerId: 1, pointerType: "mouse", button: 2, clientX: 40, clientY: 40 });
+  mobileHost.dispatch("pointerup", { target: markBtn, pointerId: 1, pointerType: "mouse", button: 2, clientX: 40, clientY: 40 });
+  assert.equal(syntheticClicks, 0, "pointerup must never synthesize btn.click() on marks");
+
+  // 6. Month step keeps selectedDateStr inside the viewed month, and inline Month/Year picker jumps cleanly
+  mobileHost.dispatch("click", { target: makeMockButton({ cjMonthStep: "1" }) });
+  assert.equal(ctrl.getState().year, 2027);
+  assert.equal(ctrl.getState().month, 1);
+  assert.ok(ctrl.getState().selectedDateStr.startsWith("2027-01-"), "Stepping month must keep selectedDateStr inside the viewed month");
+
+  mobileHost.dispatch("click", { target: makeMockButton({ cjAction: "toggle-month-picker" }) });
+  assert.equal(ctrl.getState().monthPickerOpen, true);
+  mobileHost.dispatch("click", { target: makeMockButton({ cjPickerYearStep: "-1" }) });
+  mobileHost.dispatch("click", { target: makeMockButton({ cjPickMonth: "12" }) });
+  assert.equal(ctrl.getState().year, 2026);
+  assert.equal(ctrl.getState().month, 12);
+  assert.equal(ctrl.getState().monthPickerOpen, false);
+
+  // 7. Multi-day Stamp Brush mode stamps multiple calendar days in 1 tap each & Icon Filter highlights matching days
+  mobileHost.dispatch("click", { target: makeMockButton({ cjAction: "toggle-marks" }) });
+  mobileHost.dispatch("click", { target: makeMockButton({ cjAction: "toggle-brush" }) });
+  assert.ok(ctrl.getState().stampBrushSymbolId, "Brush mode must activate a stamp brush symbol");
+  const brushId = ctrl.getState().stampBrushSymbolId;
+  mobileHost.dispatch("click", { target: makeMockButton({ cjDate: "2026-12-10" }, ["cj-cell"]) });
+  mobileHost.dispatch("click", { target: makeMockButton({ cjDate: "2026-12-11" }, ["cj-cell"]) });
+  assert.equal(ctrl.getView(), "calendar", "Brush taps must stay in Calendar view");
+  assert.ok(ctrl.getState().store.days["2026-12-10"]?.marks.includes(brushId));
+  assert.ok(ctrl.getState().store.days["2026-12-11"]?.marks.includes(brushId));
+  mobileHost.dispatch("click", { target: makeMockButton({ cjAction: "clear-brush" }) });
+
+  // Icon filter highlights matching days and dims non-matching days
+  mobileHost.dispatch("click", { target: makeMockButton({ cjFilterSymbol: brushId }) });
+  assert.ok(mobileHost.innerHTML.includes("is-filter-match"));
+  assert.ok(mobileHost.innerHTML.includes("is-filter-dim"));
+  mobileHost.dispatch("click", { target: makeMockButton({ cjAction: "clear-filter" }) });
+
+  // 8. 8-mark cap gives clear user feedback instead of silently dropping the 9th mark
+  ctrl.selectDate("2026-12-20", { syncMonth: true });
+  for (const sym of DEFAULT_CALENDAR_LEGEND) {
+    mobileHost.dispatch("click", { target: makeMockButton({ cjMark: sym.id }) });
+  }
+  assert.equal(ctrl.getState().store.days["2026-12-20"].marks.length, 8);
+  const addedExtra = addCustomLegendSymbol(ctrl.getState().store, { glyph: "\u2605", label: "Ninth" });
+  saveCalendarJournalStore(addedExtra.store, storage);
+  ctrl.reloadFromStorage();
+  mobileHost.dispatch("click", { target: makeMockButton({ cjMark: addedExtra.item.id }) });
+  assert.match(ctrl.getState().marksFeedback, /Up to 8 marks per day/i, "9th mark must surface clear limit feedback");
+
+  // 9. Edit Marks mode switches to 1-column edit layout & supports resetting color to Theme Default
+  mobileHost.dispatch("click", { target: makeMockButton({ cjAction: "toggle-edit-marks" }) });
+  assert.ok(mobileHost.innerHTML.includes("cj-legend-grid--edit"));
+  mobileHost.dispatch("click", { target: makeMockButton({ cjPickColorFor: "notable" }) });
+  mobileHost.dispatch("click", { target: makeMockButton({ cjColorTarget: "notable", cjSetColor: "#6fd8e6" }) });
+  assert.equal(loadCalendarJournalStore(storage).legend.find((l) => l.id === "notable")?.color, "#6fd8e6");
+  mobileHost.dispatch("click", { target: makeMockButton({ cjPickColorFor: "notable" }) });
+  mobileHost.dispatch("click", { target: makeMockButton({ cjColorTarget: "notable", cjSetColor: "" }) });
+  assert.equal(loadCalendarJournalStore(storage).legend.find((l) => l.id === "notable")?.color, undefined, "Empty color swatch must reset to theme default");
+
+  // 10. Journal Saved Skies 2-tap delete & Saved Sky indicator on Calendar grid
+  assert.ok(mobileHost.innerHTML.includes("cj-cell-sky-dot"), "Calendar grid must indicate days with saved skies");
+  ctrl.selectDate("2026-12-24", { syncMonth: true });
+  ctrl.setView("journal", { resetScroll: true });
+  mobileHost.dispatch("click", { target: makeMockButton({ cjDeleteMoment: "mom_maui_eve" }) });
+  assert.equal(deletedMoments.length, 0, "First delete tap must arm confirmation");
+  mobileHost.dispatch("click", { target: makeMockButton({ cjDeleteMoment: "mom_maui_eve" }) });
+  assert.deepEqual(deletedMoments, ["mom_maui_eve"], "Second delete tap must invoke onDeleteSavedMoment");
+
+  // 11. Default glyphs never collide with New Moon circle or color-emoji codepoints
+  assert.equal(DEFAULT_CALENDAR_LEGEND.some((s) => s.glyph === "\u25CB" || s.glyph === "\u26A1"), false);
+});
+
 // Minimal DOM tree node for testing Sky Key Planets vs Constellations strict separation
 function createMockTreeEl(tag = "DIV", { id = "", classes = [], attrs = {} } = {}) {
   const classSet = new Set(classes);
