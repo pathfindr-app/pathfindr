@@ -51,7 +51,8 @@ Every Blender social short must hit **cinema-grade craft** (zero flat plastic, z
   2. **Zero Em Dashes (`—`) or En Dashes (`–`)** anywhere in captions.
   3. **Intentional Cosmic Emojis:** Use magical star, galaxy, and planet emojis (`✨`, `🌌`, `🪐`, `🌙`, `🔭`, `☄️`, `⭐`) cleanly to punctuate hooks and CTAs without cluttering every word.
   4. **Mandatory AI Disclosure = YES:** Whenever publishing AI-assisted/TTS/generative video on TikTok, Instagram, Facebook, YouTube, or Threads, **always enable the platform's AI-generated content disclosure toggle (`Yes`)**.
-  5. **Channel Link Rules:**
+  5. **Canonical Product Naming:** Always call the app **`Pathfindr`** (or **Pathfindr Astro Tool** / **Astro Tool**). Never use the retired name `"Map of the Heavens"` or `#mapoftheheavens` in captions, hooks, covers, or hashtags.
+  6. **Channel Link Rules:**
      - **Facebook:** Non-Meta-One pages allow max **2 external-link posts/month** — default to empty `cta_url` + page bio CTA unless explicitly spending a monthly slot.
      - **X (`@pathfindr_app`):** Put direct UTM link in immediate self-reply #2 to protect native video reach.
      - **TikTok / IG:** Link in bio + clean plain-text `pathfindr.world/heavens` or `/prints`.

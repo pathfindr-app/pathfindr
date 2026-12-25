@@ -8,7 +8,7 @@ Mandatory ruleset for **every agent and developer** editing `heavens/`, `auth.js
 
 ## Law 1 — App Identity & Clean Zero-Ad Posture
 
-- **Official App Name:** `Pathfindr` (`CFBundleDisplayName = Pathfindr`, `capacitor.config.json appName = Pathfindr`, `config.js app.name = Pathfindr`). Never rename the iOS app bundle to `Map of the Heavens`.
+- **Official App Name:** `Pathfindr` (`CFBundleDisplayName = Pathfindr`, `capacitor.config.json appName = Pathfindr`, `config.js app.name = Pathfindr`). When describing the interactive sky/chart experience, refer to it as **Pathfindr** or the **Pathfindr Astro Tool** (astrology and astronomy tool). The old name **`Map of the Heavens` is permanently retired** — never use it in the iOS bundle, UI copy, or App Store metadata.
 - **Zero AdMob & Zero ATT Tracking on iOS:** Pathfindr iOS intentionally ships **ad-free** with zero third-party ad SDKs and zero cross-app tracking.
   - Never re-add `@capacitor-community/admob`, `GADApplicationIdentifier`, `NSUserTrackingUsageDescription`, or `SKAdNetworkItems` to iOS.
   - Keep `NSPrivacyTracking = false` in `PrivacyInfo.xcprivacy`.

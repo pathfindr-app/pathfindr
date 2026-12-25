@@ -15,7 +15,7 @@ Mobile Web (`www.pathfindr.world`) and the iOS app (**Pathfindr**, bundle `world
 Always consult `ios/AGENTS.md` for canonical law details when modifying native bridges or compliance flows.
 
 ## 1. Identity & Zero-Ad Posture
-- Official app name is **`Pathfindr`** (`CFBundleDisplayName`, `capacitor.config.json`, `config.js`). Never rename the bundle to `Map of the Heavens`.
+- Official app name is **`Pathfindr`** (`CFBundleDisplayName`, `capacitor.config.json`, `config.js`), described as **Pathfindr** or the **Astro Tool** (astrology and astronomy tool). **`"Map of the Heavens"` is permanently retired** — never use it in bundle config, UI copy, or App Store metadata.
 - Zero AdMob, zero ATT tracking (`NSPrivacyTracking = false`), zero third-party web analytics (PostHog, Clarity, Vercel Insights, Meta/TikTok pixels) inside native Capacitor WebViews.
 - v1.0 target device family is `TARGETED_DEVICE_FAMILY = 1` (iPhone-only; responsive `<=1039px` / `>=1040px` handles iPad compatibility automatically).
 

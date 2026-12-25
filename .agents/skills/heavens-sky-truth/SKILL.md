@@ -1,13 +1,13 @@
 ---
 name: heavens-sky-truth
 description: >-
-  Astronomical and astrological accuracy guardrail for Map of the Heavens.
-  Trigger whenever editing heavens/src/ephemeris/*, sky catalogs, natal charts,
-  readings, Leda narration accuracy, compass measurements, or
+  Astronomical and astrological accuracy guardrail for the Pathfindr Astro Tool
+  (heavens/). Trigger whenever editing heavens/src/ephemeris/*, sky catalogs,
+  natal charts, readings, Leda narration accuracy, compass measurements, or
   heavens/src/render/sky-demo-layer.js.
 ---
 
-# Map of the Heavens — Sky Truth & Ephemeris Guardrail
+# Pathfindr Astro Tool — Sky Truth & Ephemeris Guardrail
 
 Read `heavens/AGENTS.md` and `heavens/ASTRONOMY_ASTROLOGY_CONTRACT.md` when touching core calculations or target taxonomy. Every edit to sky data or readings must satisfy all four laws:
 

@@ -1,6 +1,6 @@
-# Map of the Heavens — Engineering & Astronomical Accuracy Laws
+# Pathfindr Astro Tool — Engineering & Astronomical Accuracy Laws
 
-Mandatory ruleset for **every agent and developer** editing anything inside `heavens/`.
+Mandatory ruleset for **every agent and developer** editing anything inside `heavens/` (the internal codebase/route for the **Pathfindr Astro Tool**; never use the retired name `"Map of the Heavens"` in public copy or docs).
 These rules are non-negotiable and exist because silent type coercion and domain conflation previously produced false astrological claims (for example, coercing `eclLonDeg: null` on Hercules and Sextans into `0° Aries` and reporting a bogus `"0° Conjunction"`).
 
 ---
@@ -41,7 +41,7 @@ JavaScript's `Number(null) === 0`, `Number("") === 0`, `Number(false) === 0`, an
 
 ## Strict Law 3 — Strict Astronomy vs. Astrology Domain Separation
 
-Map of the Heavens unites rigorous positional astronomy with classical Western tropical astrology. The two domains **must never bleed into one another**:
+The Pathfindr Astro Tool unites rigorous positional astronomy with classical Western tropical astrology. The two domains **must never bleed into one another**:
 
 1. **Astrological Ecliptic Aspects (Astrology Domain):**
    - Major aspects (`0° Conjunction`, `60° Sextile`, `90° Square`, `120° Trine`, `180° Opposition`) and minor aspects (`30°`, `45°`, `72°`, `135°`, `150°`) are **ONLY** valid between two astrological targets (`isAstrologicalTarget(pt) === true`):

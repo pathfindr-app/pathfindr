@@ -18,11 +18,11 @@
 
 | Channel | Role | Handle / ID | Connection State | Audience Count | Bio / Store Link State | Priority Action |
 |---|---|---|---|---|---|---|
-| **Facebook** | Primary (Owned) | `Pathfindr Maps` (Page ID `1356765257511815`, Profile ID `61594419441786`) | **VERIFIED (LIVE API)** via `META_ACCESS_TOKEN` | **VERIFIED (LIVE API):** `followers_count: 2`, `fan_count: 2` | Page bio link used for Dec 12 to 14 relief posts (exact live URL needs spot check for Map of the Heavens addition) | Connect Instagram Business Account to Page `1356765257511815`; respect Meta 2-link/month cap |
+| **Facebook** | Primary (Owned) | `Pathfindr Maps` (Page ID `1356765257511815`, Profile ID `61594419441786`) | **VERIFIED (LIVE API)** via `META_ACCESS_TOKEN` | **VERIFIED (LIVE API):** `followers_count: 2`, `fan_count: 2` | Page bio link used for Dec 12 to 14 relief posts (exact live URL needs spot check for Pathfindr Astro Tool addition) | Connect Instagram Business Account to Page `1356765257511815`; respect Meta 2-link/month cap |
 | **Instagram** | Primary (Owned) | `pathfindrmaps` (noted in Dec 12 publish log; live API ID unverified) | **UNVERIFIED / ACTION REQUIRED** (Meta Graph API returned no `instagram_business_account` on Page `1356765257511815`) | **UNVERIFIED** | **UNVERIFIED / ACTION REQUIRED** | Link IG Business account to FB Page `1356765257511815` in Meta Business Suite; set bio link to `/prints/` and `/heavens/` |
 | **YouTube** | Primary (Owned) | **UNVERIFIED / ACTION REQUIRED** (Owner has account; handle and Channel ID not registered) | **UNVERIFIED / ACTION REQUIRED** (`~/.hermes/google_tokens/pathfindr.game_at_gmail.com.json` holds Gmail, Calendar, Drive scopes only; zero YouTube scopes) | **UNVERIFIED** | **UNVERIFIED / ACTION REQUIRED** | Confirm channel handle/ID; add `youtube.readonly` and `youtube.upload` OAuth scopes in Google token |
 | **TikTok** | Primary (Owned) | **UNVERIFIED / ACTION REQUIRED** (Account exists per owner; handle not registered in Merlin) | **UNVERIFIED / ACTION REQUIRED** (No API token in Merlin) | **UNVERIFIED** | **UNVERIFIED / ACTION REQUIRED** | Enter exact TikTok handle in Merlin Studio `Social` tab; verify Business account bio link eligibility |
-| **X (Twitter)** | Primary (Owned) | `@pathfindr_app` (`Pathfindr Maps`, **VERIFIED ON DISK** in Dec 12 publish log) | **UNVERIFIED / ACTION REQUIRED** (No X API token in Merlin; live stats unprobed) | **UNVERIFIED** | **UNVERIFIED** (Dec 12 thread linked directly to `/prints/studio?edition=...`) | Register `@pathfindr_app` and X API credentials in Merlin; pin flagship Map of the Heavens / Prints thread |
+| **X (Twitter)** | Primary (Owned) | `@pathfindr_app` (`Pathfindr Maps`, **VERIFIED ON DISK** in Dec 12 publish log) | **UNVERIFIED / ACTION REQUIRED** (No X API token in Merlin; live stats unprobed) | **UNVERIFIED** | **UNVERIFIED** (Dec 12 thread linked directly to `/prints/studio?edition=...`) | Register `@pathfindr_app` and X API credentials in Merlin; pin flagship Pathfindr Astro Tool / Prints thread |
 | **Reddit** | Secondary (Community-Only) | Excluded from sales ledger | Manual community-only (no Merlin automation) | Not tracked for funnel | **ZERO SALES LINKS PERMITTED** | Never rely on Reddit for commerce due to self-promo bans and moderator filters |
 
 *Note on Pinterest:* The Dec 12 publish log (`prints/campaigns/christmas-relief-2026/06-social-publish-log.md`) recorded Chrome as logged out of Pinterest. Pinterest stays parked outside the active 5-channel sprint until the 5 primary channels run smoothly.
@@ -44,7 +44,7 @@
 - **Action Required:**
   1. Connect the Pathfindr Instagram Business Account to Facebook Page `1356765257511815` inside Meta Business Suite.
   2. Verify the Page bio and Website button route visitors cleanly to both `https://www.pathfindr.world/heavens/` and `https://www.pathfindr.world/prints/`.
-  3. Reserve January 2027's 2 direct external-link post slots for the two highest-priority commercial drops (`2027-01-01` Map of the Heavens launch and `2027-01-08` Relief Prints showcase).
+  3. Reserve January 2027's 2 direct external-link post slots for the two highest-priority commercial drops (`2027-01-01` Pathfindr Astro Tool launch and `2027-01-08` Relief Prints showcase).
 
 ### 3.2 Instagram
 
@@ -94,7 +94,7 @@
 - **Action Required:**
   1. Register `@pathfindr_app` and X API token (or manual weekly analytics check) inside Merlin Studio `Social` tab.
   2. Verify profile bio includes direct links to `https://www.pathfindr.world/heavens/` and `https://www.pathfindr.world/prints/`.
-  3. Pin either the Map of the Heavens Episode 01 launch video or the 10-edition Relief Prints showcase thread once publishing begins Dec 16.
+  3. Pin either the Pathfindr Astro Tool Episode 01 launch video or the 10-edition Relief Prints showcase thread once publishing begins Dec 16.
 
 ### 3.6 Reddit (Policy Record: Secondary / Community-Only)
 
@@ -123,7 +123,7 @@ Real disk state inspected across `/Users/bradleyarakaki/Desktop/Pathfindr/` on 2
 2. **Additional Finished MP4s & Static Packs READY on Disk (`ffprobe` verified):**
    - `maui_night_sunset_to_sunrise_2026_12_13.mp4` (`18.00s`, 53.9 MB) inside `output/celestial-heavens/renders/`.
    - Geodesic Star-Dome 3D vault render (`7.00s`, 17.6 MB) on disk (scrub any internal third-party filename strings from public copy).
-   - Four 5.00s live Map of the Heavens web-engine clips (`video-studio/web-engine-captures/*.mp4`) ready for stitching into a 20.0s 4-clip composite.
+   - Four 5.00s live Pathfindr Astro Tool web-engine clips (`video-studio/web-engine-captures/*.mp4`) ready for stitching into a 20.0s 4-clip composite.
    - 34 QA-passed static carousel slides (`1080x1350`) covering all 10 live Hawaiʻi Studio Editions (7 Maui) in `prints/campaigns/christmas-relief-2026/social-packs/`.
 3. **Zero Relief Explainer Videos Rendered Yet (Gap):** All 8 Relief Explainers (`maui-1942-geology-v2`, `hawaii-1945-geology`, `oahu-1938-geology`, `kauai-1912-topo`, `grand-canyon-1903`, `yellowstone-1896`, `mt-rainier-1924`, `glacier-1959`) exist ONLY as static print masters and scripts. Zero explainer MP4s exist on disk yet; all 8 remain marked `scripted` / `draft` until video renders land.
 4. **Mainland National Park Masters Not Yet Live on `/prints/` (Gap):** Four 300 DPI 16-bit Lightroom masters and verified `.blend` files exist on disk (`grand-canyon-1903`, `yellowstone-1896`, `mt-rainier-1924`, `glacier-1959`), while `prints/index.html` currently lists only the 10 Hawaiʻi Studio Editions (7 Maui). Publishing Mainland SKUs is required before running direct-buy ads for those 4 parks.
@@ -141,4 +141,4 @@ Real disk state inspected across `/Users/bradleyarakaki/Desktop/Pathfindr/` on 2
 | **P0** | TikTok | Record exact `@handle` in Merlin Studio `Social` tab and verify Business vs Creator bio link setup | Update `seed_data.json` + confirm clickable or plain-text bio URL |
 | **P1** | X (`@pathfindr_app`) | Register handle and X API token (or manual log cadence) in Merlin Studio; update bio with `/heavens/` and `/prints/` | Verify profile header, bio links, and pinned post |
 | **P1** | Link-in-Bio / Storefront | Set bio links routing cleanly to `/heavens/`, `/prints/`, and `/game`; refresh post-Dec 16 holiday banner on `/prints/index.html` | Live mobile click test across all 5 bios |
-| **P2** | Video & Print Production | Stitch the 20.0s 4-clip Map of the Heavens composite, render scripted Relief Explainer videos, capture Pathfindr Game clips, and publish the 4 Mainland National Park SKUs to `/prints/studio` | `ffprobe` MP4 check + HTTP 200 check on each new `?edition=` URL |
+| **P2** | Video & Print Production | Stitch the 20.0s 4-clip Pathfindr Astro Tool composite, render scripted Relief Explainer videos, capture Pathfindr Game clips, and publish the 4 Mainland National Park SKUs to `/prints/studio` | `ffprobe` MP4 check + HTTP 200 check on each new `?edition=` URL |

@@ -1,6 +1,6 @@
 # Pathfindr Social Studio
 
-Master operating hub for Pathfindr social strategy, channel audits, publishing playbooks, and growth analytics across **Map of the Heavens**, **3D Vintage Relief Prints**, and the **Pathfindr Game**.
+Master operating hub for Pathfindr social strategy, channel audits, publishing playbooks, and growth analytics across the **Pathfindr Astro Tool**, **3D Vintage Relief Prints**, and the **Pathfindr Game**.
 
 **Studio Baseline Date:** 2026-12-15 (Hawaii Standard Time)  
 **Workspace Root:** `/Users/bradleyarakaki/Desktop/Pathfindr/social-studio/`
@@ -14,10 +14,10 @@ Reddit previously delivered strong views and enthusiastic viewer reception for P
 Pathfindr Social Studio formalizes the pivot to five owned social channels built for repeatable, direct-commerce discovery:
 
 1. **TikTok**: Primary top-of-funnel short-form discovery engine for viral history, astronomy, cartography, and visual product demos.
-2. **Instagram Reels**: Visual storefront, save-heavy archival craft showcase, and direct link-in-bio bridge to prints and Map of the Heavens.
+2. **Instagram Reels**: Visual storefront, save-heavy archival craft showcase, and direct link-in-bio bridge to prints and the Pathfindr Astro Tool.
 3. **YouTube Shorts**: Evergreen search and recommendation engine for multi-part educational series (Instruments of the Sky) and tactile print explainers.
 4. **Facebook**: High-intent demographic channel for Hawaii locals, mainland collectors, map enthusiasts, and paid/organic product showcases (Page `Pathfindr Maps`, ID `1356765257511815`).
-5. **X (`@pathfindr_app`)**: Direct distribution for cartography threads, interactive Map of the Heavens captures, Pathfindr Game A* route clips, and product launch drops.
+5. **X (`@pathfindr_app`)**: Direct distribution for cartography threads, interactive Pathfindr Astro Tool captures, Pathfindr Game A* route clips, and product launch drops.
 
 **Reddit Policy:** Secondary and community-only. Zero sales links, zero store CTAs, and zero revenue reliance. Any Reddit participation remains strictly organic craft or cartography sharing.
 
@@ -26,7 +26,7 @@ Pathfindr Social Studio formalizes the pivot to five owned social channels built
 Every active channel operates with two clear commitments:
 
 - **Earn attention with real information:** Share compelling, visually accurate short-form stories about historic sky instruments, archival USGS geology surveys, and spatial algorithms.
-- **Sell openly and honestly:** Never disguise a store as a fake hobby post. State clearly in captions, profiles, and dedicated product demos that Pathfindr archival prints, Map of the Heavens plates and heavyweight tees, and digital 300 DPI editions are available for purchase at `https://www.pathfindr.world/heavens/` and `https://www.pathfindr.world/prints/`.
+- **Sell openly and honestly:** Never disguise a store as a fake hobby post. State clearly in captions, profiles, and dedicated product demos that Pathfindr archival prints, Pathfindr sky plates and heavyweight tees, and digital 300 DPI editions are available for purchase at `https://www.pathfindr.world/heavens/` and `https://www.pathfindr.world/prints/`.
 
 ---
 
@@ -36,7 +36,7 @@ All destinations below were verified returning HTTP 200 on 2026-12-15, with pric
 
 | Product Line | Strategic Role | Verified Live URL | Verified Live Catalog & Pricing |
 |---|---|---|---|
-| **Map of the Heavens** | Flagship breakout content wedge | `https://www.pathfindr.world/heavens/` | Interactive 3D celestial folio (Tonight's Sky, Birth Sky, Indigo/Obsidian/Archival finishes, Voiced Guide, Print Plate) + **7/7 assembled Instruments of the Sky master MP4s ready on disk**. Live physical & digital commerce: Archival Sky Plates & Metallic Gold Foil (`$29` to `$179`), Comfort Colors 1717 tees (`$49`/`$58`), Shaka Wear SHMHSS heavyweight tees (`$56`/`$64`), Full Folio Unlock (`$12.99` with `FOLIO10` `$10` print credit, or free with `$49+` order), Daily Oracle (`$3.99/mo` or `$29.99/yr` with `ORACLE15` 15% off), and Free US Shipping at `$49+`. |
+| **Pathfindr Astro Tool** | Flagship breakout content wedge | `https://www.pathfindr.world/heavens/` | Interactive 3D astrology and astronomy tool (Tonight's Sky, Birth Sky, Indigo/Obsidian/Archival finishes, Voiced Guide, Print Plate) + **7/7 assembled Instruments of the Sky master MP4s ready on disk**. Live physical & digital commerce: Archival Sky Plates & Metallic Gold Foil (`$29` to `$179`), Comfort Colors 1717 tees (`$49`/`$58`), Shaka Wear SHMHSS heavyweight tees (`$56`/`$64`), Full Folio Unlock (`$12.99` with `FOLIO10` `$10` print credit, or free with `$49+` order), Daily Oracle (`$3.99/mo` or `$29.99/yr` with `ORACLE15` 15% off), and Free US Shipping at `$49+`. |
 | **3D Vintage Relief Prints** | Core direct-commerce revenue catalog | `https://www.pathfindr.world/prints/` | **10 live Hawaiʻi Studio Editions (7 Maui** plus Big Island 1945, Oʻahu 1938, Kauaʻi 1912): `$29` instant 300 DPI digital download, unframed archival prints from `$65` to `$69` (US delivery included), framed options `$125` to `$295`. Plus 4 Mainland National Park 300 DPI 16-bit masters staged on disk (`grand-canyon-1903`, `yellowstone-1896`, `mt-rainier-1924`, `glacier-1959`) pending storefront SKUs. |
 | **Pathfindr Game** | Secondary viral puzzle & algorithm hook | `https://www.pathfindr.world/game` | Real-world street route puzzle competing against the A* pathfinding algorithm across `40,000+` real cities worldwide. |
 

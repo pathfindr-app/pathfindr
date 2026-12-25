@@ -23,7 +23,9 @@
     "no_fake_scarcity_or_hype": true,
     "zero_trademark_leaks": true,
     "forbidden_public_terms": [
-      "ahsoka"
+      "ahsoka",
+      "map of the heavens",
+      "mapoftheheavens"
     ],
     "canonical_celestial_vault_term": "Geodesic Star-Dome",
     "zero_proprietary_3d_workflow_leaks": true,
@@ -33,7 +35,7 @@
       "ibiza-map-moss"
     ],
     "approved_flagship_product_lines": [
-      "Map of the Heavens (Live Interactive Web Engine, Archival Sky Plates, Metallic Gold Foil, Heavyweight Birth-Sky Tees)",
+      "Pathfindr Astro Tool (Live Interactive Astrology & Astronomy Engine, Archival Sky Plates, Metallic Gold Foil, Heavyweight Birth-Sky Tees)",
       "3D Raytraced Vintage Relief Prints (Hawaii Historic Surveys and Mainland National Park Masters)",
       "Pathfindr Street-Routing Game"
     ]

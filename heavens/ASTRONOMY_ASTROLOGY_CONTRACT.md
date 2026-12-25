@@ -1,4 +1,4 @@
-# Map of the Heavens — Astronomy & Astrology Accuracy Contract
+# Pathfindr Astro Tool — Astronomy & Astrology Accuracy Contract
 
 Authoritative technical specification for target classification, coordinate epochs, spherical math, valid measurement modes, and canonical regression test vectors.
 Implemented deterministically by [`heavens/src/ephemeris/compass-engine.js`](./src/ephemeris/compass-engine.js) and verified by [`heavens/tests/compass-accuracy.test.mjs`](./tests/compass-accuracy.test.mjs).

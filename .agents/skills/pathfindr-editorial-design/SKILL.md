@@ -37,6 +37,7 @@ Always use Pathfindr's real font files and pairings:
 4. **NEVER Fake Product Screenshots:** Every web showcase, ad, and App Store slide MUST composite **actual rendered captures** from Pathfindr (`/heavens/`, `/prints/`, real iPhone simulator captures). Never show AI-hallucinated UI or fake phone renders.
 5. **NEVER Show Full 88-Figure Sky Clutter:** For wide sky showcases, use pure stars (`skyVeilMode: 'stars'`), or isolate a single constellation (`guidedConstellationVeil: 'spotlight'`).
 6. **NEVER Expose Owner Privacy:** Never show Kyle's birthday (`6/20/91`) on any mockup or screenshot.
+7. **Canonical Product Name Only:** Call the product **`Pathfindr`** — or **Pathfindr Astro Tool** / **Astro Tool** (astrology and astronomy tool) when distinguishing it from Prints. Never use the retired name `"Map of the Heavens"` in headlines, UI copy, App Store metadata, or brand assets.
 
 ## 4. Preview Delivery & QA Gate
 - Serve all visual previews over **Tailscale-accessible URLs** (`https://kylepc.tail276c7c.ts.net:<port>`) or clickable Google Drive preview links — never localhost-only URLs that break on `bradleys` or `iphone192`.

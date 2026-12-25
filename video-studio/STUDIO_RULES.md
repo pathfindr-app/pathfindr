@@ -10,7 +10,8 @@
 - **Zero em dashes:** The Unicode em dash (`U+2014`) is forbidden across all studio docs, burned-in captions, CTA templates, and social copy. Use colons, commas, or parentheses.
 - **Direct declarative copy:** Avoid conditional branching phrasing and fake scarcity or hype.
 - **Trademark hygiene:** Never use third-party franchise character names (`ahsoka`) in public copy, captions, titles, hashtags, or active V2 clip paths. Refer to the midnight-and-gold celestial vault strictly as **Geodesic Star-Dome**.
-- **Product line discipline:** Feature only Map of the Heavens (live web engine, archival sky plates, metallic gold foil, heavyweight birth-sky tees), 3D Raytraced Vintage Relief Prints, and the Pathfindr Street-Routing Game. Legacy flat 2D Personal Atlas prints (`maui-atlas-rosewood`, `kauai-map-lilac`, `ibiza-map-moss`) are excluded.
+- **Canonical naming (retired name ban):** Always call the app **Pathfindr** (or **Pathfindr Astro Tool** / **Astro Tool**, Pathfindr's astrology and astronomy tool). Never use the retired name `"Map of the Heavens"` or `#mapoftheheavens` in public copy, scripts, captions, or hashtags.
+- **Product line discipline:** Feature only the Pathfindr Astro Tool (live web/iOS engine, archival sky plates, metallic gold foil, heavyweight birth-sky tees), 3D Raytraced Vintage Relief Prints, and the Pathfindr Street-Routing Game. Legacy flat 2D Personal Atlas prints (`maui-atlas-rosewood`, `kauai-map-lilac`, `ibiza-map-moss`) are excluded.
 - **IP protection:** Never disclose proprietary internal 3D pipeline rigs, displacement calibration, node graphs, or automation scripts in public content.
 
 ---
