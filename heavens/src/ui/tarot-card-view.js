@@ -300,7 +300,7 @@ export function renderTarotCardShellMarkup({
     `            <span class="top-mode-sep" aria-hidden="true">&middot;</span>`,
     `            <button class="tarot-mode-pill${birthActive ? " is-active" : ""}" type="button" role="tab" aria-selected="${birthActive ? "true" : "false"}" data-intro-mode="birth">Birth Sky</button>`,
     `          </nav>`,
-    `          <button id="btn-intro-account" class="tarot-sub-link top-account-btn${signedInCls}" type="button" data-auth-state="${authState}" title="Sign in or manage your Map of the Heavens account" aria-label="Account and Sign In">`,
+    `          <button id="btn-intro-account" class="tarot-sub-link top-account-btn${signedInCls}" type="button" data-auth-state="${authState}" title="Sign in or manage your Pathfindr account" aria-label="Account and Sign In">`,
     `            <span class="account-status-dot" aria-hidden="true"></span>`,
     `            <span class="account-btn-label">${accountLabel}</span>`,
     `          </button>`,

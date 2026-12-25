@@ -435,11 +435,11 @@ jobs:
             fi
           done
           test -f "$APP_DIR/AppIcon60x60@2x.png" || { echo "::error::AppIcon60x60@2x.png MISSING from exported .ipa!"; exit 1; }
-          if grep -Eqi "Early Access|Coming Soon|Full Folio|FOLIO10|ORACLE15|Folio Tiers|10% (lifetime )?store savings|<span>Apple</span>" "$APP_DIR/public/heavens/index.html"; then
+          if grep -Eqi "Early Access|Coming Soon|Full Folio|FOLIO10|ORACLE15|Folio Tiers|10% (lifetime )?store savings|<span>Apple</span>|Map of the Heavens" "$APP_DIR/public/heavens/index.html"; then
             echo "::error::Banned App Store copy leaked into exported .ipa public/heavens/index.html!"
             exit 1
           fi
-          if grep -Eqi "Early Access|10% (lifetime )?store savings|15% off physical" "$APP_DIR/public/config.js" "$APP_DIR/public/payments.js"; then
+          if grep -Eqi "Early Access|10% (lifetime )?store savings|15% off physical|Map of the Heavens" "$APP_DIR/public/config.js" "$APP_DIR/public/payments.js"; then
             echo "::error::Banned copy leaked into exported .ipa config.js or payments.js!"
             exit 1
           fi

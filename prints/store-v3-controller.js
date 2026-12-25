@@ -1334,7 +1334,7 @@ export async function mountStorefrontV3() {
     saved: {
       veil: "figures",
       guided: "off",
-      hint: "Exact view & constellation styling preserved as saved from the Map of the Heavens.",
+      hint: "Exact view & constellation styling preserved as saved from the Pathfindr Astro Tool.",
     },
     clean: {
       veil: "stars",
@@ -1663,7 +1663,7 @@ export async function mountStorefrontV3() {
           btn.className = "pf-hairline-btn";
           const shortDate = mom.dateStr ? formatPrettyDate(mom.dateStr) : (mom.timestampIso ? formatPrettyDate(mom.timestampIso.slice(0, 10)) : "");
           btn.textContent = mom.title || `${mom.locationLabel || "Saved Sky"}${shortDate ? ` · ${shortDate}` : ""}`;
-          btn.title = "Load this exact saved view from the Map of the Heavens";
+          btn.title = "Load this exact saved view from the Pathfindr Astro Tool";
           btn.addEventListener("click", () => {
             const lat = toFiniteNumberOrNull(mom.latDeg);
             const lon = toFiniteNumberOrNull(mom.lonDeg);
@@ -2856,7 +2856,7 @@ export async function mountStorefrontV3() {
           tarotEdition: spec.id,
           country: state.tarot.country,
           pattern: "tarot-arcana",
-          title: state.customTitle || `${spec.shortLabel} · Map of the Heavens`,
+          title: state.customTitle || `${spec.shortLabel} · Pathfindr`,
         };
       } else if (productKind === "heavens_tee") {
         productExtra = {
@@ -2878,7 +2878,7 @@ export async function mountStorefrontV3() {
           frameColor: state.poster.frameColor,
           country: state.poster.country,
           pattern: "classic-plate",
-          title: state.customTitle || "Map of the Heavens",
+          title: state.customTitle || "Pathfindr",
         };
       }
 
@@ -2993,7 +2993,7 @@ export async function mountStorefrontV3() {
             title: "Order Confirmed — Thank You",
             message: `${fulfillDesc}${
               data?.customerEmail ? ` · Receipt sent to ${data.customerEmail}` : ""
-            }.${!suppressDigitalUnlockCopy && data?.unlocksFullFolio ? " Full Folio access in Map of the Heavens is now unlocked." : ""}`,
+            }.${!suppressDigitalUnlockCopy && data?.unlocksFullFolio ? " Full access in Pathfindr is now unlocked." : ""}`,
             redirectUrl: data?.receiptUrl || fallbackReceiptUrl,
             ctaText: "View Receipt →",
           });

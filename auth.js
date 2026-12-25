@@ -713,7 +713,7 @@ const PathfindrAuth = {
     const desc = document.createElement('p');
     desc.textContent = isIosNative
       ? 'This permanently deletes your Pathfindr account, saved profiles, and synced data, and revokes Sign in with Apple access when applicable. Any active App Store subscriptions must also be cancelled in Apple ID Settings. Type DELETE below to confirm.'
-      : 'This permanently deletes your Pathfindr / Map of the Heavens account, saved profiles, and synced data. Active App Store or Google Play subscriptions must also be cancelled in your Apple ID or Google Play subscription settings. Type DELETE below to confirm.';
+      : 'This permanently deletes your Pathfindr account, saved profiles, and synced data. Active App Store or Google Play subscriptions must also be cancelled in your Apple ID or Google Play subscription settings. Type DELETE below to confirm.';
     desc.style.cssText = 'margin:0 0 16px;font-size:0.9rem;line-height:1.5;color:rgba(245,242,235,0.78);';
 
     const input = document.createElement('input');
@@ -840,7 +840,7 @@ const PathfindrAuth = {
   },
 
   /**
-   * Save & enforce single-birthday free-tier natal lock on Map of the Heavens.
+   * Save & enforce single-birthday free-tier natal lock on the Pathfindr Astro Tool.
    * Paid users (Full Folio / Daily Oracle) can update/save arbitrary birth dates;
    * free users are locked to their first saved natal birthday server-side.
    * @param {Object} profile - { birthDate, birthTime, locationName, latDeg, lonDeg, ianaTz }
@@ -1246,7 +1246,7 @@ const PathfindrAuth = {
   },
 
   /**
-   * Check if user owns Map of the Heavens — Full Folio ($12.99 one-time or $49+ print unlock)
+   * Check if user owns Pathfindr — Full Folio ($12.99 one-time or $49+ print unlock)
    * @returns {boolean}
    */
   hasHeavensFullFolio() {
@@ -1255,7 +1255,7 @@ const PathfindrAuth = {
   },
 
   /**
-   * Check if user has an active Map of the Heavens — Daily Oracle subscription
+   * Check if user has an active Pathfindr — Daily Oracle subscription
    * @returns {boolean}
    */
   hasHeavensDailyOracle() {

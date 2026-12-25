@@ -1,7 +1,7 @@
 {
-  "name": "Map of the Heavens",
-  "short_name": "Heavens",
-  "description": "Illuminated celestial folio, live tonight's sky, personal natal chart, and archival star-plate prints by Pathfindr.",
+  "name": "Pathfindr",
+  "short_name": "Pathfindr",
+  "description": "Pathfindr Astro Tool: live astronomy sky map, personal natal chart, planetary transits, and archival star-plate prints.",
   "id": "/heavens/",
   "start_url": "/heavens/",
   "scope": "/heavens/",

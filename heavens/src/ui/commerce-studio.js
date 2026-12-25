@@ -316,7 +316,7 @@ export function createHeavensCommerceStudio({
         preset: ctx.preset || "ASA_SMITH_1850",
         skyVeil: ctx.skyVeil || DEFAULT_SKY_VEIL,
         pattern: "tarot-arcana",
-        title: ctx.title || "Map of the Heavens \u00b7 Tarot Card",
+        title: ctx.title || "Pathfindr \u00b7 Tarot Card",
         subtitle: ctx.subtitle || "",
         birthDate: ctx.birthDate || "",
         birthTime: safeBirthTime,
@@ -366,7 +366,7 @@ export function createHeavensCommerceStudio({
       coupon: selection.coupon || undefined,
       preset: ctx.preset || "AHSOKA_HOLO",
       skyVeil: ctx.skyVeil || DEFAULT_SKY_VEIL,
-      title: ctx.title || "Map of the Heavens",
+      title: ctx.title || "Pathfindr",
       subtitle: ctx.subtitle || "",
       birthDate: ctx.birthDate || "",
       birthTime: safeBirthTime,
@@ -670,7 +670,7 @@ export function createHeavensCommerceStudio({
       } catch {}
     }
     if (posterCaptionEl) {
-      posterCaptionEl.textContent = ctx.subtitle || `${ctx.title || "Map of the Heavens"} \u00b7 300 DPI Archival Edition`;
+      posterCaptionEl.textContent = ctx.subtitle || `${ctx.title || "Pathfindr"} \u00b7 300 DPI Archival Edition`;
     }
 
     // Entitlements perk hint & membership state

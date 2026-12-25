@@ -4,7 +4,7 @@
  * =======================================================================
  * Full account-level Personalized Chart & App Guided Tour delivery API:
  *   - `GET`    — List all personalized guides delivered to the signed-in user's
- *                Map of the Heavens account (re-signing all audio URLs fresh!).
+ *                Pathfindr account (re-signing all audio URLs fresh!).
  *   - `POST`   — Validate via 4-Level Runtime QA Gate, synthesize requested
  *                steps (deduplicated, max 1 per call), re-verify Tier 3 & 4
  *                post-audio QA, and persist to `public.personalized_guides`
@@ -514,7 +514,7 @@ function createPersonalGuideHandler(deps = {}) {
       return reply(503, {
         ok: false,
         code: 'HEAVENS_DB_NOT_CONFIGURED',
-        error: 'Map of the Heavens account delivery store is not configured on this environment.',
+        error: 'Pathfindr account delivery store is not configured on this environment.',
       });
     }
 

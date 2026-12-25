@@ -154,7 +154,7 @@ function createPrintifyWebhookHandler(deps = {}) {
             id: order.id,
             shipmentId: `${delivered ? 'deliv' : 'ship'}-${shipmentId}`,
             to: session.customer_details.email,
-            title: order.design?.title || 'Map of the Heavens',
+            title: order.design?.title || 'Pathfindr',
             tracking: primary.url || undefined,
             number: primary.number || undefined,
             carrier: primary.carrier || undefined,

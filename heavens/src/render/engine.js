@@ -5044,7 +5044,7 @@ export function createHeavensEngine({
     try {
       onContextLost?.(event);
     } catch (err) {
-      console.warn("[Map of the Heavens] onContextLost callback error:", err);
+      console.warn("[Pathfindr] onContextLost callback error:", err);
     }
   }
 
@@ -5087,7 +5087,7 @@ export function createHeavensEngine({
       }
       renderOnce(0);
     } catch (err) {
-      console.warn("[Map of the Heavens] WebGL context restore recovery warning:", err);
+      console.warn("[Pathfindr] WebGL context restore recovery warning:", err);
     }
 
     if (wasRunningBeforeContextLoss && !disposed && (typeof document === "undefined" || !document.hidden)) {
@@ -5098,7 +5098,7 @@ export function createHeavensEngine({
     try {
       onContextRestored?.(event);
     } catch (err) {
-      console.warn("[Map of the Heavens] onContextRestored callback error:", err);
+      console.warn("[Pathfindr] onContextRestored callback error:", err);
     }
   }
 

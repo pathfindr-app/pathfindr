@@ -2,7 +2,7 @@
 /**
  * Vercel Serverless API — POST /api/heavens-checkout
  * ==================================================
- * Web-only Stripe Checkout session creator for Map of the Heavens digital tiers:
+ * Web-only Stripe Checkout session creator for Pathfindr Astro Tool digital tiers:
  *   - `heavens_full_folio`           ($3.00 one-time Early Access Pass, mode: 'payment')
  *   - `heavens_daily_oracle_monthly` ($3.99/mo,                          mode: 'subscription')
  *   - `heavens_daily_oracle_annual`  ($29.99/yr,                         mode: 'subscription')
@@ -25,7 +25,7 @@ const HEAVENS_DIGITAL_PRODUCTS = Object.freeze({
     currency: 'usd',
     envPriceKey: 'STRIPE_PRICE_HEAVENS_FULL_FOLIO',
     entitlement: 'heavens_full_folio',
-    name: 'Map of the Heavens — Early Access Pass',
+    name: 'Pathfindr — Early Access Pass',
     description: 'Introductory early access unlock: all 10 themes, all sky veils, multiple saved birth charts, full time travel, Leda App Guide & Intro to Astrology 101 + 10% lifetime print & merch savings.',
   }),
   heavens_daily_oracle_monthly: Object.freeze({
@@ -37,7 +37,7 @@ const HEAVENS_DIGITAL_PRODUCTS = Object.freeze({
     currency: 'usd',
     envPriceKey: 'STRIPE_PRICE_HEAVENS_DAILY_ORACLE_MONTHLY',
     entitlement: 'heavens_daily_oracle',
-    name: 'Map of the Heavens — Daily Oracle (Monthly)',
+    name: 'Pathfindr — Daily Oracle (Monthly)',
     description: 'Monthly membership: Full Folio + daily personalized AI & Leda voiced sky walkthrough, synastry, and 15% off physical prints & apparel.',
   }),
   heavens_daily_oracle_annual: Object.freeze({
@@ -49,7 +49,7 @@ const HEAVENS_DIGITAL_PRODUCTS = Object.freeze({
     currency: 'usd',
     envPriceKey: 'STRIPE_PRICE_HEAVENS_DAILY_ORACLE_ANNUAL',
     entitlement: 'heavens_daily_oracle',
-    name: 'Map of the Heavens — Daily Oracle (Annual)',
+    name: 'Pathfindr — Daily Oracle (Annual)',
     description: 'Annual membership: Full Folio + daily personalized AI & Leda voiced sky walkthrough, synastry, and 15% off physical prints & apparel.',
   }),
 });
@@ -180,7 +180,7 @@ function createHeavensCheckoutHandler(deps = {}) {
         return reply(400, {
           ok: false,
           code: 'INVALID_PRODUCT',
-          error: 'Choose a valid Map of the Heavens digital tier (heavens_full_folio, heavens_daily_oracle_monthly, or heavens_daily_oracle_annual).',
+          error: 'Choose a valid Pathfindr digital tier (heavens_full_folio, heavens_daily_oracle_monthly, or heavens_daily_oracle_annual).',
         });
       }
     }
@@ -190,7 +190,7 @@ function createHeavensCheckoutHandler(deps = {}) {
       return reply(401, {
         ok: false,
         code: 'AUTH_REQUIRED',
-        error: 'Sign in to your Map of the Heavens account before upgrading.',
+        error: 'Sign in to your Pathfindr account before upgrading.',
       });
     }
 
@@ -200,7 +200,7 @@ function createHeavensCheckoutHandler(deps = {}) {
       return reply(503, {
         ok: false,
         code: 'CHECKOUT_NOT_CONFIGURED',
-        error: 'Map of the Heavens digital checkout is temporarily unavailable.',
+        error: 'Pathfindr digital checkout is temporarily unavailable.',
       });
     }
 
@@ -229,7 +229,7 @@ function createHeavensCheckoutHandler(deps = {}) {
           return reply(404, {
             ok: false,
             code: 'SESSION_NOT_FOUND',
-            error: 'Checkout session not found for Map of the Heavens.',
+            error: 'Checkout session not found for Pathfindr.',
           });
         }
         const sessionUserId = session.metadata?.heavens_user_id || session.client_reference_id || null;
@@ -436,7 +436,7 @@ function createHeavensCheckoutHandler(deps = {}) {
         allow_promotion_codes: false,
         automatic_tax: { enabled: true },
         branding_settings: {
-          display_name: 'Map of the Heavens · Pathfindr',
+          display_name: 'Pathfindr · Astro Tool',
           background_color: '#070a14',
           button_color: '#c9a24b',
           font_family: 'lora',

@@ -1,7 +1,7 @@
 /**
- * Mobile Build Script for Pathfindr: Map of the Heavens
+ * Mobile Build Script for Pathfindr (Astro Tool)
  *
- * Packages Map of the Heavens (heavens/) as the primary Capacitor mobile app
+ * Packages the Pathfindr Astro Tool (heavens/) as the primary Capacitor mobile app
  * inside dist/ while keeping the Pathfindr OpenStreetMap road game web-only.
  *
  * Security & Compliance Guarantees:
@@ -202,7 +202,8 @@ function sanitizeDistHeavensIndex() {
   // 3) Native iOS brand & Guideline 2.2 / 3.1.1 / 4.8 copy sanitization (strictly inside dist/ — zero changes to web/desktop repo files!)
   html = html
     .replace(/<div class="veil-invite-block">/g, '<div class="veil-invite-block" hidden>')
-    .replace(/title="Install Map of the Heavens App or join Native App Store waitlist"/gi, 'title="Pathfindr"')
+    .replace(/title="Install (?:Pathfindr|Map of the Heavens) App or join Native App Store waitlist"/gi, 'title="Pathfindr"')
+    .replace(/Map of the Heavens/gi, 'Pathfindr')
     .replace(/Unlock the Full Folio/gi, 'Unlock Pathfindr Pass')
     .replace(/Full Folio/gi, 'Pathfindr Pass')
     .replace(/Folio Tiers\s*&amp;\s*Upgrades/gi, 'Pathfindr Pass &amp; Upgrades')
@@ -265,7 +266,8 @@ function sanitizeDistPaymentsAndCatalog() {
   if (fs.existsSync(distPaymentsPath)) {
     const pSrc = fs.readFileSync(distPaymentsPath, 'utf8');
     const pNext = pSrc
-      .replace(/Map of the Heavens — Early Access Pass/gi, 'Pathfindr Pass')
+      .replace(/(?:Pathfindr|Map of the Heavens) — Early Access Pass/gi, 'Pathfindr Pass')
+      .replace(/Map of the Heavens/gi, 'Pathfindr')
       .replace(/all 10 themes, sky veils, multiple birth charts & 10% lifetime store savings/gi, 'all 10 sky themes, sky veils, up to 10 saved birth charts & all 6 Leda lessons')
       .replace(/ & 15% off physical goods/gi, '');
     fs.writeFileSync(distPaymentsPath, pNext, 'utf8');
@@ -545,14 +547,14 @@ function verifyDistSecurityGate() {
   console.log(`\nSecurity gate PASSED: ${files.length} files (${(totalBytes / (1024 * 1024)).toFixed(2)} MiB), 0 forbidden artifacts.`);
 }
 
-console.log('Building Map of the Heavens (Pathfindr Mobile) into dist/...\n');
+console.log('Building Pathfindr Astro Tool (Mobile) into dist/...\n');
 
 if (fs.existsSync(DIST)) {
   fs.rmSync(DIST, { recursive: true, force: true });
 }
 ensureDir(DIST);
 
-console.log('1. Packaging Map of the Heavens (heavens/):');
+console.log('1. Packaging Pathfindr Astro Tool (heavens/):');
 const heavensCount = copyHeavensDir('heavens');
 console.log(`  Copied ${heavensCount} runtime files into dist/heavens/`);
 

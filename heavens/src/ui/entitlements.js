@@ -604,7 +604,7 @@ export function createPwaController({
       } else if (isIos) {
         statusEl.textContent = "Install free on iOS Safari right now — full-screen sky with zero browser bars.";
       } else {
-        statusEl.textContent = "Add Map of the Heavens to your home screen for instant offline ephemeris access.";
+        statusEl.textContent = "Add Pathfindr to your home screen for instant offline ephemeris access.";
       }
     }
   }
@@ -617,7 +617,7 @@ export function createPwaController({
     });
     window.addEventListener("appinstalled", () => {
       deferredPrompt = null;
-      if (statusEl) statusEl.textContent = "Map of the Heavens has been installed.";
+      if (statusEl) statusEl.textContent = "Pathfindr has been installed.";
       if (installBtn) installBtn.hidden = true;
     });
   }
@@ -642,7 +642,7 @@ export function createPwaController({
       try {
         const choice = await deferredPrompt.userChoice;
         if (choice?.outcome === "accepted" && statusEl) {
-          statusEl.textContent = "Installing Map of the Heavens to your home screen...";
+          statusEl.textContent = "Installing Pathfindr to your home screen...";
         }
       } catch {}
       deferredPrompt = null;

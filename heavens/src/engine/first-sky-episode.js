@@ -1543,7 +1543,7 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
     ? ` Planets currently below Earth’s curve — such as live ${rimBeacon.bodyName} at ${Math.round(rimBeacon.altDeg)} degrees altitude — glow along the outer brass Rim Beacon so nothing disappears.`
     : ` Planets currently below Earth’s curve glow along the outer brass Rim Beacon so nothing disappears.`;
 
-  const ch5b0Spoken = `Map of the Heavens keeps two worlds cleanly distinct: Personal Astrology for ${voice.poss} chart, and Global Sky Weather for pure positional astronomy — ${visibleSummaryClause}${showerClause}.${rimBeaconClause} Every calculation runs one hundred percent on-device so personal birth details never leave this browser.`;
+  const ch5b0Spoken = `Pathfindr keeps two worlds cleanly distinct: Personal Astrology for ${voice.poss} chart, and Global Sky Weather for pure positional astronomy — ${visibleSummaryClause}${showerClause}.${rimBeaconClause} Every calculation runs one hundred percent on-device so personal birth details never leave this browser.`;
 
   const ch5b1Spoken = `The instrument is ready for ${voice.subject}: swap archival engraving themes, jump straight into ${voice.poss} live reading for ${picked.dateShort}, or compare this interactive tour side by side against the original seven-chapter course.`;
 

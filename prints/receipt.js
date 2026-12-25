@@ -31,7 +31,7 @@ function formatSupplierStage(raw){
 }
 async function call(action){const response=await fetch('/api/prints?action='+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(credentials)});const data=await response.json();if(!response.ok)throw Error(data.error||'Your order could not be loaded. Please try again.');return data;}
 async function refresh(){if(!credentials.id||!credentials.token){statusText.textContent='Open the receipt link from your confirmation email to view your order status and tracking.';document.getElementById('order-details').hidden=true;document.getElementById('shipping-status').hidden=true;downloadButton.hidden=true;document.getElementById('digital-help').hidden=true;return;}document.getElementById('refresh').disabled=true;try{const result=await call('status');statusText.textContent=result.message;
- const s=result.summary;const isHeavens=Boolean(s&&/Map of the Heavens/i.test(s.edition||''));const allowDownload=Boolean(result.ready&&(result.digital||!isHeavens));
+ const s=result.summary;const isHeavens=Boolean(s&&/Map of the Heavens|Pathfindr Astro|Pathfindr Sky|Celestial/i.test(s.edition||''));const allowDownload=Boolean(result.ready&&(result.digital||!isHeavens));
  downloadButton.hidden=!allowDownload;document.getElementById('digital-help').hidden=!allowDownload;
  const showFolioUnlock=Boolean(result.unlocksFullFolio||result.fullFolioUnlockUrl);
  if(folioUnlockCard){folioUnlockCard.hidden=!showFolioUnlock;if(showFolioUnlock&&folioUnlockCta)folioUnlockCta.href=safeFullFolioUrl(result.fullFolioUnlockUrl);}

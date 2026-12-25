@@ -108,7 +108,7 @@ module.exports = async function handler(req, res) {
   const address = String(req.headers?.['x-vercel-forwarded-for'] || req.headers?.['x-real-ip'] || req.headers?.['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
 
   if (actionParam === 'waitlist') {
-    if (!originAllowedPre) return send(403, { error: 'Open signup from Map of the Heavens.' });
+    if (!originAllowedPre) return send(403, { error: 'Open signup from Pathfindr.' });
     const rawLen = Number(req.headers?.['content-length'] || 0);
     if (Number.isFinite(rawLen) && rawLen > 4096) return send(413, { error: 'Payload too large.' });
     try {

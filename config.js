@@ -16,7 +16,7 @@ const PathfindrConfig = {
   },
 
   // ===========================================
-  // HEAVENS SUPABASE - Dedicated Isolated Project for Map of the Heavens
+  // HEAVENS SUPABASE - Dedicated Isolated Project for Pathfindr Astro Tool
   // 100% isolated users, natal charts, entitlements, privacy consents & retention
   // from the Pathfindr road game (`wxlglepsypmpnupxexoc`).
   // ===========================================
@@ -329,7 +329,7 @@ PathfindrConfig.getAppSurface = () => {
     }
     const path = String(window.location?.pathname || '');
     if (/^\/heavens(\/|$)/i.test(path)) return 'heavens';
-    // Native mobile Capacitor builds (`scripts/build.js`) ship Map of the Heavens as primary app
+    // Native mobile Capacitor builds (`scripts/build.js`) ship Pathfindr Astro Tool as primary app
     if (window.Capacitor?.isNativePlatform?.() && window.location?.hostname === 'localhost') {
       return 'heavens';
     }

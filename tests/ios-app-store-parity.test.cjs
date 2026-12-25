@@ -309,6 +309,10 @@ test('Stage 1 regression guards: dist scrubbing, empty StoreKit price, single st
     'dist/heavens/index.html must ship .veil-invite-block hidden statically');
   assert.equal(distHtml.includes('Native App Store waitlist'), false,
     'dist/heavens/index.html must strip PWA waitlist title attribute');
+  assert.equal(/Map of the Heavens/i.test(distHtml), false,
+    'dist/heavens/index.html must contain zero retired Map of the Heavens copy');
+  assert.equal(/Map of the Heavens/i.test(distPay), false,
+    'dist/payments.js must contain zero retired Map of the Heavens copy');
   const distCfg = fs.readFileSync(path.join(ROOT, 'dist/config.js'), 'utf8');
   assert.equal(/sky walkthrough,\s*synastry\./i.test(distCfg), false,
     'dist/config.js must not contain mangled ", synastry." grammar');

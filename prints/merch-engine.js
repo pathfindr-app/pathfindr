@@ -1449,7 +1449,7 @@ export function renderEsotericMagicSquareCanvas(model, {
     ctx.stroke();
     drawFourPointStar(ctx, 800, 1684, 20, 6.5, hi);
 
-    const footer = String(model?.footerLabel || "PATHFINDR · MAP OF THE HEAVENS").toUpperCase();
+    const footer = String(model?.footerLabel || "PATHFINDR · ASTRO TOOL").toUpperCase();
     ctx.fillStyle = main;
     ctx.font = '500 56px "EB Garamond", Georgia, serif';
     ctx.fillText(footer, 800, 1774, 1360);

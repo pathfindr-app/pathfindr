@@ -1724,8 +1724,8 @@ async function main() {
     const title = activeDuneShowing && activePresetId === "DUNE_TAROT"
       ? `The Stars Over ${activeDuneShowing.theaterName} — Dune Tarot`
       : (activeMode === "birth"
-        ? "My Birth Sky — Map of the Heavens"
-        : "Map of the Heavens — Live Celestial Tarot");
+        ? "My Birth Sky — Pathfindr"
+        : "Pathfindr — Live Sky & Astrology");
     const text = activeDuneShowing && activePresetId === "DUNE_TAROT"
       ? `The exact stars over ${activeDuneShowing.theaterName} (${activeDuneShowing.cityLabel}) for Dune · ${formatDuneShowtimePill(activeDuneShowing.dateStr, activeDuneShowing.timeStr, activeDuneShowing.tzLabel)}.`
       : (activeMode === "birth"
@@ -14390,7 +14390,7 @@ async function main() {
           dimBackground: false,
           paused: !activeDemo.tourPlaying,
         };
-        narration = "Welcome to Map of the Heavens: gold diamonds mark your frozen birth sky while cyan markers track tonight's living planets.";
+        narration = "Welcome to Pathfindr: gold diamonds mark your frozen birth sky while cyan markers track tonight's living planets.";
       } else if (idx === 1) {
         if (visPlanet?.entityIndex != null) {
           replaceAtlasStack([visPlanet.entityIndex], visPlanet.entityIndex, { preserveReadingContext: true });
@@ -15611,7 +15611,7 @@ async function main() {
         tzLabel: activeTz,
         title: isBirth
           ? `Birth Sky \u00b7 ${birthProfile.titleLocation || loc}`
-          : `Map of the Heavens \u00b7 ${localProfile.titleLocation || loc}`,
+          : `Pathfindr \u00b7 ${localProfile.titleLocation || loc}`,
         subtitle: isBirth
           ? `${activeDate}${activeTime && !activeTimeUnknown ? ` ${activeTime} ${activeTz}` : ""} \u00b7 ${loc}`
           : `${activeDate}${activeTime ? ` ${activeTime} ${activeTz}` : ""} \u00b7 ${loc}`,
@@ -24711,7 +24711,7 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error("[Map of the Heavens] Boot error:", err);
+  console.error("[Pathfindr] Boot error:", err);
   const veil = document.getElementById("loading-veil");
   if (veil) {
     veil.classList.remove("is-hidden");

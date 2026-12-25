@@ -1732,7 +1732,7 @@ export async function mountCelestialArtStudio({
             tarotEdition: spec.id,
             country: tarotState.country,
             pattern: state.patternId === "classic-plate" ? "tarot-arcana" : state.patternId,
-            title: state.customTitle || `${spec.shortLabel} · Map of the Heavens`,
+            title: state.customTitle || `${spec.shortLabel} · Pathfindr`,
           }),
         });
       } finally {
@@ -1880,7 +1880,7 @@ export async function mountCelestialArtStudio({
             paperType: fin.paperType,
             frameColor: posterState.frameColor,
             country: posterState.country,
-            title: state.customTitle || "Map of the Heavens",
+            title: state.customTitle || "Pathfindr",
           }),
         });
       } finally {

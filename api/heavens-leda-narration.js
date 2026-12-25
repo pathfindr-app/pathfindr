@@ -306,7 +306,7 @@ function createNarrationHandler(deps = {}) {
         ok: false,
         mode: 'captioned_instrument',
         code: 'HEAVENS_DB_NOT_CONFIGURED',
-        error: 'Map of the Heavens narration service is not configured on this environment.',
+        error: 'Pathfindr narration service is not configured on this environment.',
       });
     }
 

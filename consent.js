@@ -1,5 +1,5 @@
 /**
- * Pathfindr & Map of the Heavens — Unified Global Privacy, Consent & Age-Assurance Manager
+ * Pathfindr — Unified Global Privacy, Consent & Age-Assurance Manager
  * =========================================================================================
  * Single source of truth for user consent across Web, PWA, iOS, and Android covering:
  *   - EU / EEA / UK / Switzerland (GDPR, UK GDPR, ePrivacy, FADP, Google EU User Consent Policy)

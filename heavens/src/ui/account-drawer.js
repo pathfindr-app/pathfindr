@@ -809,7 +809,7 @@ export function createHeavensAccountDrawer({
       }
 
       const bundle = {
-        service: "Pathfindr & Map of the Heavens",
+        service: "Pathfindr",
         exported_at: new Date().toISOString(),
         account_data: cloudExport,
         local_device_data: localExport,

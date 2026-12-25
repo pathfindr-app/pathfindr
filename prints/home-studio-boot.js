@@ -49,7 +49,7 @@ function boot() {
         console.error("Celestial storefront v3 failed to initialize:", err);
         const statusEl = document.getElementById("pf-plate-status");
         if (statusEl) {
-          statusEl.textContent = "Live sky preview requires WebGL. Open Map of the Heavens or email help@pathfindr.world.";
+          statusEl.textContent = "Live sky preview requires WebGL. Open Pathfindr Astro Tool or email help@pathfindr.world.";
         }
       });
     return;
@@ -107,7 +107,7 @@ function boot() {
   }).catch((err) => {
     console.error("Celestial art studio failed to initialize:", err);
     if (statusEl) {
-      statusEl.textContent = "Live sky preview requires WebGL. Open Map of the Heavens or email help@pathfindr.world.";
+      statusEl.textContent = "Live sky preview requires WebGL. Open Pathfindr Astro Tool or email help@pathfindr.world.";
     }
   });
 }

@@ -1,5 +1,5 @@
 /**
- * Pathfindr & Map of the Heavens — Payments Module
+ * Pathfindr — Payments Module
  *
  * Strictly enforces platform store commerce compliance:
  * - Digital goods (Apple Guideline 3.1.1 & Google Play Billing):
@@ -239,7 +239,7 @@ const PathfindrPayments = {
       this.products = [
         {
           id: 'heavens_full_folio',
-          title: catalog.heavens_full_folio?.title || 'Map of the Heavens — Early Access Pass',
+          title: catalog.heavens_full_folio?.title || 'Pathfindr — Early Access Pass',
           description: catalog.heavens_full_folio?.description || 'All 10 themes, sky veils, multiple birth charts & 10% lifetime store savings',
           price: catalog.heavens_full_folio?.priceDisplay || '$3.00',
           billingType: 'one_time',
@@ -467,7 +467,7 @@ const PathfindrPayments = {
   },
 
   /**
-   * Web ONLY: Start authenticated Map of the Heavens digital Stripe Checkout
+   * Web ONLY: Start authenticated Pathfindr Astro Tool digital Stripe Checkout
    * via `/api/heavens-checkout` (Full Folio one-time + Daily Oracle subscriptions).
    */
   async purchaseHeavensStripe(options = {}) {
@@ -498,7 +498,7 @@ const PathfindrPayments = {
           success: false,
           channel: 'stripe',
           requiresAuth: true,
-          error: 'Please sign in to your Map of the Heavens account before upgrading.',
+          error: 'Please sign in to your Pathfindr account before upgrading.',
         };
       }
 
