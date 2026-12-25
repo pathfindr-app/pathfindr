@@ -80,6 +80,7 @@
           <input id="morph-slider" type="range" min="0" max="1" step="0.002" value="0">
         </label>
         <div class="dock-mode-toggles" role="group" aria-label="Motion and label controls">
+          <button id="extrude-btn" class="hairline-btn dock-ctrl-btn" type="button" aria-pressed="true" aria-label="Toggle progressive helix extrusion" title="Extrude helix as years advance">Extrude</button>
           <button id="move-plane-btn" class="hairline-btn dock-ctrl-btn" type="button" aria-label="Toggle moving plane between Waves moving and Wheel moving" title="Which plane moves">Move: Waves</button>
           <button id="titles-btn" class="hairline-btn dock-ctrl-btn" type="button" aria-pressed="true" aria-label="Toggle planet titles">Titles</button>
           <button id="sky-spin-btn" class="hairline-btn dock-ctrl-btn" type="button" aria-pressed="true" aria-label="Toggle constellation sky motion">Spin</button>
@@ -118,6 +119,10 @@
           <label id="noise-option-row" class="option-row option-row-click" for="toggle-noise">
             <span class="option-label">Motion Noise</span>
             <input id="toggle-noise" class="hairline-check" type="checkbox" checked>
+          </label>
+          <label class="option-row option-row-click" for="toggle-extrude">
+            <span class="option-label">Extrude Helix</span>
+            <input id="toggle-extrude" class="hairline-check" type="checkbox" checked>
           </label>
           <div class="option-row">
             <span class="option-label">Moving Plane</span>

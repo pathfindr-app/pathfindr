@@ -79,6 +79,7 @@ const appState = {
   chordMode: "transit_natal",
   showNestedRings: false,
   showRx: true,
+  extrudeTrail: true,
   timeFrame: "flow",
   playDirection: 1,
   playSpeed: 1,
@@ -154,6 +155,7 @@ const el = {
   dirBtn: document.getElementById("dir-btn"),
   speedBtn: document.getElementById("speed-btn"),
   playBtn: document.getElementById("play-btn"),
+  extrudeBtn: document.getElementById("extrude-btn"),
   movePlaneBtn: document.getElementById("move-plane-btn"),
   titlesBtn: document.getElementById("titles-btn"),
   skySpinBtn: document.getElementById("sky-spin-btn"),
@@ -171,6 +173,7 @@ const el = {
   tintOptionRow: document.getElementById("tint-option-row"),
   noiseOptionRow: document.getElementById("noise-option-row"),
   toggleNoise: document.getElementById("toggle-noise"),
+  toggleExtrude: document.getElementById("toggle-extrude"),
   timeFrameBtns: Array.from(document.querySelectorAll("[data-timeframe]")),
   dirBtns: Array.from(document.querySelectorAll("[data-dir]")),
   toggleZodiacArt: document.getElementById("toggle-zodiac-art"),
@@ -1126,6 +1129,12 @@ function syncMotionControlsUI() {
   if (el.speedBtn) {
     el.speedBtn.textContent = `${appState.playSpeed}×`;
   }
+  if (el.extrudeBtn) {
+    el.extrudeBtn.setAttribute("aria-pressed", String(appState.extrudeTrail));
+  }
+  if (el.toggleExtrude) {
+    el.toggleExtrude.checked = appState.extrudeTrail;
+  }
   if (el.movePlaneBtn) {
     el.movePlaneBtn.textContent = appState.timeFrame === "flow" ? "Move: Waves" : "Move: Wheel";
     el.movePlaneBtn.setAttribute("aria-pressed", String(appState.timeFrame === "static"));
@@ -1150,6 +1159,12 @@ function syncMotionControlsUI() {
   if (el.toggleDirections) {
     el.toggleDirections.checked = appState.showDirections;
   }
+}
+
+function setExtrudeTrailState(on) {
+  appState.extrudeTrail = Boolean(on);
+  syncMotionControlsUI();
+  sceneApi.setDisplayOptions({ extrudeTrail: appState.extrudeTrail });
 }
 
 function setTimeFrameState(tf) {
@@ -1327,6 +1342,10 @@ function bindEvents() {
     setPlaySpeedState(next);
   });
 
+  el.extrudeBtn?.addEventListener("click", () => {
+    setExtrudeTrailState(!appState.extrudeTrail);
+  });
+
   el.movePlaneBtn?.addEventListener("click", () => {
     setTimeFrameState(appState.timeFrame === "flow" ? "static" : "flow");
   });
@@ -1386,6 +1405,10 @@ function bindEvents() {
   el.toggleNoise?.addEventListener("change", (e) => {
     appState.motionNoise = e.target.checked;
     applyThemeChrome();
+  });
+
+  el.toggleExtrude?.addEventListener("change", (e) => {
+    setExtrudeTrailState(e.target.checked);
   });
 
   for (const btn of el.timeFrameBtns) {
@@ -1687,6 +1710,7 @@ function init() {
       signalTint: appState.signalTint,
       motionNoise: appState.motionNoise,
       timeFrame: appState.timeFrame,
+      extrudeTrail: appState.extrudeTrail,
       playDirection: appState.playDirection,
       playSpeed: appState.playSpeed,
       showZodiacArt: appState.showZodiacArt,
@@ -1721,6 +1745,7 @@ function init() {
       applyThemeChrome();
     },
     setTimeFrame: (tf) => setTimeFrameState(tf),
+    setExtrudeTrail: (on) => setExtrudeTrailState(on),
     setPlayDirection: (dir) => setPlayDirectionState(dir),
     setPlaySpeed: (spd) => setPlaySpeedState(spd),
     setZodiacArt: (on) => {

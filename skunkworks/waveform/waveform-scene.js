@@ -136,6 +136,7 @@ const RIBBON_VERT = /* glsl */ `
   varying float vArcLen;
   varying float vHalfWidthPx;
   varying float vWorldX;
+  varying float vBaseX;
 
   vec3 applyCylinderTransform(vec3 p) {
     return vec3((p.x - uFlowOffsetBase) * uAxialScale, p.y * uStratifyScale, p.z * uStratifyScale);
@@ -192,6 +193,7 @@ const RIBBON_VERT = /* glsl */ `
     vRx = aRx;
     vArcLen = aArcLen;
     vWorldX = currW.x;
+    vBaseX = position.x;
   }
 `;
 
@@ -205,6 +207,8 @@ const RIBBON_FRAG = /* glsl */ `
   uniform float uSelectedBoost;
   uniform float uVisualMode;
   uniform float uFlowMode;
+  uniform float uExtrudeMode;
+  uniform float uFocusXBase;
   uniform float uTime;
   uniform float uMotionNoise;
 
@@ -214,13 +218,24 @@ const RIBBON_FRAG = /* glsl */ `
   varying float vArcLen;
   varying float vHalfWidthPx;
   varying float vWorldX;
+  varying float vBaseX;
 
   void main() {
-    // In Flow mode: waves emerge smoothly from the right (Future), blaze at x=0 (NOW), and dissolve on the left (Past).
-    float flowEdge = uFlowMode > 0.5 ? (1.0 - smoothstep(4.6, 6.4, abs(vWorldX))) : 1.0;
+    // Progressive straight linear extrusion along X: reveal strictly up to uFocusXBase as years advance.
+    float tipMask = 1.0;
+    float extrudeTipGlow = 0.0;
+    if (uExtrudeMode > 0.5) {
+      float ahead = vBaseX - uFocusXBase;
+      if (ahead > 0.018) discard;
+      tipMask = 1.0 - smoothstep(-0.025, 0.018, ahead);
+      extrudeTipGlow = exp(-ahead * ahead * 22.0) * 0.44;
+    }
+
+    // In Flow mode: soft obsidian void dissolve at far ends without bending the straight cylinder.
+    float flowEdge = uFlowMode > 0.5 ? (1.0 - smoothstep(5.2, 7.2, abs(vWorldX))) : 1.0;
     if (flowEdge < 0.008) discard;
-    float flowFutureMul = uFlowMode > 0.5 ? mix(1.0, 0.78, smoothstep(-0.1, 0.45, vWorldX)) : 1.0;
-    float nowFlare = uFlowMode > 0.5 ? exp(-vWorldX * vWorldX * 3.4) * 0.28 : 0.0;
+    float flowFutureMul = uFlowMode > 0.5 && uExtrudeMode < 0.5 ? mix(1.0, 0.78, smoothstep(-0.1, 0.45, vWorldX)) : 1.0;
+    float nowFlare = max(uFlowMode > 0.5 ? exp(-vWorldX * vWorldX * 3.4) * 0.28 : 0.0, extrudeTipGlow);
 
     if (uVisualMode > 0.5) {
       float d = abs(vCross);
@@ -231,19 +246,19 @@ const RIBBON_FRAG = /* glsl */ `
       float bp = 0.5 + 0.5 * sin(vArcLen * 20.0);
       float bp2 = bp * bp;
       float beadPulse = 0.64 + 0.36 * (bp2 * bp2);
-      vec3 nearCol = mix(uColor, vec3(1.0), clamp(core * 0.56 + nowFlare * 0.5, 0.0, 1.0));
+      vec3 nearCol = mix(uColor, vec3(1.0), clamp(core * 0.56 + nowFlare * 0.55, 0.0, 1.0));
       vec3 farCol = mix(uColor, uFarColor, 0.74);
       vec3 col = mix(farCol, nearCol, vFront);
-      float baseAlpha = mix(0.11, 0.92, vFront) * flowFutureMul * flowEdge;
+      float baseAlpha = mix(0.11, 0.92, vFront) * flowFutureMul * flowEdge * tipMask;
       if (vRx > 0.5 && uShowRx > 0.5) {
         float rxPulse = uMotionNoise > 0.5 ? (0.86 + 0.14 * sin(vArcLen * 13.0 - uTime * 2.4)) : 0.93;
         col = mix(col, uRxColor, 0.70);
-        baseAlpha = max(baseAlpha, mix(0.22, 0.88, vFront) * flowEdge) * rxPulse;
+        baseAlpha = max(baseAlpha, mix(0.22, 0.88, vFront) * flowEdge * tipMask) * rxPulse;
       }
       float profile = (core * 0.95 + halo) * beadPulse * edgeFade;
       float alpha = clamp(baseAlpha * profile * uTrailOpacity * uDimFactor * (1.0 + uSelectedBoost * 0.24 + nowFlare), 0.0, 1.0);
       if (alpha < 0.008) discard;
-      gl_FragColor = vec4(col * (1.0 + (core * 0.35 + nowFlare * 0.4) * vFront), alpha);
+      gl_FragColor = vec4(col * (1.0 + (core * 0.35 + nowFlare * 0.45) * vFront), alpha);
       return;
     }
 
@@ -251,17 +266,17 @@ const RIBBON_FRAG = /* glsl */ `
     float edgeMask = 1.0 - smoothstep(1.0 - aa, 1.0 + aa * 1.4, abs(vCross));
     if (edgeMask < 0.02) discard;
 
-    vec3 nearCol = mix(uColor, vec3(1.0), nowFlare * 0.35);
+    vec3 nearCol = mix(uColor, vec3(1.0), nowFlare * 0.38);
     vec3 farCol = mix(uColor, uFarColor, 0.42);
     vec3 col = mix(farCol, nearCol, vFront);
 
     float dashMask = 1.0;
-    float baseAlpha = mix(0.18, 0.94, vFront) * flowFutureMul * flowEdge;
+    float baseAlpha = mix(0.18, 0.94, vFront) * flowFutureMul * flowEdge * tipMask;
     if (vRx > 0.5 && uShowRx > 0.5) {
       col = mix(col, uRxColor, 0.72);
       // Continuous silky curve with subtle micro-shimmer (zero harsh gaps/chopping).
       dashMask = 0.88 + 0.12 * sin(vArcLen * 22.0);
-      baseAlpha = max(baseAlpha, mix(0.28, 0.78, vFront) * flowEdge);
+      baseAlpha = max(baseAlpha, mix(0.28, 0.78, vFront) * flowEdge * tipMask);
     }
 
     float alpha = baseAlpha * uTrailOpacity * edgeMask * dashMask * uDimFactor;
@@ -438,6 +453,8 @@ const TRACK_BEADS_VERT = /* glsl */ `
   uniform float uAxialScale;
   uniform float uFlowOffsetBase;
   uniform float uFlowMode;
+  uniform float uExtrudeMode;
+  uniform float uFocusXBase;
   uniform float uStratifyAmp;
   uniform float uWheelFlatFactor;
   uniform float uTrailOpacity;
@@ -457,9 +474,20 @@ const TRACK_BEADS_VERT = /* glsl */ `
     float rScale = (2.0 + aStratify * uStratifyAmp) / 2.0;
     vec3 currW = vec3((position.x - uFlowOffsetBase) * uAxialScale, position.y * rScale, position.z * rScale);
 
-    float flowEdge = uFlowMode > 0.5 ? (1.0 - smoothstep(4.6, 6.4, abs(currW.x))) : 1.0;
-    float flowFutureMul = uFlowMode > 0.5 ? mix(1.0, 0.78, smoothstep(-0.1, 0.45, currW.x)) : 1.0;
-    float nowFlare = uFlowMode > 0.5 ? exp(-currW.x * currW.x * 3.4) * 0.32 : 0.0;
+    float ahead = position.x - uFocusXBase;
+    float tipMask = uExtrudeMode > 0.5 ? (1.0 - smoothstep(-0.025, 0.018, ahead)) : 1.0;
+    if (tipMask <= 0.01) {
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      gl_PointSize = 0.0;
+      vColor = aColor;
+      vAlpha = 0.0;
+      return;
+    }
+    float extrudeTipGlow = uExtrudeMode > 0.5 ? exp(-ahead * ahead * 22.0) * 0.45 : 0.0;
+
+    float flowEdge = uFlowMode > 0.5 ? (1.0 - smoothstep(5.2, 7.2, abs(currW.x))) : 1.0;
+    float flowFutureMul = uFlowMode > 0.5 && uExtrudeMode < 0.5 ? mix(1.0, 0.78, smoothstep(-0.1, 0.45, currW.x)) : 1.0;
+    float nowFlare = max(uFlowMode > 0.5 ? exp(-currW.x * currW.x * 3.4) * 0.32 : 0.0, extrudeTipGlow);
 
     float yzLen = max(length(currW.yz), 1e-4);
     vec3 radialDir = vec3(0.0, currW.y / yzLen, currW.z / yzLen);
@@ -471,7 +499,7 @@ const TRACK_BEADS_VERT = /* glsl */ `
     gl_Position = projectionMatrix * mvPos;
 
     float twinkle = 1.0 + uMotionNoise * 0.14 * sin(uTime * 1.9 + aSeed * 53.1);
-    vec3 col = mix(mix(aColor, uFarColor, 0.72), mix(aColor, vec3(1.0), clamp(0.42 + nowFlare * 0.5, 0.0, 1.0)), front);
+    vec3 col = mix(mix(aColor, uFarColor, 0.72), mix(aColor, vec3(1.0), clamp(0.42 + nowFlare * 0.55, 0.0, 1.0)), front);
     if (aRx > 0.5 && uShowRx > 0.5) {
       col = mix(col, uRxColor, 0.72);
     }
@@ -481,7 +509,7 @@ const TRACK_BEADS_VERT = /* glsl */ `
     gl_PointSize = clamp(basePx * uPixelRatio * distScale, 1.0, 28.0);
 
     vColor = col;
-    vAlpha = mix(0.14, 0.96, front) * twinkle * uTrailOpacity * aDim * (1.0 + aSelected * 0.25) * flowFutureMul * flowEdge;
+    vAlpha = mix(0.14, 0.96, front) * twinkle * uTrailOpacity * aDim * (1.0 + aSelected * 0.25) * flowFutureMul * flowEdge * tipMask;
   }
 `;
 
@@ -994,6 +1022,8 @@ export function createWaveformScene(canvas, callbacks = {}) {
     uAxialScale: { value: 0 },
     uFlowOffsetBase: { value: 0 },
     uFlowMode: { value: 1 },
+    uExtrudeMode: { value: 1 },
+    uFocusXBase: { value: 0 },
     uStratifyAmp: { value: 0 },
     uWheelFlatFactor: { value: 1 },
     uTrailOpacity: { value: 0 },
@@ -1290,6 +1320,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
     selectedBody: null,
     showNestedRings: false,
     showRx: true,
+    extrudeTrail: true,
     timeFrame: "flow",
     playDirection: 1,
     playSpeed: 1,
@@ -2043,6 +2074,8 @@ export function createWaveformScene(canvas, callbacks = {}) {
         uAxialScale: { value: axialScale },
         uFlowOffsetBase: { value: 0 },
         uFlowMode: { value: state.timeFrame === "flow" ? 1.0 : 0.0 },
+        uExtrudeMode: { value: state.extrudeTrail ? 1.0 : 0.0 },
+        uFocusXBase: { value: 0 },
         uStratifyScale: { value: getBodyStratifyScale(body) },
         uWheelFlatFactor: { value: flatFactor },
         uCamPos: { value: camera.position.clone() },
@@ -2188,9 +2221,10 @@ export function createWaveformScene(canvas, callbacks = {}) {
     }
   }
 
-  function updateReturnPinTransforms(axialScale, flowOffsetBase = 0) {
+  function updateReturnPinTransforms(axialScale, flowOffsetBase = 0, focusXBase = 0) {
     const isFlow = state.timeFrame === "flow";
-    const stratKey = `${state.showNestedRings ? `1:${state.currentMorph.toFixed(3)}` : "0"}|${isFlow ? flowOffsetBase.toFixed(3) : "s"}`;
+    const isExtrude = state.extrudeTrail;
+    const stratKey = `${state.showNestedRings ? `1:${state.currentMorph.toFixed(3)}` : "0"}|${isFlow ? flowOffsetBase.toFixed(3) : "s"}|${isExtrude ? focusXBase.toFixed(3) : "f"}`;
     if (
       Math.abs(axialScale - state.lastPinAxialScale) < 1e-5 &&
       stratKey === state.lastPinStratifyKey
@@ -2206,7 +2240,12 @@ export function createWaveformScene(canvas, callbacks = {}) {
         const e = entries[i];
         const s = getBodyStratifyScale(e.body);
         const worldX = axialScale * (e.baseX - flowOffsetBase);
-        const edgeFade = isFlow ? 1.0 - smoothstepLocal(4.8, 5.9, Math.abs(worldX)) : 1.0;
+        const aheadHidden = isExtrude && e.baseX > focusXBase + 0.02;
+        const edgeFade = aheadHidden
+          ? 0.0
+          : isFlow
+            ? 1.0 - smoothstepLocal(5.2, 6.8, Math.abs(worldX))
+            : 1.0;
         if (edgeFade <= 0.02) {
           _tmpMat4.makeScale(0, 0, 0);
         } else {
@@ -2227,7 +2266,8 @@ export function createWaveformScene(canvas, callbacks = {}) {
         const e = entries[i];
         const s = getBodyStratifyScale(e.body);
         const worldX = axialScale * (e.baseX - flowOffsetBase);
-        if (isFlow && Math.abs(worldX) > 5.75) {
+        const aheadHidden = isExtrude && e.baseX > focusXBase + 0.02;
+        if (aheadHidden || (isFlow && Math.abs(worldX) > 6.5)) {
           arr[i * 3] = 0;
           arr[i * 3 + 1] = 1e5;
           arr[i * 3 + 2] = 0;
@@ -2502,7 +2542,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
 
     returnPinsGroup.position.set(-axialScale * flowOffsetBase, 0, 0);
     if (returnPinsGroup.visible) {
-      updateReturnPinTransforms(axialScale, flowOffsetBase);
+      updateReturnPinTransforms(axialScale, flowOffsetBase, focusXBase);
     }
 
     state.lastAppliedMorph = morph;
@@ -2575,6 +2615,8 @@ export function createWaveformScene(canvas, callbacks = {}) {
       photonBeadUniforms.uAxialScale.value = axialScale;
       photonBeadUniforms.uFlowOffsetBase.value = flowOffsetBase;
       photonBeadUniforms.uFlowMode.value = isFlow ? 1.0 : 0.0;
+      photonBeadUniforms.uExtrudeMode.value = state.extrudeTrail ? 1.0 : 0.0;
+      photonBeadUniforms.uFocusXBase.value = focusXBase;
       photonBeadUniforms.uStratifyAmp.value = state.showNestedRings ? computeEffectiveStratifyAmp(1.0, morph) : 0.0;
       photonBeadUniforms.uWheelFlatFactor.value = flatFactor;
       photonBeadUniforms.uTrailOpacity.value = trailOpacity;
@@ -2595,6 +2637,8 @@ export function createWaveformScene(canvas, callbacks = {}) {
       entry.uniforms.uAxialScale.value = axialScale;
       entry.uniforms.uFlowOffsetBase.value = flowOffsetBase;
       entry.uniforms.uFlowMode.value = isFlow ? 1.0 : 0.0;
+      entry.uniforms.uExtrudeMode.value = state.extrudeTrail ? 1.0 : 0.0;
+      entry.uniforms.uFocusXBase.value = focusXBase;
       entry.uniforms.uStratifyScale.value = getBodyStratifyScale(body);
       entry.uniforms.uWheelFlatFactor.value = flatFactor;
       entry.uniforms.uTrailOpacity.value = trailOpacity;
@@ -2938,6 +2982,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
     showRx,
     chordMode,
     visibleBodies,
+    extrudeTrail,
     timeFrame,
     playDirection,
     playSpeed,
@@ -2949,6 +2994,11 @@ export function createWaveformScene(canvas, callbacks = {}) {
     if (showNestedRings !== undefined) state.showNestedRings = Boolean(showNestedRings);
     if (showRx !== undefined) state.showRx = Boolean(showRx);
     if (chordMode !== undefined) state.chordMode = chordMode;
+    if (extrudeTrail !== undefined) {
+      state.extrudeTrail = Boolean(extrudeTrail);
+      state.lastAppliedMorph = -1;
+      state.lastPinAxialScale = -1;
+    }
     if (timeFrame === "flow" || timeFrame === "static") {
       state.timeFrame = timeFrame;
       state.lastAppliedMorph = -1;
@@ -3190,6 +3240,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
       signalTint: state.signalTint,
       motionNoise: state.motionNoise,
       timeFrame: state.timeFrame,
+      extrudeTrail: state.extrudeTrail,
       showZodiacArt: state.showZodiacArt,
       zodiacArtLoaded: Boolean(state.zodiacArtData),
       showPlanetLabels: state.showPlanetLabels,
