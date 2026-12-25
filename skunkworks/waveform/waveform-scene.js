@@ -363,9 +363,9 @@ const BEAM_FRAG = /* glsl */ `
     float wideAtmos = exp(-xDist * xDist * 6.0) * 0.095;
 
     float endFade = 1.0 - smoothstep(0.55, 0.96, abs(yNorm));
-    // Soften interior circle in Wheel mode (uCenterMask ~ 1.0) so chords stay razor clean.
+    // Soften interior circle AND zodiac glyph skirt (r <= 2.48) in Wheel mode so chords and Leo/Aquarius stay razor clean.
     float eyeY = abs(yNorm) * 6.4;
-    float eyeClear = mix(1.0, smoothstep(1.88, 2.38, eyeY), uCenterMask);
+    float eyeClear = mix(1.0, smoothstep(2.48, 2.98, eyeY), uCenterMask);
     // Subtle luminous focal knot at y = 0 in Helix mode.
     float hubFlare = exp(-yNorm * yNorm * 48.0) * exp(-xDist * xDist * 14.0) * (1.0 - uCenterMask) * 0.42;
     float breath = 1.0 + uMotionNoise * 0.08 * sin(uTime * 1.4);
@@ -1107,6 +1107,9 @@ export function createWaveformScene(canvas, callbacks = {}) {
     currentFocusX: 0,
     isPlaying: false,
     suspended: false,
+    inTick: false,
+    activeRafCount: 0,
+    rafScheduledCount: 0,
     lastFrameMs: 0,
     rafId: null,
     needsRender: true,
@@ -1182,9 +1185,15 @@ export function createWaveformScene(canvas, callbacks = {}) {
     return (CYLINDER_RADIUS + off) / CYLINDER_RADIUS;
   }
 
+  function isAmbientAnimating() {
+    return state.visualMode === "photon" && state.motionNoise;
+  }
+
   function scheduleRender() {
     state.needsRender = true;
-    if (!state.suspended && state.rafId === null) {
+    if (!state.suspended && !state.inTick && state.rafId === null) {
+      state.activeRafCount += 1;
+      state.rafScheduledCount += 1;
       state.rafId = requestAnimationFrame(tick);
     }
   }
@@ -2125,68 +2134,82 @@ export function createWaveformScene(canvas, callbacks = {}) {
 
   function tick(now) {
     state.rafId = null;
+    state.activeRafCount = Math.max(0, state.activeRafCount - 1);
     if (state.suspended) return;
 
-    const t0 = performance.now();
-    const dtSec = state.lastRafNow > 0 ? Math.min((now - state.lastRafNow) / 1000, 0.1) : 0;
-    state.lastRafNow = now;
-    const ambientAnimating = state.visualMode === "photon" && state.motionNoise;
-    if (ambientAnimating) {
-      state.animTimeSec += dtSec;
+    state.inTick = true;
+    let anyMoved = false;
+    let ambientAnimating = false;
+    try {
+      const t0 = performance.now();
+      const dtSec = state.lastRafNow > 0 ? Math.min((now - state.lastRafNow) / 1000, 0.1) : 0;
+      state.lastRafNow = now;
+      ambientAnimating = isAmbientAnimating();
+      if (ambientAnimating) {
+        state.animTimeSec += dtSec;
+      }
+
+      const damp = 0.16;
+      const stepToward = (curr, target, eps = 0.0008) => {
+        const diff = target - curr;
+        if (Math.abs(diff) <= eps) return { val: target, moved: false };
+        return { val: curr + diff * damp, moved: true };
+      };
+
+      const mStep = stepToward(state.currentMorph, state.targetMorph, 0.0008);
+      const azStep = stepToward(state.currentOrbitAz, state.targetOrbitAz, 0.0008);
+      const elStep = stepToward(state.currentOrbitEl, state.targetOrbitEl, 0.0008);
+      const zStep = stepToward(state.currentZoom, state.targetZoom, 0.001);
+      const fxStep = stepToward(state.currentFocusX, state.targetFocusX, 0.002);
+
+      anyMoved = mStep.moved || azStep.moved || elStep.moved || zStep.moved || fxStep.moved;
+      state.currentMorph = mStep.val;
+      state.currentOrbitAz = azStep.val;
+      state.currentOrbitEl = elStep.val;
+      state.currentZoom = zStep.val;
+      state.currentFocusX = fxStep.val;
+
+      if (state.isPlaying && typeof callbacks.onPlayTick === "function") {
+        callbacks.onPlayTick(now);
+      }
+
+      if (state.needsWheelUpdate) {
+        rebuildWheel();
+      }
+      if (anyMoved || state.needsBeadsUpdate || state.needsChordsUpdate) {
+        rebuildBeadsAndChords();
+      }
+
+      updateCamera();
+      applyMorphTransforms();
+
+      renderer.render(scene, camera);
+      state.lastFrameMs = performance.now() - t0;
+      state.frameCount += 1;
+      state.needsRender = false;
+
+      if (typeof callbacks.onFrame === "function") {
+        callbacks.onFrame({
+          morph: state.currentMorph,
+          width: state.width,
+          height: state.height,
+          topY: projectWorldPointToCss(state.currentFocusX, CYLINDER_RADIUS, 0).y,
+          midY: projectWorldPointToCss(state.currentFocusX, 0, CYLINDER_RADIUS).y,
+          botY: projectWorldPointToCss(state.currentFocusX, -CYLINDER_RADIUS, 0).y,
+          axisMeta: state.axisMeta,
+        });
+      }
+    } finally {
+      state.inTick = false;
     }
 
-    const damp = 0.16;
-    const stepToward = (curr, target, eps = 0.0008) => {
-      const diff = target - curr;
-      if (Math.abs(diff) <= eps) return { val: target, moved: false };
-      return { val: curr + diff * damp, moved: true };
-    };
-
-    const mStep = stepToward(state.currentMorph, state.targetMorph, 0.0008);
-    const azStep = stepToward(state.currentOrbitAz, state.targetOrbitAz, 0.0008);
-    const elStep = stepToward(state.currentOrbitEl, state.targetOrbitEl, 0.0008);
-    const zStep = stepToward(state.currentZoom, state.targetZoom, 0.001);
-    const fxStep = stepToward(state.currentFocusX, state.targetFocusX, 0.002);
-
-    const anyMoved = mStep.moved || azStep.moved || elStep.moved || zStep.moved || fxStep.moved;
-    state.currentMorph = mStep.val;
-    state.currentOrbitAz = azStep.val;
-    state.currentOrbitEl = elStep.val;
-    state.currentZoom = zStep.val;
-    state.currentFocusX = fxStep.val;
-
-    if (state.isPlaying && typeof callbacks.onPlayTick === "function") {
-      callbacks.onPlayTick(now);
-    }
-
-    if (state.needsWheelUpdate) {
-      rebuildWheel();
-    }
-    if (anyMoved || state.needsBeadsUpdate || state.needsChordsUpdate) {
-      rebuildBeadsAndChords();
-    }
-
-    updateCamera();
-    applyMorphTransforms();
-
-    renderer.render(scene, camera);
-    state.lastFrameMs = performance.now() - t0;
-    state.frameCount += 1;
-    state.needsRender = false;
-
-    if (typeof callbacks.onFrame === "function") {
-      callbacks.onFrame({
-        morph: state.currentMorph,
-        width: state.width,
-        height: state.height,
-        topY: projectWorldPointToCss(state.currentFocusX, CYLINDER_RADIUS, 0).y,
-        midY: projectWorldPointToCss(state.currentFocusX, 0, CYLINDER_RADIUS).y,
-        botY: projectWorldPointToCss(state.currentFocusX, -CYLINDER_RADIUS, 0).y,
-        axisMeta: state.axisMeta,
-      });
-    }
-
-    if (anyMoved || state.isPlaying || ambientAnimating || state.needsRender) {
+    if (
+      !state.suspended &&
+      state.rafId === null &&
+      (anyMoved || state.isPlaying || ambientAnimating || state.needsRender)
+    ) {
+      state.activeRafCount += 1;
+      state.rafScheduledCount += 1;
       state.rafId = requestAnimationFrame(tick);
     }
   }
@@ -2356,18 +2379,25 @@ export function createWaveformScene(canvas, callbacks = {}) {
     state.isPlaying = Boolean(playing);
     if (state.isPlaying) {
       scheduleRender();
-    } else if (!state.needsRender && state.rafId !== null) {
+    } else if (!state.needsRender && !isAmbientAnimating() && state.rafId !== null) {
       cancelAnimationFrame(state.rafId);
       state.rafId = null;
+      state.activeRafCount = Math.max(0, state.activeRafCount - 1);
+    } else if (!state.suspended && isAmbientAnimating()) {
+      scheduleRender();
     }
   }
 
   function setSuspended(suspended) {
     state.suspended = Boolean(suspended);
-    if (state.suspended && state.rafId !== null) {
-      cancelAnimationFrame(state.rafId);
-      state.rafId = null;
-    } else if (!state.suspended) {
+    if (state.suspended) {
+      state.lastRafNow = 0;
+      if (state.rafId !== null) {
+        cancelAnimationFrame(state.rafId);
+        state.rafId = null;
+        state.activeRafCount = Math.max(0, state.activeRafCount - 1);
+      }
+    } else {
       scheduleRender();
     }
   }
@@ -2430,6 +2460,10 @@ export function createWaveformScene(canvas, callbacks = {}) {
       photonBeadCount: state.visualMode === "photon" ? state.photonBeadCount : 0,
       chordCount: state.activeAspects.length,
       returnPinCount: state.returns.length,
+      isPlaying: state.isPlaying,
+      activeRafCount: state.activeRafCount,
+      rafScheduledCount: state.rafScheduledCount,
+      animTimeSec: state.animTimeSec,
       lastFrameMs: state.lastFrameMs,
       frameCount: state.frameCount,
       projectedBoundsCss: { minX, maxX, minY, maxY },
@@ -2443,6 +2477,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
     if (state.rafId !== null) {
       cancelAnimationFrame(state.rafId);
       state.rafId = null;
+      state.activeRafCount = Math.max(0, state.activeRafCount - 1);
     }
     disposeGroup(dustGroup);
     disposeGroup(photonGroup);
