@@ -1,4 +1,8 @@
 # Block signing secrets, native mobile toolchains, local outputs, and private ops from Vercel deploys
+.agents/
+analytics/
+AGENTS.md
+*/AGENTS.md
 ANDROID_SIGNING_INFO.md
 android/
 ios/
