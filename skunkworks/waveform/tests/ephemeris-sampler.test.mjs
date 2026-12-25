@@ -10,6 +10,7 @@ import {
   scanNatalReturns,
   scanRetrogradeStations,
   scanActiveAspectsAtJd,
+  buildBlenderExportPayload,
   computeCoustoFrequencies,
   getPtolemaicAspectRatio,
   computeBirthChart,
@@ -209,4 +210,141 @@ test("isValidSavedProfile rejects malformed dates, impossible calendars, bad tim
   assert.equal(isValidSavedProfile({ dateStr: "1994-10-14", timeStr: "25:00:00", latDeg: 40, lonDeg: -74 }), false);
   assert.equal(isValidSavedProfile({ dateStr: "2024-02-29", timeStr: "12:30:00", latDeg: 40.7, lonDeg: -74.0 }), true);
   assert.equal(isValidSavedProfile({ dateStr: "1994-10-14", timeUnknown: true, latDeg: 47.6, lonDeg: -122.3 }), true);
+});
+
+function assertNoBadValues(val, path = "root") {
+  assert.notEqual(val, undefined, `Found undefined at ${path}`);
+  if (typeof val === "number") {
+    assert.ok(Number.isFinite(val), `Non-finite number at ${path}: ${val}`);
+    return;
+  }
+  if (Array.isArray(val)) {
+    for (let i = 0; i < val.length; i++) {
+      assertNoBadValues(val[i], `${path}[${i}]`);
+    }
+    return;
+  }
+  if (val && typeof val === "object") {
+    for (const [k, v] of Object.entries(val)) {
+      assertNoBadValues(v, `${path}.${k}`);
+    }
+  }
+}
+
+test("buildBlenderExportPayload emits deterministic pathfindr_waveform_blender_v1 schema with zero NaN/undefined", () => {
+  const rowanProf = SHOWCASE_PERSONAS.rowan;
+  const rowan = computeBirthChart(rowanProf);
+  const start = rowan.timeState.jdUtc;
+  const end = start + 90 * DAYS_PER_JULIAN_YEAR;
+  const focusJd = start + 29.45 * DAYS_PER_JULIAN_YEAR;
+  const sampled = sampleScopeTracks({
+    scope: "decade",
+    jdStart: start,
+    jdEnd: end,
+    bodies: ["Saturn", "Uranus", "North Node"],
+    nodeMode: "true",
+  });
+  const returns = scanNatalReturns(rowan, start, end, ["Saturn", "Uranus", "North Node"], "true");
+  const aspects = scanActiveAspectsAtJd(null, rowan, focusJd, "transit_natal", {
+    bodies: ["Saturn", "Uranus", "North Node"],
+    nodeMode: "true",
+    exactEval: true,
+  });
+
+  const payload = buildBlenderExportPayload({
+    profile: rowanProf,
+    natalChart: rowan,
+    scope: "decade",
+    nodeMode: "true",
+    sampledTracks: sampled,
+    returns,
+    stations: [],
+    focusJdUtc: focusJd,
+    activeAspects: aspects,
+    aspectMode: "transit_natal",
+  });
+
+  assert.equal(payload.schema, "pathfindr_waveform_blender_v1");
+  assert.deepEqual(payload.cylinder, { radius: 2.0, length: 12.0 });
+  assert.equal(payload.timeUnknown, false);
+  assert.ok(payload.angles.asc && payload.angles.mc && payload.angles.houses.length === 12);
+  assertNoBadValues(payload);
+
+  // JSON round-trip stays clean and lossless.
+  const roundTrip = JSON.parse(JSON.stringify(payload));
+  assert.equal(roundTrip.schema, "pathfindr_waveform_blender_v1");
+  assertNoBadValues(roundTrip);
+
+  // Every track point lies strictly on R_0 = 2.0 cylinder (zero noise distortion).
+  const satTrack = roundTrip.tracks.find((t) => t.name === "Saturn");
+  assert.ok(satTrack && satTrack.isOuter === true && satTrack.points.length > 500);
+  for (const pt of satTrack.points) {
+    assert.equal(pt.length, 7);
+    const r = Math.hypot(pt[4], pt[5]);
+    assert.ok(Math.abs(r - 2.0) < 1e-4, `Saturn track drifted from R=2.0 cylinder: ${r}`);
+  }
+
+  // Exact Rowan Saturn return dates preserved in export.
+  const satExactDates = roundTrip.returns
+    .filter((r) => r.body === "Saturn" && r.exact)
+    .map((r) => `${r.dateIso}${r.isRetrograde ? ":Rx" : ""}`);
+  assert.deepEqual(satExactDates, [
+    "2023-05-14",
+    "2023-07-22:Rx",
+    "2024-01-30",
+    "2053-03-05",
+    "2082-04-16",
+    "2082-08-25:Rx",
+    "2083-01-11",
+  ]);
+
+  // Aspects at focus carry exact required contract fields.
+  assert.ok(roundTrip.activeAspectsAtFocus.length > 0);
+  for (const a of roundTrip.activeAspectsAtFocus) {
+    assert.ok(a.pA && a.pB && a.aspectName && typeof a.orbDeg === "number");
+    assert.ok(typeof a.colorHex === "string" && a.colorHex.startsWith("#"));
+    assert.equal(typeof a.isExact, "boolean");
+  }
+
+  // Also works when caller passes raw `.tracks` map directly.
+  const payloadFromMap = buildBlenderExportPayload({
+    profile: rowanProf,
+    natalChart: rowan,
+    scope: "decade",
+    sampledTracks: sampled.tracks,
+    returns,
+    focusJdUtc: focusJd,
+  });
+  assert.equal(payloadFromMap.tracks.length, 3);
+  assertNoBadValues(payloadFromMap);
+
+  // Kenji (Noon chart, timeUnknown: true) strictly exports null angles & [] houses.
+  const kenjiProf = SHOWCASE_PERSONAS.kenji;
+  const kenji = computeBirthChart(kenjiProf);
+  const kenjiSampled = sampleScopeTracks({
+    scope: "decade",
+    jdStart: kenji.timeState.jdUtc,
+    jdEnd: kenji.timeState.jdUtc + 10 * DAYS_PER_JULIAN_YEAR,
+    bodies: ["Saturn"],
+    nodeMode: "true",
+  });
+  const kenjiPayload = buildBlenderExportPayload({
+    profile: kenjiProf,
+    natalChart: kenji,
+    scope: "decade",
+    sampledTracks: kenjiSampled,
+    focusJdUtc: kenji.timeState.jdUtc,
+  });
+  assert.equal(kenjiPayload.timeUnknown, true);
+  assert.deepEqual(kenjiPayload.angles, {
+    asc: null,
+    dsc: null,
+    mc: null,
+    ic: null,
+    houses: [],
+  });
+  for (const p of kenjiPayload.natalPlacements) {
+    assert.equal(p.house, null, `Noon chart placement ${p.name} must have null house`);
+  }
+  assertNoBadValues(kenjiPayload);
 });

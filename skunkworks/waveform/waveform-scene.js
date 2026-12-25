@@ -42,9 +42,30 @@ import { ZODIAC_SIGNS } from "../../heavens/src/ephemeris/astrology.js";
 import { toFiniteNumberOrNull, mod360 } from "../../heavens/src/ephemeris/compass-engine.js";
 
 const FAR_COOL_HEX = "#0b1222";
+const PHOTON_FAR_HEX = "#0c1118";
+const PHOTON_SILVER_HEX = "#eef3fa";
+const PHOTON_RX_HEX = "#f08a72";
+const PHOTON_RING_HEX = "#e6ecf5";
+const PHOTON_CYAN_HEX = "#c9e4f2";
 function smoothstepLocal(e0, e1, x) {
   const t = clamp((x - e0) / (e1 - e0), 0, 1);
   return t * t * (3 - 2 * t);
+}
+function blendHex(hexA, hexB, t) {
+  const a = String(hexA || "#eef3fa").replace("#", "");
+  const b = String(hexB || "#eef3fa").replace("#", "");
+  if (a.length !== 6 || b.length !== 6) return hexA;
+  const k = clamp(t, 0, 1);
+  const ar = parseInt(a.slice(0, 2), 16);
+  const ag = parseInt(a.slice(2, 4), 16);
+  const ab = parseInt(a.slice(4, 6), 16);
+  const br = parseInt(b.slice(0, 2), 16);
+  const bg = parseInt(b.slice(2, 4), 16);
+  const bb = parseInt(b.slice(4, 6), 16);
+  const rr = Math.round(ar + (br - ar) * k).toString(16).padStart(2, "0");
+  const rg = Math.round(ag + (bg - ag) * k).toString(16).padStart(2, "0");
+  const rb = Math.round(ab + (bb - ab) * k).toString(16).padStart(2, "0");
+  return `#${rr}${rg}${rb}`;
 }
 const GOLD_HEX = "#e5c578";
 const GOLD_BRIGHT_HEX = "#f6d479";
@@ -60,6 +81,14 @@ const ASPECT_COLORS = Object.freeze({
   Trine: GREEN_HEX,
   Square: EMBER_HEX,
   Opposition: EMBER_HEX,
+});
+
+const PHOTON_ASPECT_MONO = Object.freeze({
+  Conjunction: "#ffffff",
+  Sextile: "#c7dce9",
+  Trine: "#d9ede4",
+  Square: "#f09983",
+  Opposition: "#f09983",
 });
 
 const STRATIFY_SLOTS = Object.freeze({
@@ -92,6 +121,7 @@ const RIBBON_VERT = /* glsl */ `
   uniform float uPixelRatio;
   uniform float uWidthBoost;
   uniform float uWidthScale;
+  uniform float uVisualMode;
 
   varying float vFront;
   varying float vCross;
@@ -140,8 +170,10 @@ const RIBBON_VERT = /* glsl */ `
     float depthT = smoothstep(-0.75, 0.75, facing);
     vFront = mix(depthT, 1.0, uWheelFlatFactor);
 
-    float baseWidthPx = (mix(0.75, 2.0, vFront) + uWidthBoost) * uWidthScale;
-    float aaSkirtPx = 0.90;
+    float archW = (mix(0.75, 2.0, vFront) + uWidthBoost) * uWidthScale;
+    float photW = (mix(1.3, 3.6, vFront) + uWidthBoost * 1.45) * uWidthScale;
+    float baseWidthPx = mix(archW, photW, uVisualMode);
+    float aaSkirtPx = mix(0.90, 1.35, uVisualMode);
     float halfWidthPx = (baseWidthPx * 0.5 + aaSkirtPx) * uPixelRatio;
     vHalfWidthPx = halfWidthPx;
 
@@ -162,6 +194,9 @@ const RIBBON_FRAG = /* glsl */ `
   uniform float uShowRx;
   uniform float uDimFactor;
   uniform float uSelectedBoost;
+  uniform float uVisualMode;
+  uniform float uTime;
+  uniform float uMotionNoise;
 
   varying float vFront;
   varying float vCross;
@@ -170,6 +205,29 @@ const RIBBON_FRAG = /* glsl */ `
   varying float vHalfWidthPx;
 
   void main() {
+    if (uVisualMode > 0.5) {
+      float d = abs(vCross);
+      if (d > 1.8) discard;
+      float core = exp(-d * d * 11.0);
+      float halo = exp(-d * d * 2.15) * 0.36;
+      float edgeFade = 1.0 - smoothstep(1.15, 1.8, d);
+      float beadPulse = 0.64 + 0.36 * pow(0.5 + 0.5 * sin(vArcLen * 20.0), 4.0);
+      vec3 nearCol = mix(uColor, vec3(1.0), core * 0.56);
+      vec3 farCol = mix(uColor, uFarColor, 0.74);
+      vec3 col = mix(farCol, nearCol, vFront);
+      float baseAlpha = mix(0.11, 0.92, vFront);
+      if (vRx > 0.5 && uShowRx > 0.5) {
+        float rxPulse = uMotionNoise > 0.5 ? (0.86 + 0.14 * sin(vArcLen * 13.0 - uTime * 2.4)) : 0.93;
+        col = mix(col, uRxColor, 0.70);
+        baseAlpha = max(baseAlpha, mix(0.22, 0.88, vFront)) * rxPulse;
+      }
+      float profile = (core * 0.95 + halo) * beadPulse * edgeFade;
+      float alpha = clamp(baseAlpha * profile * uTrailOpacity * uDimFactor * (1.0 + uSelectedBoost * 0.24), 0.0, 1.0);
+      if (alpha < 0.008) discard;
+      gl_FragColor = vec4(col * (1.0 + core * 0.35 * vFront), alpha);
+      return;
+    }
+
     float aa = 0.55 / max(vHalfWidthPx * 0.28, 1.0);
     float edgeMask = 1.0 - smoothstep(1.0 - aa, 1.0 + aa * 1.4, abs(vCross));
     if (edgeMask < 0.02) discard;
@@ -192,6 +250,264 @@ const RIBBON_FRAG = /* glsl */ `
     if (alpha < 0.01) discard;
 
     gl_FragColor = vec4(col, alpha);
+  }
+`;
+
+// Photon Mode: Looper (A) concentric stipple vortex + Flows calm eye lip + outer flow field.
+// Pure decorative ambient halo kept strictly outside r >= 2.02 (zero distortion of R_0 tracks).
+const VORTEX_VERT = /* glsl */ `
+  attribute float aLayer;
+  attribute float aSeed;
+  attribute float aSize;
+  attribute float aAlpha;
+
+  uniform float uFocusX;
+  uniform float uMorph;
+  uniform float uTime;
+  uniform float uMotionNoise;
+  uniform float uPixelRatio;
+  uniform float uSizeScale;
+  uniform float uPlaneOpacity;
+
+  varying float vAlpha;
+  varying float vLayer;
+
+  void main() {
+    vec3 p = position;
+    float r = length(p.yz);
+    float ang = atan(p.y, p.z);
+
+    // Subtle decorative dome curvature along -X in Helix mode (zero impact in flat Wheel).
+    float domeFactor = smoothstep(0.05, 0.42, uMorph) * (1.0 - smoothstep(0.65, 0.92, uMorph));
+    if (aLayer > 0.5 && aLayer < 1.5) {
+      p.x -= 0.075 * pow(max(r - 2.0, 0.0), 1.38) * domeFactor;
+    } else if (aLayer >= 1.5 && aLayer < 2.5) {
+      // Vortex funnel coils expand gently in Helix mode only.
+      p.x *= mix(0.18, 1.0, domeFactor);
+    }
+
+    // Light-noise micro-drift strictly <= 0.03 world units on ambient halo dust only.
+    float nAmp = uMotionNoise * (aLayer > 2.5 ? 0.028 : aLayer > 1.5 ? 0.016 : 0.008);
+    float phase = aSeed * 62.8318 + uTime * (0.45 + aSeed * 0.55);
+    float radialDrift = sin(phase + ang * 3.0) * nAmp;
+    float axialDrift = cos(phase * 0.8 + r * 2.2) * nAmp * 0.85;
+    vec2 dirYZ = r > 0.001 ? p.yz / r : vec2(0.0, 1.0);
+    p.yz += dirYZ * radialDrift;
+    p.x += axialDrift + uFocusX;
+
+    vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
+    gl_Position = projectionMatrix * mvPos;
+
+    float twinkle = 1.0 + uMotionNoise * 0.22 * sin(uTime * (1.1 + aSeed * 1.9) + aSeed * 91.7);
+    float coilMask = aLayer >= 1.5 && aLayer < 2.5 ? mix(0.06, 1.0, domeFactor) : 1.0;
+
+    // Gentle readability notch only if a particle drifts near Wheel labels (r 2.22..2.68).
+    float labelNotch = 1.0;
+    if (aLayer > 0.5 && aLayer < 1.5) {
+      float inBand = smoothstep(2.18, 2.30, r) * (1.0 - smoothstep(2.64, 2.82, r));
+      labelNotch = 1.0 - 0.72 * inBand;
+    }
+
+    float radialFalloff = aLayer < 0.5 ? 1.0 : exp(-max(r - 2.35, 0.0) * 0.11);
+    float distScale = clamp(16.0 / max(-mvPos.z, 2.0), 0.60, 1.90);
+    gl_PointSize = aSize * uPixelRatio * uSizeScale * distScale;
+
+    vAlpha = aAlpha * twinkle * coilMask * labelNotch * radialFalloff * uPlaneOpacity;
+    vLayer = aLayer;
+  }
+`;
+
+const VORTEX_FRAG = /* glsl */ `
+  uniform vec3 uColor;
+  varying float vAlpha;
+  varying float vLayer;
+
+  void main() {
+    if (vAlpha < 0.008) discard;
+    vec2 uv = gl_PointCoord - vec2(0.5);
+    float r2 = dot(uv, uv);
+    if (r2 > 0.25) discard;
+    float core = exp(-r2 * (vLayer < 0.5 ? 20.0 : 13.5));
+    float halo = exp(-r2 * 4.2) * 0.38;
+    float alpha = clamp((core + halo) * vAlpha, 0.0, 1.0);
+    if (alpha < 0.006) discard;
+    vec3 col = mix(uColor, vec3(1.0), core * 0.52);
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
+// Photon Mode: Towering vertical laser beam marking t_focus (Looper (A) centerpiece).
+const BEAM_VERT = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const BEAM_FRAG = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uIntensity;
+  uniform float uCenterMask;
+  uniform float uTime;
+  uniform float uMotionNoise;
+
+  varying vec2 vUv;
+
+  void main() {
+    float xDist = abs(vUv.x - 0.5) * 2.0; // 0 center .. 1 quad edge
+    float yNorm = (vUv.y - 0.5) * 2.0;    // -1 bottom .. +1 top
+
+    float core = exp(-xDist * xDist * 760.0);
+    float midGlow = exp(-xDist * xDist * 48.0) * 0.30;
+    float wideAtmos = exp(-xDist * xDist * 6.0) * 0.095;
+
+    float endFade = 1.0 - smoothstep(0.55, 0.96, abs(yNorm));
+    // Soften interior circle in Wheel mode (uCenterMask ~ 1.0) so chords stay razor clean.
+    float eyeY = abs(yNorm) * 6.4;
+    float eyeClear = mix(1.0, smoothstep(1.88, 2.38, eyeY), uCenterMask);
+    // Subtle luminous focal knot at y = 0 in Helix mode.
+    float hubFlare = exp(-yNorm * yNorm * 48.0) * exp(-xDist * xDist * 14.0) * (1.0 - uCenterMask) * 0.42;
+    float breath = 1.0 + uMotionNoise * 0.08 * sin(uTime * 1.4);
+
+    float alpha = clamp(((core * 0.92 + midGlow + wideAtmos) * endFade * eyeClear + hubFlare) * uIntensity * breath, 0.0, 1.0);
+    if (alpha < 0.004) discard;
+    vec3 col = mix(uColor, vec3(1.0), core * 0.85);
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
+// Photon Mode: Soft additive luminous ring halo around exact R_0 = 2.0 (Silver Cord / Flows lip).
+const RING_GLOW_VERT = /* glsl */ `
+  varying vec3 vLocal;
+  void main() {
+    vLocal = position;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const RING_GLOW_FRAG = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uRadius;
+  uniform float uOpacity;
+  varying vec3 vLocal;
+
+  void main() {
+    float r = length(vLocal.xy);
+    float d = r - uRadius;
+    float sharp = exp(-d * d * 1100.0);
+    float halo = exp(-d * d * 55.0) * 0.42;
+    float alpha = clamp((sharp * 0.88 + halo) * uOpacity, 0.0, 1.0);
+    if (alpha < 0.005) discard;
+    vec3 col = mix(uColor, vec3(1.0), sharp * 0.72);
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
+// Photon Mode: Exact-path Silver Cord beaded photon points pinned strictly to SSOT cylinder coords.
+const TRACK_BEADS_VERT = /* glsl */ `
+  attribute vec3 aColor;
+  attribute float aRx;
+  attribute float aSeed;
+  attribute float aStratify;
+  attribute float aDim;
+  attribute float aSelected;
+
+  uniform float uAxialScale;
+  uniform float uStratifyAmp;
+  uniform float uWheelFlatFactor;
+  uniform float uTrailOpacity;
+  uniform float uShowRx;
+  uniform float uTime;
+  uniform float uMotionNoise;
+  uniform float uPixelRatio;
+  uniform float uSizeScale;
+  uniform vec3 uCamPos;
+  uniform vec3 uFarColor;
+  uniform vec3 uRxColor;
+
+  varying vec3 vColor;
+  varying float vAlpha;
+
+  void main() {
+    float rScale = (2.0 + aStratify * uStratifyAmp) / 2.0;
+    vec3 currW = vec3(position.x * uAxialScale, position.y * rScale, position.z * rScale);
+
+    float yzLen = max(length(currW.yz), 1e-4);
+    vec3 radialDir = vec3(0.0, currW.y / yzLen, currW.z / yzLen);
+    vec3 viewDir = normalize(uCamPos - currW);
+    float depthT = smoothstep(-0.75, 0.75, dot(radialDir, viewDir));
+    float front = mix(depthT, 1.0, uWheelFlatFactor);
+
+    vec4 mvPos = modelViewMatrix * vec4(currW, 1.0);
+    gl_Position = projectionMatrix * mvPos;
+
+    float twinkle = 1.0 + uMotionNoise * 0.14 * sin(uTime * 1.9 + aSeed * 53.1);
+    vec3 col = mix(mix(aColor, uFarColor, 0.72), mix(aColor, vec3(1.0), 0.42), front);
+    if (aRx > 0.5 && uShowRx > 0.5) {
+      col = mix(col, uRxColor, 0.72);
+    }
+
+    float basePx = mix(2.2, 8.6, front) * (1.0 + aSelected * 0.34) * uSizeScale;
+    float distScale = clamp(16.0 / max(-mvPos.z, 2.5), 0.55, 1.65);
+    gl_PointSize = basePx * uPixelRatio * distScale;
+
+    vColor = col;
+    vAlpha = mix(0.14, 0.96, front) * twinkle * uTrailOpacity * aDim * (1.0 + aSelected * 0.25);
+  }
+`;
+
+const TRACK_BEADS_FRAG = /* glsl */ `
+  varying vec3 vColor;
+  varying float vAlpha;
+
+  void main() {
+    if (vAlpha < 0.01) discard;
+    vec2 uv = gl_PointCoord - vec2(0.5);
+    float r2 = dot(uv, uv);
+    if (r2 > 0.25) discard;
+    float core = exp(-r2 * 22.0);
+    float halo = exp(-r2 * 4.6) * 0.42;
+    float alpha = clamp((core + halo) * vAlpha, 0.0, 1.0);
+    if (alpha < 0.008) discard;
+    vec3 col = mix(vColor, vec3(1.0), core * 0.65);
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
+// Photon Mode: Subtle deep-field horizon dust curtain for Wave mode only (zero foreground clutter).
+const WAVE_BACKDROP_VERT = /* glsl */ `
+  attribute float aSeed;
+  uniform float uTime;
+  uniform float uMotionNoise;
+  uniform float uOpacity;
+  uniform float uPixelRatio;
+  varying float vAlpha;
+
+  void main() {
+    vec3 p = position;
+    float amp = uMotionNoise * 0.025;
+    p.x += sin(uTime * 0.35 + aSeed * 40.0) * amp;
+    p.y += cos(uTime * 0.28 + aSeed * 27.0) * amp;
+    vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
+    gl_Position = projectionMatrix * mvPos;
+    gl_PointSize = (1.6 + aSeed * 1.4) * uPixelRatio;
+    float twinkle = 0.72 + 0.28 * sin(uTime * 0.9 + aSeed * 71.0) * uMotionNoise;
+    vAlpha = uOpacity * twinkle;
+  }
+`;
+
+const WAVE_BACKDROP_FRAG = /* glsl */ `
+  uniform vec3 uColor;
+  varying float vAlpha;
+  void main() {
+    if (vAlpha < 0.005) discard;
+    vec2 uv = gl_PointCoord - vec2(0.5);
+    float r2 = dot(uv, uv);
+    if (r2 > 0.25) discard;
+    float alpha = exp(-r2 * 12.0) * vAlpha;
+    if (alpha < 0.004) discard;
+    gl_FragColor = vec4(uColor, alpha);
   }
 `;
 
@@ -224,7 +540,7 @@ function makeTextSprite(text, opts = {}) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   if (opts.shadow) {
-    ctx.shadowColor = "rgba(7, 11, 20, 0.95)";
+    ctx.shadowColor = opts.shadowColor || "rgba(2, 3, 5, 0.96)";
     ctx.shadowBlur = 10;
   }
   ctx.fillStyle = color;
@@ -418,10 +734,271 @@ export function createWaveformScene(canvas, callbacks = {}) {
   const wheelGroup = new THREE.Group();
   const chordGroup = new THREE.Group();
   const beadGroup = new THREE.Group();
-  scene.add(railGroup, natalRefGroup, ribbonGroup, returnPinsGroup, wheelGroup, chordGroup, beadGroup);
+  const photonGroup = new THREE.Group();
+  scene.add(photonGroup, railGroup, natalRefGroup, ribbonGroup, returnPinsGroup, wheelGroup, chordGroup, beadGroup);
 
-  const farColorObj = new THREE.Color(FAR_COOL_HEX);
-  const rxColorObj = new THREE.Color(EMBER_HEX);
+  // Photon Mode GPU assets (1 draw call each, hidden in Archival mode).
+  const MAX_VORTEX_POINTS = 9600;
+  const photonVortexUniforms = {
+    uFocusX: { value: 0 },
+    uMorph: { value: 0 },
+    uTime: { value: 0 },
+    uMotionNoise: { value: 1.0 },
+    uPixelRatio: { value: pixelRatio },
+    uSizeScale: { value: 1.0 },
+    uPlaneOpacity: { value: 1.0 },
+    uColor: { value: new THREE.Color(PHOTON_SILVER_HEX) },
+  };
+  const photonVortexGeo = (() => {
+    const rng = seededRand(940715);
+    const items = [];
+    // Layer 0: Flows luminous rim lip (r 2.04..2.22, calm dark interior r < 2.0).
+    for (let i = 0; i < 1100; i++) {
+      const a = (i / 1100) * Math.PI * 2 + (rng() - 0.5) * 0.015;
+      const r = 2.04 + Math.pow(rng(), 1.6) * 0.18;
+      items.push({
+        x: (rng() - 0.5) * 0.06,
+        y: -r * Math.sin(a),
+        z: r * Math.cos(a),
+        layer: 0,
+        seed: rng(),
+        size: 2.0 + rng() * 1.6,
+        alpha: 0.42 + rng() * 0.34,
+      });
+    }
+    // Layer 1: Looper (A) 8 bold concentric stippled rings cleanly outside glyph skirt (r >= 2.88).
+    const ringRadii = [2.88, 3.30, 3.76, 4.26, 4.80, 5.38, 6.02, 6.72];
+    const perRing = 660;
+    for (let ri = 0; ri < ringRadii.length; ri++) {
+      const baseR = ringRadii[ri];
+      const jitter = 0.032 + ri * 0.0055;
+      const ringStrength = ri % 2 === 0 ? 1.0 : 0.72;
+      for (let i = 0; i < perRing; i++) {
+        const a = (i / perRing) * Math.PI * 2 + (rng() - 0.5) * 0.018;
+        const r = baseR + (rng() - 0.5) * 2.0 * jitter;
+        items.push({
+          x: (rng() - 0.5) * 0.05,
+          y: -r * Math.sin(a),
+          z: r * Math.cos(a),
+          layer: 1,
+          seed: rng(),
+          size: 2.2 + rng() * 1.7,
+          alpha: (0.44 + rng() * 0.34) * ringStrength,
+        });
+      }
+    }
+    // Layer 2: Looper (A) vortex funnel coils flaring cleanly around r >= 2.60 in Helix mode.
+    const coilSpecs = [
+      { x: -1.05, r: 2.66, n: 500 },
+      { x: 1.05, r: 2.66, n: 500 },
+      { x: -2.18, r: 3.16, n: 500 },
+      { x: 2.18, r: 3.16, n: 500 },
+    ];
+    for (const c of coilSpecs) {
+      for (let i = 0; i < c.n; i++) {
+        const frac = i / c.n;
+        const a = frac * Math.PI * 2 + (rng() - 0.5) * 0.016;
+        const r = c.r + (rng() - 0.5) * 0.14;
+        const xOff = c.x + (rng() - 0.5) * 0.22;
+        items.push({
+          x: xOff,
+          y: -r * Math.sin(a),
+          z: r * Math.cos(a),
+          layer: 2,
+          seed: rng(),
+          size: 2.2 + rng() * 1.9,
+          alpha: 0.36 + rng() * 0.30,
+        });
+      }
+    }
+    // Layer 3: Flows subtle radial outer ambient dust field (fill remaining up to 9600).
+    while (items.length < MAX_VORTEX_POINTS) {
+      const a = rng() * Math.PI * 2;
+      const r = 2.86 + Math.pow(rng(), 0.78) * 5.4;
+      items.push({
+        x: (rng() - 0.5) * 0.85,
+        y: -r * Math.sin(a),
+        z: r * Math.cos(a),
+        layer: 3,
+        seed: rng(),
+        size: 1.6 + rng() * 1.5,
+        alpha: 0.18 + rng() * 0.22,
+      });
+    }
+    // Deterministic Fisher-Yates shuffle so compact mobile drawRange keeps every ring & layer balanced.
+    const shuf = seededRand(13371994);
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = Math.floor(shuf() * (i + 1));
+      const tmp = items[i];
+      items[i] = items[j];
+      items[j] = tmp;
+    }
+
+    const pos = new Float32Array(MAX_VORTEX_POINTS * 3);
+    const layer = new Float32Array(MAX_VORTEX_POINTS);
+    const seed = new Float32Array(MAX_VORTEX_POINTS);
+    const size = new Float32Array(MAX_VORTEX_POINTS);
+    const alpha = new Float32Array(MAX_VORTEX_POINTS);
+    for (let i = 0; i < MAX_VORTEX_POINTS; i++) {
+      const it = items[i];
+      pos[i * 3] = it.x;
+      pos[i * 3 + 1] = it.y;
+      pos[i * 3 + 2] = it.z;
+      layer[i] = it.layer;
+      seed[i] = it.seed;
+      size[i] = it.size;
+      alpha[i] = it.alpha;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("aLayer", new THREE.BufferAttribute(layer, 1));
+    g.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
+    g.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
+    g.setAttribute("aAlpha", new THREE.BufferAttribute(alpha, 1));
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 16);
+    return g;
+  })();
+  const photonVortexMat = new THREE.ShaderMaterial({
+    vertexShader: VORTEX_VERT,
+    fragmentShader: VORTEX_FRAG,
+    uniforms: photonVortexUniforms,
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const photonVortexPoints = new THREE.Points(photonVortexGeo, photonVortexMat);
+  photonVortexPoints.frustumCulled = false;
+  photonVortexPoints.renderOrder = 0;
+  photonGroup.add(photonVortexPoints);
+
+  // Photon Mode: Towering vertical laser beam marking t_focus.
+  const photonBeamUniforms = {
+    uColor: { value: new THREE.Color(PHOTON_SILVER_HEX) },
+    uIntensity: { value: 0.72 },
+    uCenterMask: { value: 1.0 },
+    uTime: { value: 0 },
+    uMotionNoise: { value: 1.0 },
+  };
+  const photonBeamGeo = new THREE.PlaneGeometry(1.15, 12.8);
+  const photonBeamMat = new THREE.ShaderMaterial({
+    vertexShader: BEAM_VERT,
+    fragmentShader: BEAM_FRAG,
+    uniforms: photonBeamUniforms,
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+  });
+  const photonBeamMesh = new THREE.Mesh(photonBeamGeo, photonBeamMat);
+  photonBeamMesh.frustumCulled = false;
+  photonBeamMesh.renderOrder = 1;
+  photonGroup.add(photonBeamMesh);
+
+  // Photon Mode: Soft additive luminous rim ring centered on exact R_0 = 2.0 (Silver Cord / Flows lip).
+  const photonRingUniforms = {
+    uColor: { value: new THREE.Color(PHOTON_SILVER_HEX) },
+    uRadius: { value: CYLINDER_RADIUS },
+    uOpacity: { value: 0.78 },
+  };
+  const photonRingGeo = new THREE.RingGeometry(1.78, 2.24, 128, 1);
+  const photonRingMat = new THREE.ShaderMaterial({
+    vertexShader: RING_GLOW_VERT,
+    fragmentShader: RING_GLOW_FRAG,
+    uniforms: photonRingUniforms,
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+  });
+  const photonRingGlowMesh = new THREE.Mesh(photonRingGeo, photonRingMat);
+  photonRingGlowMesh.rotation.y = Math.PI * 0.5;
+  photonRingGlowMesh.frustumCulled = false;
+  photonRingGlowMesh.renderOrder = 1;
+  photonGroup.add(photonRingGlowMesh);
+
+  // Photon Mode: Exact-path Silver Cord beaded photon points along every SSOT track.
+  const photonBeadUniforms = {
+    uAxialScale: { value: 0 },
+    uStratifyAmp: { value: 0 },
+    uWheelFlatFactor: { value: 1 },
+    uTrailOpacity: { value: 0 },
+    uShowRx: { value: 1 },
+    uTime: { value: 0 },
+    uMotionNoise: { value: 1 },
+    uPixelRatio: { value: pixelRatio },
+    uSizeScale: { value: 1 },
+    uCamPos: { value: camera.position.clone() },
+    uFarColor: { value: new THREE.Color(PHOTON_FAR_HEX) },
+    uRxColor: { value: new THREE.Color(PHOTON_RX_HEX) },
+  };
+  const photonBeadMat = new THREE.ShaderMaterial({
+    vertexShader: TRACK_BEADS_VERT,
+    fragmentShader: TRACK_BEADS_FRAG,
+    uniforms: photonBeadUniforms,
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const photonTrackBeads = new THREE.Points(new THREE.BufferGeometry(), photonBeadMat);
+  photonTrackBeads.frustumCulled = false;
+  photonTrackBeads.renderOrder = 3;
+  photonGroup.add(photonTrackBeads);
+
+  // Photon Mode: Whisper-subtle deep-field horizontal dust curtain visible in Wave mode only.
+  const photonWaveUniforms = {
+    uTime: { value: 0 },
+    uMotionNoise: { value: 1 },
+    uOpacity: { value: 0 },
+    uPixelRatio: { value: pixelRatio },
+    uColor: { value: new THREE.Color(PHOTON_SILVER_HEX) },
+  };
+  const photonWaveGeo = (() => {
+    const rng = seededRand(515024);
+    const cols = 40;
+    const rows = 15;
+    const n = cols * rows;
+    const pos = new Float32Array(n * 3);
+    const seed = new Float32Array(n);
+    let idx = 0;
+    for (let r = 0; r < rows; r++) {
+      const y = -3.6 + (r / (rows - 1)) * 7.2;
+      for (let c = 0; c < cols; c++) {
+        const x = -8.6 + (c / (cols - 1)) * 17.2 + (rng() - 0.5) * 0.16;
+        pos[idx * 3] = x;
+        pos[idx * 3 + 1] = y + (rng() - 0.5) * 0.08;
+        pos[idx * 3 + 2] = -4.2 + (rng() - 0.5) * 0.4;
+        seed[idx] = rng();
+        idx += 1;
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, -4.2), 14);
+    return g;
+  })();
+  const photonWaveMat = new THREE.ShaderMaterial({
+    vertexShader: WAVE_BACKDROP_VERT,
+    fragmentShader: WAVE_BACKDROP_FRAG,
+    uniforms: photonWaveUniforms,
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const photonWaveBackdrop = new THREE.Points(photonWaveGeo, photonWaveMat);
+  photonWaveBackdrop.frustumCulled = false;
+  photonWaveBackdrop.renderOrder = 0;
+  photonGroup.add(photonWaveBackdrop);
+
+  const farColorArchivalObj = new THREE.Color(FAR_COOL_HEX);
+  const farColorPhotonObj = new THREE.Color(PHOTON_FAR_HEX);
+  const rxColorArchivalObj = new THREE.Color(EMBER_HEX);
+  const rxColorPhotonObj = new THREE.Color(PHOTON_RX_HEX);
   const raycaster = new THREE.Raycaster();
   raycaster.params.Line.threshold = 0.24;
 
@@ -505,8 +1082,14 @@ export function createWaveformScene(canvas, callbacks = {}) {
     selectedBody: null,
     showNestedRings: false,
     showRx: true,
+    visualMode: "photon",
+    signalTint: "tinted",
+    motionNoise: true,
     chordMode: "transit_natal",
     activeAspects: [],
+    animTimeSec: 0,
+    lastRafNow: 0,
+    photonBeadCount: 0,
     width: 1,
     height: 1,
     insetTopPx: 72,
@@ -538,6 +1121,55 @@ export function createWaveformScene(canvas, callbacks = {}) {
     frameCount: 0,
     lastPose: null,
   };
+
+  function getActiveFarColor() {
+    return state.visualMode === "photon" ? farColorPhotonObj : farColorArchivalObj;
+  }
+
+  function getActiveRxColor() {
+    return state.visualMode === "photon" ? rxColorPhotonObj : rxColorArchivalObj;
+  }
+
+  function getBodyDisplayColor(bodyName, isSelected = false) {
+    const raw = PLANET_COLORS_DARK[bodyName] || GOLD_HEX;
+    if (state.visualMode !== "photon") return raw;
+    if (state.signalTint === "mono") {
+      return isSelected ? "#ffffff" : PHOTON_SILVER_HEX;
+    }
+    return blendHex(PHOTON_SILVER_HEX, raw, isSelected ? 0.64 : 0.36);
+  }
+
+  function getAspectDisplayColor(aspectName) {
+    const raw = ASPECT_COLORS[aspectName] || GOLD_HEX;
+    if (state.visualMode !== "photon") return raw;
+    if (state.signalTint === "mono") return PHOTON_ASPECT_MONO[aspectName] || PHOTON_SILVER_HEX;
+    return blendHex(PHOTON_SILVER_HEX, raw, 0.48);
+  }
+
+  function getChromeColor(kind) {
+    if (state.visualMode !== "photon") {
+      if (kind === "gold") return GOLD_HEX;
+      if (kind === "goldBright") return GOLD_BRIGHT_HEX;
+      if (kind === "cyan") return CYAN_HEX;
+      if (kind === "green") return GREEN_HEX;
+      if (kind === "dsc") return "#64c8b4";
+      if (kind === "mc") return MC_HEX;
+      if (kind === "ic") return "#9b8ce0";
+      if (kind === "muted") return "#9db0c9";
+      if (kind === "tickLabel") return "rgba(229, 197, 120, 0.74)";
+      return GOLD_HEX;
+    }
+    if (kind === "gold" || kind === "ring") return PHOTON_RING_HEX;
+    if (kind === "goldBright") return "#ffffff";
+    if (kind === "cyan") return PHOTON_CYAN_HEX;
+    if (kind === "green") return state.signalTint === "mono" ? "#eef4fa" : blendHex("#eaf2f6", GREEN_HEX, 0.36);
+    if (kind === "dsc") return state.signalTint === "mono" ? "#cfd8e3" : blendHex("#d8e4ec", "#64c8b4", 0.30);
+    if (kind === "mc") return state.signalTint === "mono" ? "#d5dfec" : blendHex("#e4e9f5", MC_HEX, 0.38);
+    if (kind === "ic") return state.signalTint === "mono" ? "#b7c2d0" : blendHex("#d5dced", "#9b8ce0", 0.32);
+    if (kind === "muted") return "#9aa6b8";
+    if (kind === "tickLabel") return "rgba(230, 236, 245, 0.72)";
+    return PHOTON_SILVER_HEX;
+  }
 
   function getBodyStratifyOffset(bodyName) {
     if (!state.showNestedRings) return 0.0;
@@ -571,7 +1203,17 @@ export function createWaveformScene(canvas, callbacks = {}) {
 
     if (wasCompact !== (w < 600) && state.axisMeta) {
       rebuildAxisRails();
+      rebuildPhotonTrackBeads();
     }
+    const isCompact = w <= 600;
+    const isShortLand = h <= 500;
+    photonVortexGeo.setDrawRange(0, isCompact || isShortLand ? 3800 : MAX_VORTEX_POINTS);
+    photonVortexUniforms.uPixelRatio.value = state.pixelRatio;
+    photonVortexUniforms.uSizeScale.value = w <= 480 || isShortLand ? 0.74 : isCompact ? 0.88 : 1.0;
+    photonBeadUniforms.uPixelRatio.value = state.pixelRatio;
+    photonBeadUniforms.uSizeScale.value = w <= 480 || isShortLand ? 0.64 : isCompact ? 0.84 : 1.0;
+    photonWaveUniforms.uPixelRatio.value = state.pixelRatio;
+
     for (const entry of state.ribbonMap.values()) {
       entry.uniforms.uResolution.value.set(w * state.pixelRatio, h * state.pixelRatio);
       entry.uniforms.uPixelRatio.value = state.pixelRatio;
@@ -599,11 +1241,17 @@ export function createWaveformScene(canvas, callbacks = {}) {
       return line;
     };
 
+    const goldCol = getChromeColor("gold");
+    const cyanCol = getChromeColor("cyan");
+    const backCol = getChromeColor("muted");
+    const tickLabelCol = getChromeColor("tickLabel");
+    const isPhoton = state.visualMode === "photon";
+
     // Horizontal cylinder frame rails scaled by uAxialScale during render.
-    makeRail(CYLINDER_RADIUS, 0, GOLD_HEX, 0.24); // Top (+Y)
-    makeRail(-CYLINDER_RADIUS, 0, GOLD_HEX, 0.2); // Bottom (-Y)
-    makeRail(0, CYLINDER_RADIUS, CYAN_HEX, 0.16); // Front midline (+Z)
-    makeRail(0, -CYLINDER_RADIUS, "#8aa0be", 0.09); // Back midline (-Z)
+    makeRail(CYLINDER_RADIUS, 0, goldCol, isPhoton ? 0.22 : 0.24); // Top (+Y)
+    makeRail(-CYLINDER_RADIUS, 0, goldCol, isPhoton ? 0.18 : 0.2); // Bottom (-Y)
+    makeRail(0, CYLINDER_RADIUS, cyanCol, isPhoton ? 0.18 : 0.16); // Front midline (+Z)
+    makeRail(0, -CYLINDER_RADIUS, "#8aa0be", 0.08); // Back midline (-Z)
 
     // Subtle time-axis ticks along the bottom rail.
     const tickCount = state.scope === "year" ? 12 : 9;
@@ -614,7 +1262,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
       tickPts.push(new THREE.Vector3(x, -CYLINDER_RADIUS - 0.14, 0));
     }
     const tg = new THREE.BufferGeometry().setFromPoints(tickPts);
-    const tm = new THREE.LineBasicMaterial({ color: GOLD_HEX, transparent: true, opacity: 0.34 });
+    const tm = new THREE.LineBasicMaterial({ color: goldCol, transparent: true, opacity: isPhoton ? 0.30 : 0.34 });
     railGroup.add(new THREE.LineSegments(tg, tm));
 
     // Axis frame labels right-aligned cleanly outside the left edge of the cylinder.
@@ -624,6 +1272,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
         color,
         worldHeight,
         shadow: true,
+        shadowColor: isPhoton ? "rgba(2, 3, 5, 0.96)" : "rgba(7, 11, 20, 0.95)",
         opacity: 0.9,
         align,
       });
@@ -637,15 +1286,16 @@ export function createWaveformScene(canvas, callbacks = {}) {
 
     const isCompact = state.width < 600;
     if (!isCompact) {
-      addLabel(meta.topLabel, xMin, CYLINDER_RADIUS + 0.30, 0, GOLD_HEX, 0.25, "right", -0.38);
-      addLabel(meta.bottomLabel, xMin, -CYLINDER_RADIUS - 0.38, 0, GOLD_HEX, 0.25, "right", -0.46);
-      addLabel(meta.midFrontLabel, xMin, 0.18, CYLINDER_RADIUS, CYAN_HEX, 0.22, "right", -0.34);
+      addLabel(meta.topLabel, xMin, CYLINDER_RADIUS + 0.30, 0, goldCol, 0.25, "right", -0.38);
+      addLabel(meta.bottomLabel, xMin, -CYLINDER_RADIUS - 0.38, 0, goldCol, 0.25, "right", -0.46);
+      addLabel(meta.midFrontLabel, xMin, 0.18, CYLINDER_RADIUS, cyanCol, 0.22, "right", -0.34);
       // Place back-midline label at z=0 plane right beneath ASC Front so perspective never shrinks it to ~7px.
       const backLbl = makeTextSprite(meta.midBackLabel, {
         fontSize: 44,
-        color: "#9db0c9",
+        color: backCol,
         worldHeight: 0.21,
         shadow: true,
+        shadowColor: isPhoton ? "rgba(2, 3, 5, 0.96)" : "rgba(7, 11, 20, 0.95)",
         opacity: 0.88,
         align: "right",
       });
@@ -669,9 +1319,10 @@ export function createWaveformScene(canvas, callbacks = {}) {
         const lx = xMin + f * CYLINDER_LENGTH;
         const sp = makeTextSprite(txt, {
           fontSize: 36,
-          color: "rgba(229, 197, 120, 0.74)",
+          color: tickLabelCol,
           worldHeight: 0.21,
           shadow: true,
+          shadowColor: isPhoton ? "rgba(2, 3, 5, 0.96)" : "rgba(7, 11, 20, 0.95)",
           opacity: 0.8,
         });
         sp.position.set(lx, -CYLINDER_RADIUS - 0.52, 0);
@@ -712,7 +1363,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
       const lon = toFiniteNumberOrNull(targets.get(body));
       if (lon === null) continue;
       const p = projectToCylinder(lon, 0, state.anchorLonDeg, 0, 0);
-      const col = PLANET_COLORS_DARK[body] || GOLD_HEX;
+      const col = getBodyDisplayColor(body, state.selectedBody === body);
       const g = new THREE.BufferGeometry().setFromPoints([
         new THREE.Vector3(xMin, p.y, p.z),
         new THREE.Vector3(xMax, p.y, p.z),
@@ -720,7 +1371,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
       const m = new THREE.LineDashedMaterial({
         color: col,
         transparent: true,
-        opacity: state.selectedBody === body ? 0.55 : 0.28,
+        opacity: state.selectedBody === body ? 0.52 : state.visualMode === "photon" ? 0.22 : 0.28,
         dashSize: 0.22,
         gapSize: 0.18,
       });
@@ -737,6 +1388,9 @@ export function createWaveformScene(canvas, callbacks = {}) {
 
     const r = CYLINDER_RADIUS;
     const segs = 128;
+    const isPhoton = state.visualMode === "photon";
+    const ringCol = getChromeColor("ring");
+    const shadowCol = isPhoton ? "rgba(2, 3, 5, 0.96)" : "rgba(7, 11, 20, 0.95)";
 
     // Outer hairline ring at exact R_0.
     const outerPts = [];
@@ -749,13 +1403,13 @@ export function createWaveformScene(canvas, callbacks = {}) {
     wheelGroup.add(
       new THREE.Line(
         new THREE.BufferGeometry().setFromPoints(outerPts),
-        new THREE.LineBasicMaterial({ color: GOLD_HEX, transparent: true, opacity: 0.62 })
+        new THREE.LineBasicMaterial({ color: ringCol, transparent: true, opacity: isPhoton ? 0.78 : 0.62 })
       )
     );
     wheelGroup.add(
       new THREE.Line(
         new THREE.BufferGeometry().setFromPoints(innerPts),
-        new THREE.LineBasicMaterial({ color: GOLD_HEX, transparent: true, opacity: 0.28 })
+        new THREE.LineBasicMaterial({ color: ringCol, transparent: true, opacity: isPhoton ? 0.24 : 0.28 })
       )
     );
 
@@ -770,7 +1424,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
     wheelGroup.add(
       new THREE.LineSegments(
         new THREE.BufferGeometry().setFromPoints(tickPts),
-        new THREE.LineBasicMaterial({ color: GOLD_HEX, transparent: true, opacity: 0.42 })
+        new THREE.LineBasicMaterial({ color: ringCol, transparent: true, opacity: isPhoton ? 0.48 : 0.42 })
       )
     );
 
@@ -787,17 +1441,22 @@ export function createWaveformScene(canvas, callbacks = {}) {
       const glyph = ZODIAC_GLYPHS[sign.name] || sign.glyph;
       const sp = makeTextSprite(glyph, {
         fontSize: 48,
-        color: GOLD_HEX,
+        color: ringCol,
         worldHeight: 0.26,
         shadow: true,
-        opacity: 0.88,
+        shadowColor: shadowCol,
+        opacity: isPhoton ? 0.90 : 0.88,
       });
       sp.position.set(0, gp.y, gp.z);
-      addWheelLabel(sp, 0.88);
+      addWheelLabel(sp, isPhoton ? 0.90 : 0.88);
     }
 
     // Timed charts ONLY: Whole-Sign house spokes + horizon axis + true quadrant MC/IC chord.
     if (state.natalChart.timeUnknown !== true) {
+      const ascCol = getChromeColor("green");
+      const dscCol = getChromeColor("dsc");
+      const mcCol = getChromeColor("mc");
+      const icCol = getChromeColor("ic");
       const housePts = [];
       for (const h of state.natalChart.houses || []) {
         const cusp = toFiniteNumberOrNull(h?.cuspLonDeg);
@@ -810,7 +1469,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
         wheelGroup.add(
           new THREE.LineSegments(
             new THREE.BufferGeometry().setFromPoints(housePts),
-            new THREE.LineBasicMaterial({ color: GOLD_HEX, transparent: true, opacity: 0.14 })
+            new THREE.LineBasicMaterial({ color: ringCol, transparent: true, opacity: isPhoton ? 0.11 : 0.14 })
           )
         );
       }
@@ -824,14 +1483,15 @@ export function createWaveformScene(canvas, callbacks = {}) {
             new THREE.Vector3(0, ascP.y, ascP.z),
             new THREE.Vector3(0, dscP.y, dscP.z),
           ]),
-          new THREE.LineBasicMaterial({ color: GREEN_HEX, transparent: true, opacity: 0.42 })
+          new THREE.LineBasicMaterial({ color: ascCol, transparent: true, opacity: isPhoton ? 0.34 : 0.42 })
         )
       );
       const ascLbl = makeTextSprite("ASC", {
         fontSize: 34,
-        color: GREEN_HEX,
+        color: ascCol,
         worldHeight: 0.18,
         shadow: true,
+        shadowColor: shadowCol,
         opacity: 0.9,
       });
       const ascLp = projectToCylinder(state.anchorLonDeg, 0, state.anchorLonDeg, 0, 0.56);
@@ -840,9 +1500,10 @@ export function createWaveformScene(canvas, callbacks = {}) {
 
       const dscLbl = makeTextSprite("DSC", {
         fontSize: 34,
-        color: "#64c8b4",
+        color: dscCol,
         worldHeight: 0.18,
         shadow: true,
+        shadowColor: shadowCol,
         opacity: 0.85,
       });
       const dscLp = projectToCylinder(state.anchorLonDeg + 180, 0, state.anchorLonDeg, 0, 0.56);
@@ -861,16 +1522,17 @@ export function createWaveformScene(canvas, callbacks = {}) {
               new THREE.Vector3(0, mcP.y, mcP.z),
               new THREE.Vector3(0, icP.y, icP.z),
             ]),
-            new THREE.LineBasicMaterial({ color: MC_HEX, transparent: true, opacity: 0.44 })
+            new THREE.LineBasicMaterial({ color: mcCol, transparent: true, opacity: isPhoton ? 0.34 : 0.44 })
           )
         );
         const mcHouse = state.natalChart.mcSign?.house;
         const mcText = Number.isInteger(mcHouse) && mcHouse !== 10 ? `MC H${mcHouse}` : "MC";
         const mcLbl = makeTextSprite(mcText, {
           fontSize: 34,
-          color: MC_HEX,
+          color: mcCol,
           worldHeight: 0.18,
           shadow: true,
+          shadowColor: shadowCol,
           opacity: 0.92,
         });
         const mcLp = projectToCylinder(mcLon, 0, state.anchorLonDeg, 0, 0.56);
@@ -879,9 +1541,10 @@ export function createWaveformScene(canvas, callbacks = {}) {
 
         const icLbl = makeTextSprite("IC", {
           fontSize: 34,
-          color: "#9b8ce0",
+          color: icCol,
           worldHeight: 0.18,
           shadow: true,
+          shadowColor: shadowCol,
           opacity: 0.85,
         });
         const icLp = projectToCylinder(icLon, 0, state.anchorLonDeg, 0, 0.56);
@@ -891,10 +1554,10 @@ export function createWaveformScene(canvas, callbacks = {}) {
     } else {
       // Noon chart: explicit ecliptic anchor ticks only (ZERO fake ASC/DSC/MC/IC).
       for (const [lon, label, col] of [
-        [0, "0° Ari", GOLD_HEX],
-        [90, "0° Can", GOLD_HEX],
-        [180, "0° Lib", GOLD_HEX],
-        [270, "0° Cap", GOLD_HEX],
+        [0, "0° Ari", ringCol],
+        [90, "0° Can", ringCol],
+        [180, "0° Lib", ringCol],
+        [270, "0° Cap", ringCol],
       ]) {
         const lp = projectToCylinder(lon, 0, 0, 0, 0.58);
         const sp = makeTextSprite(label, {
@@ -902,10 +1565,11 @@ export function createWaveformScene(canvas, callbacks = {}) {
           color: col,
           worldHeight: 0.18,
           shadow: true,
-          opacity: 0.82,
+          shadowColor: shadowCol,
+          opacity: 0.84,
         });
         sp.position.set(0, lp.y, lp.z);
-        addWheelLabel(sp, 0.82);
+        addWheelLabel(sp, 0.84);
       }
     }
 
@@ -917,7 +1581,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
       natalEntries.push({
         name: p.name,
         lonDeg: mod360(lon),
-        color: PLANET_COLORS_DARK[p.name] || GOLD_HEX,
+        color: getBodyDisplayColor(p.name, state.selectedBody === p.name),
       });
     }
     const nn = state.nodeMode === "mean" ? state.natalChart.meanNorthNodeSign : state.natalChart.northNodeSign;
@@ -925,7 +1589,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
       natalEntries.push({
         name: "North Node",
         lonDeg: mod360(nn.eclLonDeg),
-        color: PLANET_COLORS_DARK["North Node"] || GOLD_HEX,
+        color: getBodyDisplayColor("North Node", state.selectedBody === "North Node"),
       });
     }
 
@@ -936,7 +1600,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
       const dm = new THREE.MeshBasicMaterial({
         color: entry.color,
         transparent: true,
-        opacity: 0.9,
+        opacity: isPhoton ? 0.94 : 0.9,
       });
       const diamond = new THREE.Mesh(sharedDiamondGeo, dm);
       diamond.position.set(0, exactP.y, exactP.z);
@@ -950,6 +1614,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
         color: entry.color,
         worldHeight: 0.24,
         shadow: true,
+        shadowColor: shadowCol,
         opacity: 0.94,
       });
       sp.position.set(0, labelP.y, labelP.z);
@@ -959,20 +1624,117 @@ export function createWaveformScene(canvas, callbacks = {}) {
     state.needsWheelUpdate = false;
   }
 
+  function rebuildPhotonTrackBeads() {
+    const oldGeo = photonTrackBeads.geometry;
+    if (!state.sampledTracks) {
+      photonTrackBeads.geometry = new THREE.BufferGeometry();
+      if (oldGeo) oldGeo.dispose();
+      state.photonBeadCount = 0;
+      return;
+    }
+
+    const maxBeadsPerBody = state.width <= 600 ? 190 : 320;
+    const rng = seededRand(802411);
+    const positions = [];
+    const colors = [];
+    const rxs = [];
+    const seeds = [];
+    const stratSlots = [];
+    const dims = [];
+    const sels = [];
+    const tmpCol = new THREE.Color();
+
+    for (const [body, track] of Object.entries(state.sampledTracks)) {
+      if (!state.visibleBodies.has(body)) continue;
+      const n = track.count;
+      if (n < 2) continue;
+      const rawPts = [];
+      const cumArc = [0];
+      for (let i = 0; i < n; i++) {
+        const lon = track.lonDeg[i];
+        const jd = track.jdUtc[i];
+        if (!Number.isFinite(lon) || !Number.isFinite(jd)) continue;
+        const xBase = jdToBaseX(jd, state.jdStart, state.jdEnd, CYLINDER_LENGTH);
+        const p = projectToCylinder(lon, xBase, state.anchorLonDeg, 1.0, 0.0);
+        if (rawPts.length > 0) {
+          const prev = rawPts[rawPts.length - 1];
+          cumArc.push(cumArc[cumArc.length - 1] + Math.hypot(p.x - prev.x, p.y - prev.y, p.z - prev.z));
+        }
+        rawPts.push({ x: p.x, y: p.y, z: p.z, rx: track.isRx[i] === 1 ? 1.0 : 0.0 });
+      }
+      if (rawPts.length < 2) continue;
+      const totalArc = cumArc[cumArc.length - 1];
+      const stepArc = Math.max(0.16, totalArc / maxBeadsPerBody);
+      const isSelected = state.selectedBody === body;
+      const dim =
+        state.selectedBody && !isSelected
+          ? DIM_ALPHA_FACTOR
+          : state.scope === "decade" && body === "Jupiter" && !state.selectedBody
+            ? 0.52
+            : 1.0;
+      tmpCol.set(getBodyDisplayColor(body, isSelected));
+      const slot = STRATIFY_SLOTS[body] ?? 0.0;
+
+      let nextDist = 0;
+      for (let i = 0; i < rawPts.length - 1; i++) {
+        const d0 = cumArc[i];
+        const d1 = cumArc[i + 1];
+        if (d1 < nextDist || d1 <= d0) continue;
+        while (nextDist <= d1) {
+          const t = (nextDist - d0) / Math.max(d1 - d0, 1e-6);
+          const a = rawPts[i];
+          const b = rawPts[i + 1];
+          // Pin beads strictly onto the exact mathematical curve segment (zero noise offset).
+          const bx = a.x + (b.x - a.x) * t;
+          const by = a.y + (b.y - a.y) * t;
+          const bz = a.z + (b.z - a.z) * t;
+          // Re-normalize YZ to exact R_0 = 2.0 so chord interpolation never sags inside cylinder.
+          const rLen = Math.hypot(by, bz) || 1.0;
+          positions.push(bx, (by / rLen) * CYLINDER_RADIUS, (bz / rLen) * CYLINDER_RADIUS);
+          colors.push(tmpCol.r, tmpCol.g, tmpCol.b);
+          rxs.push(t < 0.5 ? a.rx : b.rx);
+          seeds.push(rng());
+          stratSlots.push(slot);
+          dims.push(dim);
+          sels.push(isSelected ? 1.0 : 0.0);
+          nextDist += stepArc;
+        }
+      }
+    }
+
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    g.setAttribute("aColor", new THREE.Float32BufferAttribute(colors, 3));
+    g.setAttribute("aRx", new THREE.Float32BufferAttribute(rxs, 1));
+    g.setAttribute("aSeed", new THREE.Float32BufferAttribute(seeds, 1));
+    g.setAttribute("aStratify", new THREE.Float32BufferAttribute(stratSlots, 1));
+    g.setAttribute("aDim", new THREE.Float32BufferAttribute(dims, 1));
+    g.setAttribute("aSelected", new THREE.Float32BufferAttribute(sels, 1));
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), CYLINDER_LENGTH + CYLINDER_RADIUS + 2);
+    photonTrackBeads.geometry = g;
+    state.photonBeadCount = positions.length / 3;
+    if (oldGeo) oldGeo.dispose();
+  }
+
   function rebuildRibbons() {
     disposeGroup(ribbonGroup);
     state.ribbonMap.clear();
-    if (!state.sampledTracks) return;
+    if (!state.sampledTracks) {
+      rebuildPhotonTrackBeads();
+      return;
+    }
 
     const axialScale = computeAxialScale(state.currentMorph);
     const trailOpacity = computeTrailOpacity(state.currentMorph);
     const flatFactor = computeWheelFlatFactor(state.currentMorph);
+    const isPhoton = state.visualMode === "photon";
 
     for (const [body, track] of Object.entries(state.sampledTracks)) {
       if (!state.visibleBodies.has(body)) continue;
       const geom = buildRibbonGeometry(track, state.jdStart, state.jdEnd, state.anchorLonDeg);
       if (!geom) continue;
-      const colorHex = PLANET_COLORS_DARK[body] || GOLD_HEX;
+      const isSelected = state.selectedBody === body;
+      const colorHex = getBodyDisplayColor(body, isSelected);
       const uniforms = {
         uAxialScale: { value: axialScale },
         uStratifyScale: { value: getBodyStratifyScale(body) },
@@ -982,17 +1744,20 @@ export function createWaveformScene(canvas, callbacks = {}) {
           value: new THREE.Vector2(state.width * state.pixelRatio, state.height * state.pixelRatio),
         },
         uPixelRatio: { value: state.pixelRatio },
-        uWidthBoost: { value: state.selectedBody === body ? 0.85 : 0.0 },
-        uWidthScale: { value: state.width <= 480 ? 0.62 : state.width < 600 ? 0.72 : 1.0 },
+        uWidthBoost: { value: isSelected ? 0.85 : 0.0 },
+        uWidthScale: { value: state.width <= 480 || state.height <= 500 ? 0.62 : state.width < 600 ? 0.72 : 1.0 },
         uColor: { value: new THREE.Color(colorHex) },
-        uFarColor: { value: farColorObj },
-        uRxColor: { value: rxColorObj },
+        uFarColor: { value: getActiveFarColor() },
+        uRxColor: { value: getActiveRxColor() },
         uTrailOpacity: { value: trailOpacity },
         uShowRx: { value: state.showRx ? 1.0 : 0.0 },
         uDimFactor: {
-          value: state.selectedBody && state.selectedBody !== body ? DIM_ALPHA_FACTOR : 1.0,
+          value: state.selectedBody && !isSelected ? DIM_ALPHA_FACTOR : 1.0,
         },
-        uSelectedBoost: { value: state.selectedBody === body ? 1.0 : 0.0 },
+        uSelectedBoost: { value: isSelected ? 1.0 : 0.0 },
+        uVisualMode: { value: isPhoton ? 1.0 : 0.0 },
+        uTime: { value: state.animTimeSec },
+        uMotionNoise: { value: state.motionNoise ? 1.0 : 0.0 },
       };
 
       const mat = new THREE.ShaderMaterial({
@@ -1003,30 +1768,33 @@ export function createWaveformScene(canvas, callbacks = {}) {
         depthWrite: false,
         depthTest: false,
         side: THREE.DoubleSide,
+        blending: isPhoton ? THREE.AdditiveBlending : THREE.NormalBlending,
       });
 
       const mesh = new THREE.Mesh(geom, mat);
       mesh.frustumCulled = false;
-      mesh.renderOrder = state.selectedBody === body ? 5 : 2;
+      mesh.renderOrder = isSelected ? 5 : 2;
       mesh.userData = { pickType: "ribbon", body };
       ribbonGroup.add(mesh);
-      state.ribbonMap.set(body, { mesh, uniforms });
+      state.ribbonMap.set(body, { mesh, uniforms, mat });
     }
+    rebuildPhotonTrackBeads();
   }
 
   function rebuildReturnPins() {
     disposeGroup(returnPinsGroup, sharedGeoSet, sharedMatSet);
     if (!state.returns || state.returns.length === 0) return;
+    const isPhoton = state.visualMode === "photon";
 
     for (const ret of state.returns) {
       if (!state.visibleBodies.has(ret.body)) continue;
       if (ret.jdUtc < state.jdStart || ret.jdUtc > state.jdEnd) continue;
       const xBase = jdToBaseX(ret.jdUtc, state.jdStart, state.jdEnd, CYLINDER_LENGTH);
       const p = projectToCylinder(ret.lonDeg, xBase, state.anchorLonDeg, 1.0, 0);
-      const col = ret.isRetrograde ? EMBER_HEX : GOLD_BRIGHT_HEX;
+      const col = ret.isRetrograde ? (isPhoton ? PHOTON_RX_HEX : EMBER_HEX) : (isPhoton ? "#ffffff" : GOLD_BRIGHT_HEX);
       const isJupiterUnfocused =
         state.scope === "decade" && ret.body === "Jupiter" && state.selectedBody !== "Jupiter";
-      const pinOpacity = isJupiterUnfocused ? 0.42 : ret.exact ? 0.86 : 0.35;
+      const pinOpacity = isJupiterUnfocused ? 0.42 : ret.exact ? 0.90 : 0.35;
       const mat = new THREE.MeshBasicMaterial({
         color: col,
         transparent: true,
@@ -1045,7 +1813,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
       returnPinsGroup.add(pin);
 
       if (ret.exact && !isJupiterUnfocused) {
-        const halo = makeCachedGlowSprite(col, 0.17, 0.26);
+        const halo = makeCachedGlowSprite(col, isPhoton ? 0.22 : 0.17, isPhoton ? 0.38 : 0.26);
         halo.position.set(p.x, p.y, p.z);
         halo.userData = { baseX: xBase, baseY: p.y, baseZ: p.z, body: ret.body };
         returnPinsGroup.add(halo);
@@ -1062,6 +1830,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
     const axialScale = computeAxialScale(state.currentMorph);
     const focusXBase = jdToBaseX(state.focusJdUtc, state.jdStart, state.jdEnd, CYLINDER_LENGTH);
     const focusX = axialScale * focusXBase;
+    const isPhoton = state.visualMode === "photon";
 
     // Live / focus beads on the Wheel ring.
     const transitMap = new Map();
@@ -1080,10 +1849,11 @@ export function createWaveformScene(canvas, callbacks = {}) {
 
       const rOff = getBodyStratifyOffset(body);
       const p = projectToCylinder(lon, focusXBase, state.anchorLonDeg, state.currentMorph, rOff);
-      const col = PLANET_COLORS_DARK[body] || GOLD_HEX;
       const isSelected = state.selectedBody === body;
+      const col = getBodyDisplayColor(body, isSelected);
+      const coreCol = isPhoton ? blendHex(col, "#ffffff", isSelected ? 0.55 : 0.35) : col;
 
-      const mat = new THREE.MeshBasicMaterial({ color: col });
+      const mat = new THREE.MeshBasicMaterial({ color: coreCol });
       const bead = new THREE.Mesh(sharedBeadGeo, mat);
       bead.position.set(focusX, p.y, p.z);
       if (isSelected) bead.scale.setScalar(1.38);
@@ -1092,7 +1862,11 @@ export function createWaveformScene(canvas, callbacks = {}) {
       state.beadMap.set(body, bead);
       state.pickables.push(bead);
 
-      const glow = makeCachedGlowSprite(col, isSelected ? 0.36 : 0.22, isSelected ? 0.62 : 0.34);
+      const glow = makeCachedGlowSprite(
+        col,
+        isSelected ? (isPhoton ? 0.44 : 0.36) : (isPhoton ? 0.27 : 0.22),
+        isSelected ? (isPhoton ? 0.70 : 0.62) : (isPhoton ? 0.44 : 0.34)
+      );
       glow.position.set(focusX, p.y, p.z);
       beadGroup.add(glow);
     }
@@ -1113,7 +1887,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
     if (state.chordMode !== "off" && Array.isArray(state.activeAspects)) {
       const shown = state.activeAspects.slice(0, 14);
       for (const asp of shown) {
-        const col = ASPECT_COLORS[asp.aspectName] || GOLD_HEX;
+        const col = getAspectDisplayColor(asp.aspectName);
         const rOffA = getBodyStratifyOffset(asp.bodyA);
         const rOffB = asp.isNatalB ? 0.0 : getBodyStratifyOffset(asp.bodyB);
         const pA = projectToCylinder(asp.lonA, focusXBase, state.anchorLonDeg, state.currentMorph, rOffA);
@@ -1124,7 +1898,8 @@ export function createWaveformScene(canvas, callbacks = {}) {
         if (asp.aspectName === "Conjunction") {
           const midY = (pA.y + pB.y) * 0.5;
           const midZ = (pA.z + pB.z) * 0.5;
-          const halo = makeCachedGlowSprite(GOLD_BRIGHT_HEX, 0.25 + tightness * 0.10, 0.22 + tightness * 0.22);
+          const haloCol = isPhoton ? "#ffffff" : GOLD_BRIGHT_HEX;
+          const halo = makeCachedGlowSprite(haloCol, 0.25 + tightness * 0.14, 0.26 + tightness * 0.28);
           halo.position.set(focusX, midY, midZ);
           chordGroup.add(halo);
 
@@ -1140,7 +1915,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
           const m = new THREE.LineBasicMaterial({
             color: col,
             transparent: true,
-            opacity: 0.28 + tightness * 0.56,
+            opacity: (isPhoton ? 0.24 : 0.28) + tightness * (isPhoton ? 0.62 : 0.56),
           });
           const line = new THREE.Line(g, m);
           chordGroup.add(line);
@@ -1233,6 +2008,57 @@ export function createWaveformScene(canvas, callbacks = {}) {
       }
     }
 
+    const isPhoton = state.visualMode === "photon";
+    const noiseVal = state.motionNoise ? 1.0 : 0.0;
+    const farColObj = getActiveFarColor();
+    const rxColObj = getActiveRxColor();
+
+    photonGroup.visible = isPhoton;
+    dustGroup.visible = !isPhoton;
+
+    if (isPhoton) {
+      const planeFade = 1.0 - smoothstepLocal(0.58, 0.90, morph);
+      const waveFade = smoothstepLocal(0.62, 0.92, morph);
+      const helixPeak = Math.sin(clamp(morph, 0, 1) * Math.PI);
+
+      photonVortexPoints.visible = planeFade > 0.01;
+      photonVortexUniforms.uFocusX.value = focusX;
+      photonVortexUniforms.uMorph.value = morph;
+      photonVortexUniforms.uTime.value = state.animTimeSec;
+      photonVortexUniforms.uMotionNoise.value = noiseVal;
+      photonVortexUniforms.uPlaneOpacity.value = planeFade * (0.86 + helixPeak * 0.14);
+
+      photonRingGlowMesh.position.set(focusX, 0, 0);
+      photonRingGlowMesh.visible = planeFade > 0.01;
+      photonRingUniforms.uOpacity.value = planeFade * (0.76 + helixPeak * 0.16);
+
+      photonBeamMesh.position.set(focusX, 0, 0);
+      photonBeamMesh.rotation.y = Math.atan2(camera.position.x - focusX, camera.position.z);
+      photonBeamUniforms.uTime.value = state.animTimeSec;
+      photonBeamUniforms.uMotionNoise.value = noiseVal;
+      // Clear wheel center in flat Wheel mode so aspect chords stay razor sharp; blaze in Helix; subtle cursor in Wave.
+      const centerClearMask = 1.0 - smoothstepLocal(0.06, 0.36, morph) + smoothstepLocal(0.72, 0.96, morph) * 0.62;
+      photonBeamUniforms.uCenterMask.value = clamp(centerClearMask, 0.0, 1.0);
+      photonBeamUniforms.uIntensity.value = 0.44 + helixPeak * 0.50 + waveFade * 0.06;
+
+      photonTrackBeads.visible = trailOpacity > 0.01 && state.photonBeadCount > 0;
+      photonBeadUniforms.uAxialScale.value = axialScale;
+      photonBeadUniforms.uStratifyAmp.value = state.showNestedRings ? computeEffectiveStratifyAmp(1.0, morph) : 0.0;
+      photonBeadUniforms.uWheelFlatFactor.value = flatFactor;
+      photonBeadUniforms.uTrailOpacity.value = trailOpacity;
+      photonBeadUniforms.uShowRx.value = state.showRx ? 1.0 : 0.0;
+      photonBeadUniforms.uTime.value = state.animTimeSec;
+      photonBeadUniforms.uMotionNoise.value = noiseVal;
+      photonBeadUniforms.uCamPos.value.copy(camera.position);
+      photonBeadUniforms.uFarColor.value.copy(farColObj);
+      photonBeadUniforms.uRxColor.value.copy(rxColObj);
+
+      photonWaveBackdrop.visible = waveFade > 0.01;
+      photonWaveUniforms.uTime.value = state.animTimeSec;
+      photonWaveUniforms.uMotionNoise.value = noiseVal;
+      photonWaveUniforms.uOpacity.value = waveFade * 0.22;
+    }
+
     for (const [body, entry] of state.ribbonMap.entries()) {
       entry.uniforms.uAxialScale.value = axialScale;
       entry.uniforms.uStratifyScale.value = getBodyStratifyScale(body);
@@ -1240,13 +2066,18 @@ export function createWaveformScene(canvas, callbacks = {}) {
       entry.uniforms.uTrailOpacity.value = trailOpacity;
       entry.uniforms.uShowRx.value = state.showRx ? 1.0 : 0.0;
       entry.uniforms.uCamPos.value.copy(camera.position);
+      entry.uniforms.uFarColor.value.copy(farColObj);
+      entry.uniforms.uRxColor.value.copy(rxColObj);
+      entry.uniforms.uVisualMode.value = isPhoton ? 1.0 : 0.0;
+      entry.uniforms.uTime.value = state.animTimeSec;
+      entry.uniforms.uMotionNoise.value = noiseVal;
       entry.uniforms.uDimFactor.value =
         state.selectedBody && state.selectedBody !== body
           ? DIM_ALPHA_FACTOR
           : state.scope === "decade" && body === "Jupiter" && !state.selectedBody
             ? 0.56
             : 1.0;
-      entry.uniforms.uWidthScale.value = state.width <= 480 ? 0.62 : state.width < 600 ? 0.72 : 1.0;
+      entry.uniforms.uWidthScale.value = state.width <= 480 || state.height <= 500 ? 0.62 : state.width < 600 ? 0.72 : 1.0;
       entry.uniforms.uWidthBoost.value = state.selectedBody === body ? 0.85 : 0.0;
       entry.uniforms.uSelectedBoost.value = state.selectedBody === body ? 1.0 : 0.0;
     }
@@ -1297,6 +2128,12 @@ export function createWaveformScene(canvas, callbacks = {}) {
     if (state.suspended) return;
 
     const t0 = performance.now();
+    const dtSec = state.lastRafNow > 0 ? Math.min((now - state.lastRafNow) / 1000, 0.1) : 0;
+    state.lastRafNow = now;
+    const ambientAnimating = state.visualMode === "photon" && state.motionNoise;
+    if (ambientAnimating) {
+      state.animTimeSec += dtSec;
+    }
 
     const damp = 0.16;
     const stepToward = (curr, target, eps = 0.0008) => {
@@ -1349,7 +2186,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
       });
     }
 
-    if (anyMoved || state.isPlaying || state.needsRender) {
+    if (anyMoved || state.isPlaying || ambientAnimating || state.needsRender) {
       state.rafId = requestAnimationFrame(tick);
     }
   }
@@ -1407,6 +2244,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
       state.selectedBody = selectedBody;
       rebuildNatalReferences();
       rebuildReturnPins();
+      rebuildRibbons();
     }
     state.needsBeadsUpdate = true;
     state.needsChordsUpdate = true;
@@ -1424,6 +2262,38 @@ export function createWaveformScene(canvas, callbacks = {}) {
     }
     state.needsBeadsUpdate = true;
     state.needsChordsUpdate = true;
+    scheduleRender();
+  }
+
+  function setVisualOptions({ visualMode, signalTint, motionNoise }) {
+    let themeChanged = false;
+    if (visualMode === "photon" || visualMode === "archival") {
+      if (visualMode !== state.visualMode) {
+        state.visualMode = visualMode;
+        themeChanged = true;
+      }
+    }
+    if (signalTint === "tinted" || signalTint === "mono") {
+      if (signalTint !== state.signalTint) {
+        state.signalTint = signalTint;
+        themeChanged = true;
+      }
+    }
+    if (motionNoise !== undefined) {
+      state.motionNoise = Boolean(motionNoise);
+    }
+    if (themeChanged) {
+      rebuildAxisRails();
+      rebuildWheel();
+      rebuildNatalReferences();
+      rebuildRibbons();
+      rebuildReturnPins();
+      state.needsBeadsUpdate = true;
+      state.needsChordsUpdate = true;
+    }
+    if (!state.motionNoise) {
+      state.lastRafNow = 0;
+    }
     scheduleRender();
   }
 
@@ -1553,6 +2423,11 @@ export function createWaveformScene(canvas, callbacks = {}) {
       drawCalls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,
       activeBodies: Array.from(state.ribbonMap.keys()),
+      visualMode: state.visualMode,
+      signalTint: state.signalTint,
+      motionNoise: state.motionNoise,
+      photonParticleCount: state.visualMode === "photon" ? photonVortexGeo.drawRange.count : 0,
+      photonBeadCount: state.visualMode === "photon" ? state.photonBeadCount : 0,
       chordCount: state.activeAspects.length,
       returnPinCount: state.returns.length,
       lastFrameMs: state.lastFrameMs,
@@ -1570,6 +2445,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
       state.rafId = null;
     }
     disposeGroup(dustGroup);
+    disposeGroup(photonGroup);
     disposeGroup(railGroup);
     disposeGroup(natalRefGroup);
     disposeGroup(ribbonGroup);
@@ -1596,6 +2472,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
     setChartData,
     setFocusState,
     setDisplayOptions,
+    setVisualOptions,
     setMorph,
     nudgeOrbit,
     setZoom,

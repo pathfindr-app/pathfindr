@@ -1,5 +1,5 @@
 /**
- * Pathfindr Skunkworks 3D Natal Wheel-to-Waveform Explorer — State Controller.
+ * Pathfindr Skunkworks 3D Natal Wheel-to-Waveform Explorer: State Controller.
  * Strictly isolated under skunkworks/waveform/.
  * Reads saved birth profiles from localStorage read-only when present.
  */
@@ -32,6 +32,7 @@ import {
   getSignName,
   isValidSavedProfile,
   getPtolemaicAspectRatio,
+  buildBlenderExportPayload,
   toFiniteNumberOrNull,
 } from "./ephemeris-sampler.js";
 import {
@@ -77,6 +78,9 @@ const appState = {
   chordMode: "transit_natal",
   showNestedRings: false,
   showRx: true,
+  visualMode: "photon",
+  signalTint: "tinted",
+  motionNoise: true,
   selectedBody: null,
   visibleBodies: new Set(DEFAULT_DECADE_VISIBLE),
   jdStart: 0,
@@ -141,10 +145,17 @@ const el = {
   bodyToggles: document.getElementById("body-toggles"),
   scopeBodyNote: document.getElementById("scope-body-note"),
   nodeBtns: Array.from(document.querySelectorAll("[data-node]")),
+  visualBtns: Array.from(document.querySelectorAll("[data-visual]")),
+  tintBtns: Array.from(document.querySelectorAll("[data-tint]")),
+  tintOptionRow: document.getElementById("tint-option-row"),
+  noiseOptionRow: document.getElementById("noise-option-row"),
+  toggleNoise: document.getElementById("toggle-noise"),
   chordBtns: Array.from(document.querySelectorAll("[data-chords]")),
   toggleRings: document.getElementById("toggle-rings"),
   toggleRx: document.getElementById("toggle-rx"),
   resetViewBtn: document.getElementById("reset-view-btn"),
+  exportBlenderBtn: document.getElementById("export-blender-btn"),
+  themeColorMeta: document.querySelector('meta[name="theme-color"]'),
   bottomDock: document.getElementById("bottom-dock"),
   returnList: document.getElementById("return-list"),
 };
@@ -513,7 +524,105 @@ function renderAxisMeta() {
       )
       .join("") +
     `<p class="sheet-note">${meta.axisNote}</p>` +
-    `<p class="sheet-note">Near-side tracks render bright at 2.0 px; far-side tracks dim to 0.75 px on desktop (1.44 px / 0.54 px at 481–599 px; 1.24 px / 0.47 px on phones &lt;= 480 px) so pairs with equal vertical height remain distinct in depth.</p>`;
+    `<p class="sheet-note">Near-side tracks render bright at 2.0 px; far-side tracks dim to 0.75 px on desktop (1.44 px / 0.54 px at 481-599 px; 1.24 px / 0.47 px on phones &lt;= 480 px) so pairs with equal vertical height remain distinct in depth.</p>`;
+}
+
+function blendHexUi(hexA, hexB, t) {
+  const a = String(hexA || "#eef3fa").replace("#", "");
+  const b = String(hexB || "#eef3fa").replace("#", "");
+  if (a.length !== 6 || b.length !== 6) return hexA;
+  const ar = parseInt(a.slice(0, 2), 16);
+  const ag = parseInt(a.slice(2, 4), 16);
+  const ab = parseInt(a.slice(4, 6), 16);
+  const br = parseInt(b.slice(0, 2), 16);
+  const bg = parseInt(b.slice(2, 4), 16);
+  const bb = parseInt(b.slice(4, 6), 16);
+  const rr = Math.round(ar + (br - ar) * t).toString(16).padStart(2, "0");
+  const rg = Math.round(ag + (bg - ag) * t).toString(16).padStart(2, "0");
+  const rb = Math.round(ab + (bb - ab) * t).toString(16).padStart(2, "0");
+  return `#${rr}${rg}${rb}`;
+}
+
+function getSwatchColor(body) {
+  const raw = PLANET_COLORS_DARK[body] || "#e5c578";
+  if (appState.visualMode !== "photon") return raw;
+  if (appState.signalTint === "mono") return "#e8eef6";
+  return blendHexUi("#eef3fa", raw, 0.42);
+}
+
+function applyThemeChrome() {
+  const isPhoton = appState.visualMode === "photon";
+  document.body.dataset.theme = isPhoton ? "photon" : "archival";
+  if (el.themeColorMeta) {
+    el.themeColorMeta.setAttribute("content", isPhoton ? "#020305" : "#070b14");
+  }
+  for (const b of el.visualBtns) {
+    const active = b.dataset.visual === appState.visualMode;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-pressed", String(active));
+  }
+  for (const b of el.tintBtns) {
+    const active = b.dataset.tint === appState.signalTint;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-pressed", String(active));
+  }
+  if (el.tintOptionRow) el.tintOptionRow.hidden = !isPhoton;
+  if (el.noiseOptionRow) el.noiseOptionRow.hidden = !isPhoton;
+  if (el.toggleNoise) el.toggleNoise.checked = appState.motionNoise;
+  sceneApi.setVisualOptions({
+    visualMode: appState.visualMode,
+    signalTint: appState.signalTint,
+    motionNoise: appState.motionNoise,
+  });
+  renderBodyToggles();
+}
+
+function buildCurrentBlenderPayload() {
+  const profile = appState.profiles.find((p) => p.id === appState.activeProfileId) || null;
+  return buildBlenderExportPayload({
+    profile,
+    natalChart: appState.natalChart,
+    scope: appState.scope,
+    nodeMode: appState.nodeMode,
+    sampledTracks: appState.sampledTracks
+      ? {
+          scope: appState.scope,
+          jdStart: appState.jdStart,
+          jdEnd: appState.jdEnd,
+          tracks: appState.sampledTracks,
+        }
+      : null,
+    returns: appState.returns,
+    stations: appState.stations,
+    focusJdUtc: appState.focusJdUtc,
+    activeAspects: appState.activeAspects,
+    aspectMode: appState.chordMode,
+  });
+}
+
+function downloadBlenderJson() {
+  if (!appState.natalChart || !appState.sampledTracks) {
+    setStatus("Wait for ephemeris sampling");
+    return;
+  }
+  const payload = buildCurrentBlenderPayload();
+  const safeProfile = String(payload.profile?.id || "chart")
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "_");
+  const filename = `pathfindr_waveform_blender_v1_${safeProfile}_${payload.scope}.json`;
+  const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setStatus(`Exported ${filename}`);
+  setTimeout(() => {
+    if (el.statusBanner.textContent === `Exported ${filename}`) setStatus("");
+  }, 2400);
 }
 
 function renderBodyToggles() {
@@ -525,7 +634,7 @@ function renderBodyToggles() {
     btn.type = "button";
     btn.className = `body-toggle${on ? " is-on" : ""}`;
     btn.setAttribute("aria-pressed", String(on));
-    const col = PLANET_COLORS_DARK[body] || "#e5c578";
+    const col = getSwatchColor(body);
     const glyph = PLANET_GLYPHS[body] || "";
     btn.innerHTML = `<span class="body-swatch" style="background:${col}"></span><span>${glyph} ${body}</span>`;
     btn.addEventListener("click", () => {
@@ -923,7 +1032,7 @@ function drawAudioScope() {
   if (samples && ctx) {
     ctx.clearRect(0, 0, c.width, c.height);
     ctx.beginPath();
-    ctx.strokeStyle = "#6ce8ff";
+    ctx.strokeStyle = appState.visualMode === "photon" ? "#d6e9f5" : "#6ce8ff";
     ctx.lineWidth = 1.25;
     for (let i = 0; i < samples.length; i++) {
       const x = (i / (samples.length - 1)) * c.width;
@@ -1029,6 +1138,35 @@ function bindEvents() {
 
   el.morphSlider.addEventListener("input", (e) => {
     setMorphUI(Number.parseFloat(e.target.value));
+  });
+
+  for (const btn of el.visualBtns) {
+    btn.addEventListener("click", () => {
+      const mode = btn.dataset.visual;
+      if (mode !== "photon" && mode !== "archival") return;
+      if (mode === appState.visualMode) return;
+      appState.visualMode = mode;
+      applyThemeChrome();
+    });
+  }
+
+  for (const btn of el.tintBtns) {
+    btn.addEventListener("click", () => {
+      const tint = btn.dataset.tint;
+      if (tint !== "tinted" && tint !== "mono") return;
+      if (tint === appState.signalTint) return;
+      appState.signalTint = tint;
+      applyThemeChrome();
+    });
+  }
+
+  el.toggleNoise?.addEventListener("change", (e) => {
+    appState.motionNoise = e.target.checked;
+    applyThemeChrome();
+  });
+
+  el.exportBlenderBtn?.addEventListener("click", () => {
+    downloadBlenderJson();
   });
 
   for (const btn of el.nodeBtns) {
@@ -1283,6 +1421,7 @@ function init() {
   populateProfileSelect();
   renderAuditDrawer();
   bindEvents();
+  applyThemeChrome();
   sceneApi.resize(el.stage.clientWidth, el.stage.clientHeight);
   setMorphUI(0, true);
   selectProfile(appState.activeProfileId);
@@ -1294,6 +1433,9 @@ function init() {
       scope: appState.scope,
       nodeMode: appState.nodeMode,
       chordMode: appState.chordMode,
+      visualMode: appState.visualMode,
+      signalTint: appState.signalTint,
+      motionNoise: appState.motionNoise,
       focusDate: jdToIsoDate(appState.focusJdUtc),
       returnCount: appState.returns.length,
       stationCount: appState.stations.length,
@@ -1302,6 +1444,23 @@ function init() {
     }),
     setMorph: (m, immediate = false) => setMorphUI(m, immediate),
     setScope: (s) => setScope(s),
+    setVisualMode: (mode) => {
+      if (mode === "photon" || mode === "archival") {
+        appState.visualMode = mode;
+        applyThemeChrome();
+      }
+    },
+    setSignalTint: (tint) => {
+      if (tint === "tinted" || tint === "mono") {
+        appState.signalTint = tint;
+        applyThemeChrome();
+      }
+    },
+    setMotionNoise: (on) => {
+      appState.motionNoise = Boolean(on);
+      applyThemeChrome();
+    },
+    buildBlenderExport: () => buildCurrentBlenderPayload(),
     setProfile: (id) => {
       el.personaSelect.value = id;
       selectProfile(id);

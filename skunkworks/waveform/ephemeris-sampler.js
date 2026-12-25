@@ -28,7 +28,19 @@ import {
 } from "../../heavens/src/ephemeris/compass-engine.js";
 import { SYNODIC_ORBITAL_FACTS } from "../../heavens/src/data/sky-events-catalog.js";
 import { CONSENSUS_ASPECTS } from "../../heavens/src/data/astro-consensus-matrix.js";
-import { signedWrap180 } from "./geometry-math.js";
+import {
+  signedWrap180,
+  CYLINDER_RADIUS,
+  CYLINDER_LENGTH,
+  getAnchorLonDeg,
+  jdToBaseX,
+  projectToCylinder,
+} from "./geometry-math.js";
+import {
+  PLANET_COLORS_DARK,
+  PLANET_GLYPHS,
+  ASPECT_TOKENS,
+} from "../../heavens/src/data/celestial-tokens.js";
 
 export const DAYS_PER_JULIAN_YEAR = 365.25;
 export const UNIX_EPOCH_JD = 2440587.5;
@@ -865,6 +877,317 @@ export function getPtolemaicAspectRatio(aspectName) {
   const d = toFiniteNumberOrNull(entry?.divisor);
   if (d === null || d < 1) return null;
   return d === 1 ? 1.0 : d / (d - 1);
+}
+
+const OUTER_PLANET_SET = new Set([
+  "Jupiter",
+  "Saturn",
+  "Uranus",
+  "Neptune",
+  "Pluto",
+]);
+
+function round6(val) {
+  const num = toFiniteNumberOrNull(val);
+  if (num === null) return null;
+  const r = Number(num.toFixed(6));
+  return r === 0 ? 0 : r;
+}
+
+function buildAngleExport(angleObj, timeUnknown) {
+  if (timeUnknown) return null;
+  const lon = toFiniteNumberOrNull(angleObj?.eclLonDeg);
+  if (lon === null) return null;
+  const norm = mod360(lon);
+  const parts = lonToTropicalSignParts(norm);
+  return {
+    lonDeg: round6(norm),
+    signName: angleObj?.name || getSignName(parts),
+    degFormatted: angleObj?.degFormatted || parts?.degFormatted || "",
+    house: Number.isInteger(angleObj?.house) ? angleObj.house : null,
+  };
+}
+
+/**
+ * Build a deterministic, Node-safe JSON payload matching schema
+ * `pathfindr_waveform_blender_v1` for Blender Geometry Nodes / Cycles import.
+ * Obeys Laws 1-4: zero null-to-zero coercion, strictly null angles & [] houses
+ * when `timeUnknown === true`, zero NaN/undefined coordinates.
+ */
+export function buildBlenderExportPayload({
+  profile = null,
+  natalChart = null,
+  scope = "decade",
+  nodeMode = "true",
+  sampledTracks = null,
+  returns = [],
+  stations = [],
+  focusJdUtc = null,
+  activeAspects = [],
+  aspectMode = "transit_natal",
+  anchorLonDeg = null,
+} = {}) {
+  const timeUnknown = natalChart?.timeUnknown === true || profile?.timeUnknown === true;
+  const anchor = toFiniteNumberOrNull(anchorLonDeg) ?? getAnchorLonDeg(natalChart);
+  const rawTracksMap =
+    sampledTracks && sampledTracks.tracks && typeof sampledTracks.tracks === "object"
+      ? sampledTracks.tracks
+      : sampledTracks && typeof sampledTracks === "object"
+        ? sampledTracks
+        : {};
+
+  let jdStart = toFiniteNumberOrNull(sampledTracks?.jdStart);
+  let jdEnd = toFiniteNumberOrNull(sampledTracks?.jdEnd);
+  if (jdStart === null || jdEnd === null) {
+    let minJd = Infinity;
+    let maxJd = -Infinity;
+    for (const tr of Object.values(rawTracksMap)) {
+      const arr = tr?.jdUtc;
+      if (!arr || !arr.length) continue;
+      const first = toFiniteNumberOrNull(arr[0]);
+      const last = toFiniteNumberOrNull(arr[arr.length - 1]);
+      if (first !== null && first < minJd) minJd = first;
+      if (last !== null && last > maxJd) maxJd = last;
+    }
+    if (jdStart === null && Number.isFinite(minJd)) jdStart = minJd;
+    if (jdEnd === null && Number.isFinite(maxJd)) jdEnd = maxJd;
+  }
+
+  const validStart = jdStart !== null ? jdStart : toFiniteNumberOrNull(natalChart?.timeState?.jdUtc);
+  const validEnd =
+    jdEnd !== null && validStart !== null && jdEnd > validStart
+      ? jdEnd
+      : validStart !== null
+        ? validStart + (scope === "year" ? DAYS_PER_JULIAN_YEAR : 90 * DAYS_PER_JULIAN_YEAR)
+        : null;
+  const span = validStart !== null && validEnd !== null && validEnd > validStart ? validEnd - validStart : null;
+  const focusJd = toFiniteNumberOrNull(focusJdUtc) ?? validStart;
+
+  const safeProfile = {
+    id: typeof profile?.id === "string" ? profile.id : "custom",
+    displayName:
+      typeof profile?.displayName === "string"
+        ? profile.displayName
+        : typeof profile?.firstName === "string"
+          ? profile.firstName
+          : "Chart",
+    dateStr: typeof profile?.dateStr === "string" ? profile.dateStr : "",
+    timeStr: timeUnknown ? null : typeof profile?.timeStr === "string" ? profile.timeStr : null,
+    latDeg: toFiniteNumberOrNull(profile?.latDeg),
+    lonDeg: toFiniteNumberOrNull(profile?.lonDeg),
+    timeUnknown,
+  };
+
+  const angles = timeUnknown
+    ? { asc: null, dsc: null, mc: null, ic: null, houses: [] }
+    : {
+        asc: buildAngleExport(natalChart?.risingSign, false),
+        dsc: buildAngleExport(natalChart?.descendantSign, false),
+        mc: buildAngleExport(natalChart?.mcSign, false),
+        ic: buildAngleExport(natalChart?.icSign, false),
+        houses: Array.isArray(natalChart?.houses)
+          ? natalChart.houses
+              .map((h) => {
+                const cusp = toFiniteNumberOrNull(h?.cuspLonDeg);
+                if (cusp === null) return null;
+                const norm = mod360(cusp);
+                return {
+                  house: Number.isInteger(h?.house) ? h.house : null,
+                  cuspLonDeg: round6(norm),
+                  signName: h?.sign || getSignName(lonToTropicalSignParts(norm)),
+                };
+              })
+              .filter(Boolean)
+          : [],
+      };
+
+  const natalPlacements = [];
+  const pushNatal = (name, rawLon, houseVal, isRetrograde, explicitSign = null, explicitDeg = null) => {
+    const lon = toFiniteNumberOrNull(rawLon);
+    if (lon === null || !name) return;
+    const norm = mod360(lon);
+    const parts = lonToTropicalSignParts(norm);
+    const pt = projectToCylinder(norm, 0, anchor, 0, 0);
+    natalPlacements.push({
+      name,
+      symbol: PLANET_GLYPHS[name] || "",
+      eclLonDeg: round6(norm),
+      signName: explicitSign || getSignName(parts),
+      degFormatted: explicitDeg || parts?.degFormatted || "",
+      house: timeUnknown ? null : Number.isInteger(houseVal) ? houseVal : null,
+      isRetrograde: isRetrograde === true,
+      colorHex: PLANET_COLORS_DARK[name] || "#e5c578",
+      xBase: 0,
+      y: round6(pt.y),
+      z: round6(pt.z),
+    });
+  };
+
+  if (natalChart && Array.isArray(natalChart.placements)) {
+    for (const p of natalChart.placements) {
+      pushNatal(p?.name, p?.eclLonDeg, p?.house, p?.isRetrograde, p?.sign || null, p?.degFormatted || null);
+    }
+  }
+  const nnSource = nodeMode === "mean" ? natalChart?.meanNorthNodeSign : natalChart?.northNodeSign;
+  const nnLon = toFiniteNumberOrNull(nnSource?.eclLonDeg);
+  if (nnLon !== null) {
+    pushNatal("North Node", nnLon, nnSource?.house, nodeMode === "mean", nnSource?.name || null, nnSource?.degFormatted || null);
+    const snLon = mod360(nnLon + 180);
+    const snParts = lonToTropicalSignParts(snLon);
+    const snHouse = !timeUnknown && Number.isInteger(nnSource?.house) ? ((nnSource.house + 5) % 12) + 1 : null;
+    pushNatal("South Node", snLon, snHouse, nodeMode === "mean", getSignName(snParts), snParts?.degFormatted || null);
+  }
+
+  const tracks = [];
+  if (validStart !== null && validEnd !== null && span !== null) {
+    for (const [bodyName, tr] of Object.entries(rawTracksMap)) {
+      const jdArr = tr?.jdUtc;
+      const lonArr = tr?.lonDeg;
+      const rxArr = tr?.isRx;
+      if (!jdArr || !lonArr || jdArr.length === 0) continue;
+      const count = Math.min(jdArr.length, lonArr.length);
+      const points = [];
+      for (let i = 0; i < count; i++) {
+        const jd = toFiniteNumberOrNull(jdArr[i]);
+        const lon = toFiniteNumberOrNull(lonArr[i]);
+        if (jd === null || lon === null) continue;
+        const normLon = mod360(lon);
+        const tNorm = (jd - validStart) / span;
+        const xBase = jdToBaseX(jd, validStart, validEnd, CYLINDER_LENGTH);
+        const pt = projectToCylinder(normLon, xBase, anchor, 1.0, 0.0);
+        const isRx = rxArr && rxArr[i] === 1 ? 1 : 0;
+        points.push([
+          round6(tNorm),
+          round6(jd),
+          round6(normLon),
+          round6(xBase),
+          round6(pt.y),
+          round6(pt.z),
+          isRx,
+        ]);
+      }
+      if (points.length > 0) {
+        tracks.push({
+          name: bodyName,
+          symbol: PLANET_GLYPHS[bodyName] || "",
+          colorHex: PLANET_COLORS_DARK[bodyName] || "#e5c578",
+          isOuter: OUTER_PLANET_SET.has(bodyName),
+          points,
+        });
+      }
+    }
+  }
+
+  const mappedReturns = (Array.isArray(returns) ? returns : [])
+    .map((r) => {
+      const jd = toFiniteNumberOrNull(r?.jdUtc);
+      const lon = toFiniteNumberOrNull(r?.lonDeg);
+      if (jd === null || lon === null || !r?.body) return null;
+      const xBase = span !== null ? jdToBaseX(jd, validStart, validEnd, CYLINDER_LENGTH) : 0;
+      const pt = projectToCylinder(lon, xBase, anchor, 1.0, 0.0);
+      return {
+        body: r.body,
+        dateIso: r.dateIso || jdToIsoDate(jd),
+        jdUtc: round6(jd),
+        lonDeg: round6(mod360(lon)),
+        natalLonDeg: round6(r.natalLonDeg),
+        orbDeg: round6(r.orbDeg),
+        isRetrograde: r.isRetrograde === true,
+        exact: r.exact === true,
+        graze: r.graze === true,
+        cycleIndex: Number.isInteger(r.cycleIndex) ? r.cycleIndex : null,
+        passIndex: Number.isInteger(r.passIndex) ? r.passIndex : null,
+        signName: r.signName || "",
+        degFormatted: r.degFormatted || "",
+        ageYears: round6(r.ageYears),
+        xBase: round6(xBase),
+        y: round6(pt.y),
+        z: round6(pt.z),
+      };
+    })
+    .filter(Boolean);
+
+  const mappedStations = (Array.isArray(stations) ? stations : [])
+    .map((st) => {
+      const jd = toFiniteNumberOrNull(st?.jdUtc);
+      const lon = toFiniteNumberOrNull(st?.lonDeg);
+      if (jd === null || lon === null || !st?.body) return null;
+      const xBase = span !== null ? jdToBaseX(jd, validStart, validEnd, CYLINDER_LENGTH) : 0;
+      const pt = projectToCylinder(lon, xBase, anchor, 1.0, 0.0);
+      return {
+        body: st.body,
+        direction: st.direction || "",
+        label: st.label || "",
+        jdUtc: round6(jd),
+        dateIso: st.dateIso || jdToIsoDate(jd),
+        lonDeg: round6(mod360(lon)),
+        signName: st.signName || "",
+        degFormatted: st.degFormatted || "",
+        xBase: round6(xBase),
+        y: round6(pt.y),
+        z: round6(pt.z),
+      };
+    })
+    .filter(Boolean);
+
+  const focusXBase = focusJd !== null && span !== null ? jdToBaseX(focusJd, validStart, validEnd, CYLINDER_LENGTH) : 0;
+  const activeAspectsAtFocus = (Array.isArray(activeAspects) ? activeAspects : [])
+    .map((a) => {
+      const lonA = toFiniteNumberOrNull(a?.lonA);
+      const lonB = toFiniteNumberOrNull(a?.lonB);
+      const orb = toFiniteNumberOrNull(a?.orbDeg);
+      if (lonA === null || lonB === null || orb === null || !a?.bodyA || !a?.bodyB) return null;
+      const pA = projectToCylinder(lonA, focusXBase, anchor, 1.0, 0.0);
+      const pB = projectToCylinder(lonB, focusXBase, anchor, 1.0, 0.0);
+      const aspName = a.aspectName || "";
+      return {
+        pA: a.bodyA,
+        pB: a.bodyB,
+        isNatalB: a.isNatalB === true,
+        aspectName: aspName,
+        aspectAngleDeg: toFiniteNumberOrNull(a.aspectAngleDeg),
+        symbol: a.symbol || ASPECT_TOKENS[aspName]?.glyph || "",
+        orbDeg: round6(orb),
+        maxOrb: round6(a.maxOrb),
+        fraction: a.fraction || null,
+        tone: a.tone || null,
+        colorHex: ASPECT_TOKENS[aspName]?.darkHex || "#e5c578",
+        isExact: orb <= 0.1,
+        lonA: round6(mod360(lonA)),
+        lonB: round6(mod360(lonB)),
+        xA: round6(focusXBase),
+        yA: round6(pA.y),
+        zA: round6(pA.z),
+        xB: round6(focusXBase),
+        yB: round6(pB.y),
+        zB: round6(pB.z),
+      };
+    })
+    .filter(Boolean);
+
+  return {
+    schema: "pathfindr_waveform_blender_v1",
+    profile: safeProfile,
+    scope: scope === "year" ? "year" : "decade",
+    nodeMode: nodeMode === "mean" ? "mean" : "true",
+    aspectMode: typeof aspectMode === "string" ? aspectMode : "transit_natal",
+    anchorLonDeg: round6(anchor),
+    timeUnknown,
+    jdStart: round6(validStart),
+    jdEnd: round6(validEnd),
+    focusJdUtc: round6(focusJd),
+    focusDateIso: focusJd !== null ? jdToIsoDate(focusJd) : "",
+    cylinder: {
+      radius: CYLINDER_RADIUS,
+      length: CYLINDER_LENGTH,
+    },
+    angles,
+    natalPlacements,
+    tracks,
+    returns: mappedReturns,
+    stations: mappedStations,
+    activeAspectsAtFocus,
+  };
 }
 
 /**
