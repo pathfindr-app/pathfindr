@@ -421,7 +421,10 @@ body {
   left: 0;
   top: -0.5px;
   height: 2px;
-  width: 0%;
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
   background: var(--scrub-grad);
   pointer-events: none;
 }
@@ -429,10 +432,11 @@ body {
 .scrub-thumb {
   position: absolute;
   top: 50%;
-  left: 0%;
+  left: 0;
   width: 10px;
   height: 10px;
-  transform: translate(-50%, -50%) rotate(45deg);
+  transform: translate3d(-50%, -50%, 0) rotate(45deg);
+  will-change: transform;
   background: var(--gold-bright);
   pointer-events: none;
 }

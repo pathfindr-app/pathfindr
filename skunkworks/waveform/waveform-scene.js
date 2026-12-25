@@ -211,7 +211,9 @@ const RIBBON_FRAG = /* glsl */ `
       float core = exp(-d * d * 11.0);
       float halo = exp(-d * d * 2.15) * 0.36;
       float edgeFade = 1.0 - smoothstep(1.15, 1.8, d);
-      float beadPulse = 0.64 + 0.36 * pow(0.5 + 0.5 * sin(vArcLen * 20.0), 4.0);
+      float bp = 0.5 + 0.5 * sin(vArcLen * 20.0);
+      float bp2 = bp * bp;
+      float beadPulse = 0.64 + 0.36 * (bp2 * bp2);
       vec3 nearCol = mix(uColor, vec3(1.0), core * 0.56);
       vec3 farCol = mix(uColor, uFarColor, 0.74);
       vec3 col = mix(farCol, nearCol, vFront);
@@ -310,7 +312,7 @@ const VORTEX_VERT = /* glsl */ `
 
     float radialFalloff = aLayer < 0.5 ? 1.0 : exp(-max(r - 2.35, 0.0) * 0.11);
     float distScale = clamp(16.0 / max(-mvPos.z, 2.0), 0.60, 1.90);
-    gl_PointSize = aSize * uPixelRatio * uSizeScale * distScale;
+    gl_PointSize = clamp(aSize * uPixelRatio * uSizeScale * distScale, 1.0, 24.0);
 
     vAlpha = aAlpha * twinkle * coilMask * labelNotch * radialFalloff * uPlaneOpacity;
     vLayer = aLayer;
@@ -450,7 +452,7 @@ const TRACK_BEADS_VERT = /* glsl */ `
 
     float basePx = mix(2.2, 8.6, front) * (1.0 + aSelected * 0.34) * uSizeScale;
     float distScale = clamp(16.0 / max(-mvPos.z, 2.5), 0.55, 1.65);
-    gl_PointSize = basePx * uPixelRatio * distScale;
+    gl_PointSize = clamp(basePx * uPixelRatio * distScale, 1.0, 28.0);
 
     vColor = col;
     vAlpha = mix(0.14, 0.96, front) * twinkle * uTrailOpacity * aDim * (1.0 + aSelected * 0.25);
@@ -491,7 +493,7 @@ const WAVE_BACKDROP_VERT = /* glsl */ `
     p.y += cos(uTime * 0.28 + aSeed * 27.0) * amp;
     vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mvPos;
-    gl_PointSize = (1.6 + aSeed * 1.4) * uPixelRatio;
+    gl_PointSize = clamp((1.6 + aSeed * 1.4) * uPixelRatio, 1.0, 12.0);
     float twinkle = 0.72 + 0.28 * sin(uTime * 0.9 + aSeed * 71.0) * uMotionNoise;
     vAlpha = uOpacity * twinkle;
   }
@@ -684,15 +686,53 @@ function buildRibbonGeometry(track, jdStart, jdEnd, anchorLonDeg) {
 }
 
 export function createWaveformScene(canvas, callbacks = {}) {
+  const isMobileDevice =
+    typeof navigator !== "undefined" &&
+    (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "") ||
+      (navigator.maxTouchPoints > 1 &&
+        typeof screen !== "undefined" &&
+        Math.min(screen.width || 9999, screen.height || 9999) <= 1024));
+
   const renderer = new THREE.WebGLRenderer({
     canvas,
-    antialias: true,
+    antialias: !isMobileDevice,
     alpha: true,
+    stencil: false,
+    preserveDrawingBuffer: false,
     powerPreference: "high-performance",
   });
-  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2.0);
+  const maxDprForTier = (tier) => {
+    const raw = (typeof window !== "undefined" && window.devicePixelRatio) || 1;
+    if (isMobileDevice) {
+      return Math.min(raw, tier <= 0 ? 1.25 : 1.5);
+    }
+    return Math.min(raw, tier <= 0 ? 1.25 : tier === 1 ? 1.5 : 2.0);
+  };
+  let qualityTier = isMobileDevice ? 1 : 2;
+  const pixelRatio = maxDprForTier(qualityTier);
   renderer.setPixelRatio(pixelRatio);
   renderer.setClearColor(0x000000, 0);
+
+  // Clean WebGL context loss/restore recovery for iOS WebKit & Android backgrounding.
+  const onContextLost = (e) => {
+    e.preventDefault();
+    state.contextLost = true;
+    state.lastRafNow = 0;
+    if (state.rafId !== null) {
+      cancelAnimationFrame(state.rafId);
+      state.rafId = null;
+      state.activeRafCount = Math.max(0, state.activeRafCount - 1);
+    }
+  };
+  const onContextRestored = () => {
+    state.contextLost = false;
+    state.needsWheelUpdate = true;
+    state.needsBeadsUpdate = true;
+    state.needsChordsUpdate = true;
+    scheduleRender();
+  };
+  canvas.addEventListener("webglcontextlost", onContextLost, false);
+  canvas.addEventListener("webglcontextrestored", onContextRestored, false);
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(28, 16 / 9, 0.2, 240);
@@ -1013,6 +1053,16 @@ export function createWaveformScene(canvas, callbacks = {}) {
   const sharedDiamondGeo = new THREE.OctahedronGeometry(0.068, 0);
   const sharedPinGeo = new THREE.OctahedronGeometry(0.052, 0);
   const sharedHitCylinderGeo = new THREE.CylinderGeometry(0.065, 0.065, 1.0, 6, 1, true);
+  const sharedPinInstMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.9,
+  });
+  const sharedDiamondInstMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.94,
+  });
   const sharedGeoSet = new Set([
     sharedBeadGeo,
     sharedHitGeo,
@@ -1020,8 +1070,97 @@ export function createWaveformScene(canvas, callbacks = {}) {
     sharedPinGeo,
     sharedHitCylinderGeo,
   ]);
-  const sharedMatSet = new Set([sharedHitMat]);
+  const sharedMatSet = new Set([sharedHitMat, sharedPinInstMat, sharedDiamondInstMat]);
   const glowTexCache = new Map();
+
+  // Scratch math objects reused across frames (zero GC allocations in tick).
+  const _tmpVecA = new THREE.Vector3();
+  const _tmpVecB = new THREE.Vector3();
+  const _tmpVecDir = new THREE.Vector3();
+  const _tmpUpY = new THREE.Vector3(0, 1, 0);
+  const _tmpQuat = new THREE.Quaternion();
+  const _tmpScale = new THREE.Vector3(1, 1, 1);
+  const _tmpMat4 = new THREE.Matrix4();
+  const _tmpCol = new THREE.Color();
+  const _tmpProj = new THREE.Vector3();
+  const _tmpRayNdc = new THREE.Vector2();
+
+  // Pre-allocated zero-allocation pool for live transit beads + glow sprites (0 allocs/frame).
+  const MAX_BEAD_POOL = 12;
+  const beadPool = [];
+  for (let i = 0; i < MAX_BEAD_POOL; i++) {
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const mesh = new THREE.Mesh(sharedBeadGeo, mat);
+    mesh.visible = false;
+    mesh.frustumCulled = false;
+    const glowMat = new THREE.SpriteMaterial({
+      map: null,
+      transparent: true,
+      opacity: 0.44,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const glow = new THREE.Sprite(glowMat);
+    glow.visible = false;
+    glow.frustumCulled = false;
+    beadGroup.add(mesh, glow);
+    beadPool.push({ mesh, mat, glow, glowMat, active: false, body: null, colorHex: "" });
+  }
+
+  // Pre-allocated single-draw-call aspect chords + conjunction halo pool + lazy hit-test pool.
+  const MAX_CHORDS = 14;
+  const chordPosArr = new Float32Array(MAX_CHORDS * 2 * 3);
+  const chordColArr = new Float32Array(MAX_CHORDS * 2 * 3);
+  const chordLineGeo = new THREE.BufferGeometry();
+  const chordPosAttr = new THREE.BufferAttribute(chordPosArr, 3);
+  chordPosAttr.setUsage(THREE.DynamicDrawUsage);
+  const chordColAttr = new THREE.BufferAttribute(chordColArr, 3);
+  chordColAttr.setUsage(THREE.DynamicDrawUsage);
+  chordLineGeo.setAttribute("position", chordPosAttr);
+  chordLineGeo.setAttribute("color", chordColAttr);
+  chordLineGeo.setDrawRange(0, 0);
+  chordLineGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), CYLINDER_LENGTH + CYLINDER_RADIUS + 2);
+  const chordLineMat = new THREE.LineBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.92,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const chordLineSegments = new THREE.LineSegments(chordLineGeo, chordLineMat);
+  chordLineSegments.frustumCulled = false;
+  chordLineSegments.renderOrder = 4;
+  chordGroup.add(chordLineSegments);
+
+  const conjHaloPool = [];
+  for (let i = 0; i < MAX_CHORDS; i++) {
+    const hMat = new THREE.SpriteMaterial({
+      map: null,
+      transparent: true,
+      opacity: 0.4,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const hSprite = new THREE.Sprite(hMat);
+    hSprite.visible = false;
+    hSprite.frustumCulled = false;
+    chordGroup.add(hSprite);
+    conjHaloPool.push({ sprite: hSprite, mat: hMat, colorHex: "" });
+  }
+
+  // Invisible hit-test meshes kept unrendered during frame draw and synced lazily on tap!
+  const chordHitGroup = new THREE.Group();
+  chordHitGroup.visible = false;
+  scene.add(chordHitGroup);
+  const chordHitPool = [];
+  for (let i = 0; i < MAX_CHORDS; i++) {
+    const hitCyl = new THREE.Mesh(sharedHitCylinderGeo, sharedHitMat);
+    hitCyl.visible = false;
+    const hitSphere = new THREE.Mesh(sharedHitGeo, sharedHitMat);
+    hitSphere.visible = false;
+    chordHitGroup.add(hitCyl, hitSphere);
+    chordHitPool.push({ hitCyl, hitSphere });
+  }
 
   function setsEqual(a, b) {
     if (a === b) return true;
@@ -1106,11 +1245,17 @@ export function createWaveformScene(canvas, callbacks = {}) {
     targetFocusX: 0,
     currentFocusX: 0,
     isPlaying: false,
+    audioActive: false,
     suspended: false,
+    contextLost: false,
     inTick: false,
     activeRafCount: 0,
     rafScheduledCount: 0,
     lastFrameMs: 0,
+    emaFrameMs: 16.6,
+    slowFrameStreak: 0,
+    qualityTier,
+    isMobile: isMobileDevice,
     rafId: null,
     needsRender: true,
     needsWheelUpdate: true,
@@ -1121,6 +1266,20 @@ export function createWaveformScene(canvas, callbacks = {}) {
     beadMap: new Map(),
     wheelLabelSprites: [],
     railLabelSprites: [],
+    natalDiamondMesh: null,
+    natalDiamondEntries: [],
+    returnPinMesh: null,
+    returnPinEntries: [],
+    returnHaloPoints: null,
+    returnHaloPosAttr: null,
+    returnHaloEntries: [],
+    lastPinAxialScale: -1,
+    lastPinStratifyKey: "",
+    lastAppliedMorph: -1,
+    lastAppliedFocusXBase: Number.NaN,
+    lastCamFov: -1,
+    lastCamAspect: -1,
+    activeChordCount: 0,
     frameCount: 0,
     lastPose: null,
   };
@@ -1198,30 +1357,55 @@ export function createWaveformScene(canvas, callbacks = {}) {
     }
   }
 
+  function applyQualityBudget() {
+    const isCompact = state.width <= 600;
+    const isShortLand = state.height <= 500;
+    const nextDpr = maxDprForTier(state.qualityTier);
+    if (Math.abs(nextDpr - state.pixelRatio) > 0.01) {
+      state.pixelRatio = nextDpr;
+      renderer.setPixelRatio(state.pixelRatio);
+      if (state.width > 0 && state.height > 0) {
+        renderer.setSize(state.width, state.height, false);
+      }
+      for (const entry of state.ribbonMap.values()) {
+        entry.uniforms.uResolution.value.set(state.width * state.pixelRatio, state.height * state.pixelRatio);
+        entry.uniforms.uPixelRatio.value = state.pixelRatio;
+      }
+    }
+
+    let vortexCount;
+    if (isMobileDevice || isCompact || isShortLand) {
+      vortexCount = state.qualityTier <= 0 ? 1800 : 3200;
+    } else {
+      vortexCount = state.qualityTier <= 0 ? 2800 : state.qualityTier === 1 ? 4400 : 6400;
+    }
+    photonVortexGeo.setDrawRange(0, Math.min(vortexCount, MAX_VORTEX_POINTS));
+    photonVortexUniforms.uPixelRatio.value = state.pixelRatio;
+    photonVortexUniforms.uSizeScale.value = state.width <= 480 || isShortLand ? 0.74 : isCompact ? 0.88 : 1.0;
+    photonBeadUniforms.uPixelRatio.value = state.pixelRatio;
+    photonBeadUniforms.uSizeScale.value = state.width <= 480 || isShortLand ? 0.64 : isCompact ? 0.84 : 1.0;
+    photonWaveUniforms.uPixelRatio.value = state.pixelRatio;
+  }
+
   function resize(width, height) {
     const w = Math.max(1, Math.round(width));
     const h = Math.max(1, Math.round(height));
     const wasCompact = state.width < 600;
     state.width = w;
     state.height = h;
-    state.pixelRatio = Math.min(window.devicePixelRatio || 1, 2.0);
+    state.pixelRatio = maxDprForTier(state.qualityTier);
     renderer.setPixelRatio(state.pixelRatio);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    state.lastCamAspect = camera.aspect;
+    state.lastCamFov = camera.fov;
 
     if (wasCompact !== (w < 600) && state.axisMeta) {
       rebuildAxisRails();
       rebuildPhotonTrackBeads();
     }
-    const isCompact = w <= 600;
-    const isShortLand = h <= 500;
-    photonVortexGeo.setDrawRange(0, isCompact || isShortLand ? 3800 : MAX_VORTEX_POINTS);
-    photonVortexUniforms.uPixelRatio.value = state.pixelRatio;
-    photonVortexUniforms.uSizeScale.value = w <= 480 || isShortLand ? 0.74 : isCompact ? 0.88 : 1.0;
-    photonBeadUniforms.uPixelRatio.value = state.pixelRatio;
-    photonBeadUniforms.uSizeScale.value = w <= 480 || isShortLand ? 0.64 : isCompact ? 0.84 : 1.0;
-    photonWaveUniforms.uPixelRatio.value = state.pixelRatio;
+    applyQualityBudget();
 
     for (const entry of state.ribbonMap.values()) {
       entry.uniforms.uResolution.value.set(w * state.pixelRatio, h * state.pixelRatio);
@@ -1343,6 +1527,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
         state.railLabelSprites.push(sp);
       }
     }
+    state.lastAppliedMorph = -1;
   }
 
   function rebuildNatalReferences() {
@@ -1603,34 +1788,49 @@ export function createWaveformScene(canvas, callbacks = {}) {
     }
 
     const relaxed = spreadWheelAngles(natalEntries, 11.0, 20);
+    state.natalDiamondMesh = null;
+    state.natalDiamondEntries = [];
 
-    for (const entry of relaxed) {
-      const exactP = projectToCylinder(entry.lonDeg, 0, state.anchorLonDeg, 0, 0);
-      const dm = new THREE.MeshBasicMaterial({
-        color: entry.color,
-        transparent: true,
-        opacity: isPhoton ? 0.94 : 0.9,
-      });
-      const diamond = new THREE.Mesh(sharedDiamondGeo, dm);
-      diamond.position.set(0, exactP.y, exactP.z);
-      diamond.userData = { pickType: "natal_body", body: entry.name, lonDeg: entry.lonDeg };
-      wheelGroup.add(diamond);
+    if (relaxed.length > 0) {
+      sharedDiamondInstMat.opacity = isPhoton ? 0.94 : 0.9;
+      const diamondInst = new THREE.InstancedMesh(sharedDiamondGeo, sharedDiamondInstMat, relaxed.length);
+      diamondInst.frustumCulled = false;
+      diamondInst.userData = { pickType: "natal_instanced" };
+      for (let i = 0; i < relaxed.length; i++) {
+        const entry = relaxed[i];
+        const exactP = projectToCylinder(entry.lonDeg, 0, state.anchorLonDeg, 0, 0);
+        _tmpMat4.makeTranslation(0, exactP.y, exactP.z);
+        diamondInst.setMatrixAt(i, _tmpMat4);
+        _tmpCol.set(entry.color);
+        diamondInst.setColorAt(i, _tmpCol);
+        state.natalDiamondEntries.push({
+          pickType: "natal_body",
+          body: entry.name,
+          lonDeg: entry.lonDeg,
+        });
 
-      const labelP = projectToCylinder(entry.labelLonDeg, 0, state.anchorLonDeg, 0, -0.34);
-      const glyph = PLANET_GLYPHS[entry.name] || entry.name.slice(0, 2);
-      const sp = makeTextSprite(glyph, {
-        fontSize: 44,
-        color: entry.color,
-        worldHeight: 0.24,
-        shadow: true,
-        shadowColor: shadowCol,
-        opacity: 0.94,
-      });
-      sp.position.set(0, labelP.y, labelP.z);
-      addWheelLabel(sp, 0.94);
+        const labelP = projectToCylinder(entry.labelLonDeg, 0, state.anchorLonDeg, 0, -0.34);
+        const glyph = PLANET_GLYPHS[entry.name] || entry.name.slice(0, 2);
+        const sp = makeTextSprite(glyph, {
+          fontSize: 44,
+          color: entry.color,
+          worldHeight: 0.24,
+          shadow: true,
+          shadowColor: shadowCol,
+          opacity: 0.94,
+        });
+        sp.position.set(0, labelP.y, labelP.z);
+        addWheelLabel(sp, 0.94);
+      }
+      diamondInst.instanceMatrix.needsUpdate = true;
+      if (diamondInst.instanceColor) diamondInst.instanceColor.needsUpdate = true;
+      diamondInst.computeBoundingSphere();
+      wheelGroup.add(diamondInst);
+      state.natalDiamondMesh = diamondInst;
     }
 
     state.needsWheelUpdate = false;
+    state.lastAppliedMorph = -1;
   }
 
   function rebuildPhotonTrackBeads() {
@@ -1792,8 +1992,19 @@ export function createWaveformScene(canvas, callbacks = {}) {
 
   function rebuildReturnPins() {
     disposeGroup(returnPinsGroup, sharedGeoSet, sharedMatSet);
+    state.returnPinMesh = null;
+    state.returnPinEntries = [];
+    state.returnHaloPoints = null;
+    state.returnHaloPosAttr = null;
+    state.returnHaloEntries = [];
+    state.lastPinAxialScale = -1;
+    state.lastPinStratifyKey = "";
+
     if (!state.returns || state.returns.length === 0) return;
     const isPhoton = state.visualMode === "photon";
+
+    const pinEntries = [];
+    const haloEntries = [];
 
     for (const ret of state.returns) {
       if (!state.visibleBodies.has(ret.body)) continue;
@@ -1803,48 +2014,129 @@ export function createWaveformScene(canvas, callbacks = {}) {
       const col = ret.isRetrograde ? (isPhoton ? PHOTON_RX_HEX : EMBER_HEX) : (isPhoton ? "#ffffff" : GOLD_BRIGHT_HEX);
       const isJupiterUnfocused =
         state.scope === "decade" && ret.body === "Jupiter" && state.selectedBody !== "Jupiter";
-      const pinOpacity = isJupiterUnfocused ? 0.42 : ret.exact ? 0.90 : 0.35;
-      const mat = new THREE.MeshBasicMaterial({
-        color: col,
-        transparent: true,
-        opacity: pinOpacity,
-      });
-      const pin = new THREE.Mesh(sharedPinGeo, mat);
-      pin.position.set(p.x, p.y, p.z);
-      pin.userData = {
-        pickType: "return_pin",
+      const dimScale = isJupiterUnfocused ? 0.52 : ret.exact ? 1.0 : 0.45;
+      pinEntries.push({
         ret,
         baseX: xBase,
         baseY: p.y,
         baseZ: p.z,
         body: ret.body,
-      };
-      returnPinsGroup.add(pin);
-
+        col,
+        dimScale,
+      });
       if (ret.exact && !isJupiterUnfocused) {
-        const halo = makeCachedGlowSprite(col, isPhoton ? 0.22 : 0.17, isPhoton ? 0.38 : 0.26);
-        halo.position.set(p.x, p.y, p.z);
-        halo.userData = { baseX: xBase, baseY: p.y, baseZ: p.z, body: ret.body };
-        returnPinsGroup.add(halo);
+        haloEntries.push({
+          baseX: xBase,
+          baseY: p.y,
+          baseZ: p.z,
+          body: ret.body,
+          col,
+        });
       }
+    }
+
+    if (pinEntries.length > 0) {
+      const inst = new THREE.InstancedMesh(sharedPinGeo, sharedPinInstMat, pinEntries.length);
+      inst.frustumCulled = false;
+      inst.userData = { pickType: "return_pin_instanced" };
+      for (let i = 0; i < pinEntries.length; i++) {
+        const e = pinEntries[i];
+        _tmpMat4.makeTranslation(e.baseX, e.baseY, e.baseZ);
+        inst.setMatrixAt(i, _tmpMat4);
+        _tmpCol.set(e.col).multiplyScalar(e.dimScale);
+        inst.setColorAt(i, _tmpCol);
+      }
+      inst.instanceMatrix.needsUpdate = true;
+      if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+      returnPinsGroup.add(inst);
+      state.returnPinMesh = inst;
+      state.returnPinEntries = pinEntries;
+    }
+
+    if (haloEntries.length > 0) {
+      const hPos = new Float32Array(haloEntries.length * 3);
+      const hCol = new Float32Array(haloEntries.length * 3);
+      for (let i = 0; i < haloEntries.length; i++) {
+        const e = haloEntries[i];
+        hPos[i * 3] = e.baseX;
+        hPos[i * 3 + 1] = e.baseY;
+        hPos[i * 3 + 2] = e.baseZ;
+        _tmpCol.set(e.col);
+        hCol[i * 3] = _tmpCol.r;
+        hCol[i * 3 + 1] = _tmpCol.g;
+        hCol[i * 3 + 2] = _tmpCol.b;
+      }
+      const hg = new THREE.BufferGeometry();
+      const hPosAttr = new THREE.BufferAttribute(hPos, 3);
+      hPosAttr.setUsage(THREE.DynamicDrawUsage);
+      hg.setAttribute("position", hPosAttr);
+      hg.setAttribute("color", new THREE.BufferAttribute(hCol, 3));
+      hg.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), CYLINDER_LENGTH + CYLINDER_RADIUS + 2);
+      const hm = new THREE.PointsMaterial({
+        map: getGlowTexture("#ffffff"),
+        size: isPhoton ? 0.24 : 0.19,
+        vertexColors: true,
+        transparent: true,
+        opacity: isPhoton ? 0.42 : 0.30,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        sizeAttenuation: true,
+      });
+      const pts = new THREE.Points(hg, hm);
+      pts.frustumCulled = false;
+      returnPinsGroup.add(pts);
+      state.returnHaloPoints = pts;
+      state.returnHaloPosAttr = hPosAttr;
+      state.returnHaloEntries = haloEntries;
     }
   }
 
-  function rebuildBeadsAndChords() {
-    disposeGroup(beadGroup, sharedGeoSet, sharedMatSet);
-    disposeGroup(chordGroup, sharedGeoSet, sharedMatSet);
-    state.beadMap.clear();
-    state.pickables = [];
+  function updateReturnPinTransforms(axialScale) {
+    const stratKey = state.showNestedRings ? `1:${state.currentMorph.toFixed(3)}` : "0";
+    if (
+      Math.abs(axialScale - state.lastPinAxialScale) < 1e-5 &&
+      stratKey === state.lastPinStratifyKey
+    ) {
+      return;
+    }
+    state.lastPinAxialScale = axialScale;
+    state.lastPinStratifyKey = stratKey;
 
+    if (state.returnPinMesh && state.returnPinEntries.length > 0) {
+      const entries = state.returnPinEntries;
+      for (let i = 0; i < entries.length; i++) {
+        const e = entries[i];
+        const s = getBodyStratifyScale(e.body);
+        _tmpMat4.makeTranslation(axialScale * e.baseX, e.baseY * s, e.baseZ * s);
+        state.returnPinMesh.setMatrixAt(i, _tmpMat4);
+      }
+      state.returnPinMesh.instanceMatrix.needsUpdate = true;
+    }
+    if (state.returnHaloPosAttr && state.returnHaloEntries.length > 0) {
+      const arr = state.returnHaloPosAttr.array;
+      const entries = state.returnHaloEntries;
+      for (let i = 0; i < entries.length; i++) {
+        const e = entries[i];
+        const s = getBodyStratifyScale(e.body);
+        arr[i * 3] = axialScale * e.baseX;
+        arr[i * 3 + 1] = e.baseY * s;
+        arr[i * 3 + 2] = e.baseZ * s;
+      }
+      state.returnHaloPosAttr.needsUpdate = true;
+    }
+  }
+
+  function updateBeadsAndChordsInPlace() {
+    state.beadMap.clear();
     const axialScale = computeAxialScale(state.currentMorph);
     const focusXBase = jdToBaseX(state.focusJdUtc, state.jdStart, state.jdEnd, CYLINDER_LENGTH);
     const focusX = axialScale * focusXBase;
     const isPhoton = state.visualMode === "photon";
 
-    // Live / focus beads on the Wheel ring.
-    const transitMap = new Map();
-
+    // Update persistent transit bead + glow sprite pool IN-PLACE (zero allocations / disposals!).
+    let poolIdx = 0;
     for (const body of state.visibleBodies) {
+      if (poolIdx >= MAX_BEAD_POOL) break;
       let lon = null;
       const track = state.sampledTracks?.[body];
       if (track) {
@@ -1854,7 +2146,6 @@ export function createWaveformScene(canvas, callbacks = {}) {
         lon = toFiniteNumberOrNull(natal?.eclLonDeg);
       }
       if (lon === null) continue;
-      transitMap.set(body, lon);
 
       const rOff = getBodyStratifyOffset(body);
       const p = projectToCylinder(lon, focusXBase, state.anchorLonDeg, state.currentMorph, rOff);
@@ -1862,100 +2153,151 @@ export function createWaveformScene(canvas, callbacks = {}) {
       const col = getBodyDisplayColor(body, isSelected);
       const coreCol = isPhoton ? blendHex(col, "#ffffff", isSelected ? 0.55 : 0.35) : col;
 
-      const mat = new THREE.MeshBasicMaterial({ color: coreCol });
-      const bead = new THREE.Mesh(sharedBeadGeo, mat);
-      bead.position.set(focusX, p.y, p.z);
-      if (isSelected) bead.scale.setScalar(1.38);
-      bead.userData = { pickType: "transit_body", body, lonDeg: lon };
-      beadGroup.add(bead);
-      state.beadMap.set(body, bead);
-      state.pickables.push(bead);
-
-      const glow = makeCachedGlowSprite(
-        col,
-        isSelected ? (isPhoton ? 0.44 : 0.36) : (isPhoton ? 0.27 : 0.22),
-        isSelected ? (isPhoton ? 0.70 : 0.62) : (isPhoton ? 0.44 : 0.34)
-      );
-      glow.position.set(focusX, p.y, p.z);
-      beadGroup.add(glow);
-    }
-
-    // Also include natal diamonds from wheelGroup in pickables so users can tap them.
-    for (const child of wheelGroup.children) {
-      if (child.userData?.pickType === "natal_body") {
-        state.pickables.push(child);
+      const slot = beadPool[poolIdx++];
+      slot.active = true;
+      slot.body = body;
+      slot.mesh.visible = true;
+      slot.mesh.position.set(focusX, p.y, p.z);
+      slot.mesh.scale.setScalar(isSelected ? 1.38 : 1.0);
+      slot.mesh.userData = { pickType: "transit_body", body, lonDeg: lon };
+      if (slot.colorHex !== coreCol + "|" + col + "|" + (isSelected ? "1" : "0") + "|" + (isPhoton ? "p" : "a")) {
+        slot.mat.color.set(coreCol);
+        slot.glowMat.map = getGlowTexture(col);
+        slot.glowMat.opacity = isSelected ? (isPhoton ? 0.70 : 0.62) : (isPhoton ? 0.44 : 0.34);
+        slot.glowMat.needsUpdate = true;
+        const gSize = isSelected ? (isPhoton ? 0.44 : 0.36) : (isPhoton ? 0.27 : 0.22);
+        slot.glow.scale.set(gSize, gSize, 1);
+        slot.colorHex = coreCol + "|" + col + "|" + (isSelected ? "1" : "0") + "|" + (isPhoton ? "p" : "a");
       }
+      slot.glow.visible = true;
+      slot.glow.position.set(focusX, p.y, p.z);
+      state.beadMap.set(body, slot.mesh);
     }
-    for (const child of returnPinsGroup.children) {
-      if (child.userData?.pickType === "return_pin") {
-        state.pickables.push(child);
-      }
+    for (let i = poolIdx; i < MAX_BEAD_POOL; i++) {
+      beadPool[i].active = false;
+      beadPool[i].mesh.visible = false;
+      beadPool[i].glow.visible = false;
     }
 
-    // True 3D aspect chords connecting exact positions at focusX.
-    if (state.chordMode !== "off" && Array.isArray(state.activeAspects)) {
-      const shown = state.activeAspects.slice(0, 14);
-      for (const asp of shown) {
-        const col = getAspectDisplayColor(asp.aspectName);
-        const rOffA = getBodyStratifyOffset(asp.bodyA);
-        const rOffB = asp.isNatalB ? 0.0 : getBodyStratifyOffset(asp.bodyB);
-        const pA = projectToCylinder(asp.lonA, focusXBase, state.anchorLonDeg, state.currentMorph, rOffA);
-        const pB = projectToCylinder(asp.lonB, focusXBase, state.anchorLonDeg, state.currentMorph, rOffB);
+    // Update single-draw-call aspect chords & conjunction halos IN-PLACE (zero allocations!).
+    chordLineMat.blending = isPhoton ? THREE.AdditiveBlending : THREE.NormalBlending;
+    let lineVertCount = 0;
+    let haloIdx = 0;
+    const shownCount =
+      state.chordMode !== "off" && Array.isArray(state.activeAspects)
+        ? Math.min(state.activeAspects.length, MAX_CHORDS)
+        : 0;
+    state.activeChordCount = shownCount;
 
-        const tightness = clamp(1.0 - asp.orbDeg / Math.max(asp.maxOrb || 8, 1), 0.25, 1.0);
+    for (let i = 0; i < shownCount; i++) {
+      const asp = state.activeAspects[i];
+      const rOffA = getBodyStratifyOffset(asp.bodyA);
+      const rOffB = asp.isNatalB ? 0.0 : getBodyStratifyOffset(asp.bodyB);
+      const pA = projectToCylinder(asp.lonA, focusXBase, state.anchorLonDeg, state.currentMorph, rOffA);
+      const pB = projectToCylinder(asp.lonB, focusXBase, state.anchorLonDeg, state.currentMorph, rOffB);
+      const tightness = clamp(1.0 - asp.orbDeg / Math.max(asp.maxOrb || 8, 1), 0.25, 1.0);
 
-        if (asp.aspectName === "Conjunction") {
-          const midY = (pA.y + pB.y) * 0.5;
-          const midZ = (pA.z + pB.z) * 0.5;
-          const haloCol = isPhoton ? "#ffffff" : GOLD_BRIGHT_HEX;
-          const halo = makeCachedGlowSprite(haloCol, 0.25 + tightness * 0.14, 0.26 + tightness * 0.28);
-          halo.position.set(focusX, midY, midZ);
-          chordGroup.add(halo);
-
-          const hit = new THREE.Mesh(sharedHitGeo, sharedHitMat);
-          hit.position.set(focusX, midY, midZ);
-          hit.userData = { pickType: "aspect", aspect: asp };
-          chordGroup.add(hit);
-          state.pickables.push(hit);
-        } else {
-          const vA = new THREE.Vector3(focusX, pA.y, pA.z);
-          const vB = new THREE.Vector3(focusX, pB.y, pB.z);
-          const g = new THREE.BufferGeometry().setFromPoints([vA, vB]);
-          const m = new THREE.LineBasicMaterial({
-            color: col,
-            transparent: true,
-            opacity: (isPhoton ? 0.24 : 0.28) + tightness * (isPhoton ? 0.62 : 0.56),
-          });
-          const line = new THREE.Line(g, m);
-          chordGroup.add(line);
-
-          // Full-length invisible shared cylinder hit mesh scaled per chord (zero GC churn).
-          const chordVec = new THREE.Vector3().subVectors(vB, vA);
-          const chordLen = chordVec.length();
-          if (chordLen > 0.05) {
-            const hitCyl = new THREE.Mesh(sharedHitCylinderGeo, sharedHitMat);
-            hitCyl.scale.set(1, chordLen, 1);
-            hitCyl.position.copy(vA).add(vB).multiplyScalar(0.5);
-            hitCyl.quaternion.setFromUnitVectors(
-              new THREE.Vector3(0, 1, 0),
-              chordVec.normalize()
-            );
-            hitCyl.userData = { pickType: "aspect", aspect: asp };
-            chordGroup.add(hitCyl);
-            state.pickables.push(hitCyl);
-          }
-
-          const hit = new THREE.Mesh(sharedHitGeo, sharedHitMat);
-          hit.position.copy(vA).add(vB).multiplyScalar(0.5);
-          hit.userData = { pickType: "aspect", aspect: asp };
-          chordGroup.add(hit);
-          state.pickables.push(hit);
+      if (asp.aspectName === "Conjunction") {
+        const midY = (pA.y + pB.y) * 0.5;
+        const midZ = (pA.z + pB.z) * 0.5;
+        const haloCol = isPhoton ? "#ffffff" : GOLD_BRIGHT_HEX;
+        const hSlot = conjHaloPool[haloIdx++];
+        if (hSlot.colorHex !== haloCol) {
+          hSlot.mat.map = getGlowTexture(haloCol);
+          hSlot.mat.needsUpdate = true;
+          hSlot.colorHex = haloCol;
         }
+        const hSize = 0.25 + tightness * 0.14;
+        hSlot.sprite.scale.set(hSize, hSize, 1);
+        hSlot.mat.opacity = 0.26 + tightness * 0.28;
+        hSlot.sprite.position.set(focusX, midY, midZ);
+        hSlot.sprite.visible = true;
+      } else {
+        const colHex = getAspectDisplayColor(asp.aspectName);
+        const alphaMul = (isPhoton ? 0.28 : 0.34) + tightness * (isPhoton ? 0.72 : 0.66);
+        _tmpCol.set(colHex).multiplyScalar(alphaMul);
+        const o = lineVertCount * 3;
+        chordPosArr[o] = focusX;
+        chordPosArr[o + 1] = pA.y;
+        chordPosArr[o + 2] = pA.z;
+        chordPosArr[o + 3] = focusX;
+        chordPosArr[o + 4] = pB.y;
+        chordPosArr[o + 5] = pB.z;
+        chordColArr[o] = _tmpCol.r;
+        chordColArr[o + 1] = _tmpCol.g;
+        chordColArr[o + 2] = _tmpCol.b;
+        chordColArr[o + 3] = _tmpCol.r;
+        chordColArr[o + 4] = _tmpCol.g;
+        chordColArr[o + 5] = _tmpCol.b;
+        lineVertCount += 2;
       }
+    }
+
+    for (let i = haloIdx; i < MAX_CHORDS; i++) {
+      conjHaloPool[i].sprite.visible = false;
+    }
+    chordLineGeo.setDrawRange(0, lineVertCount);
+    chordLineSegments.visible = lineVertCount > 0;
+    if (lineVertCount > 0) {
+      chordPosAttr.needsUpdate = true;
+      chordColAttr.needsUpdate = true;
     }
 
     state.needsBeadsUpdate = false;
     state.needsChordsUpdate = false;
+  }
+
+  function syncLazyChordHitMeshes() {
+    const axialScale = computeAxialScale(state.currentMorph);
+    const focusXBase = jdToBaseX(state.focusJdUtc, state.jdStart, state.jdEnd, CYLINDER_LENGTH);
+    const focusX = axialScale * focusXBase;
+    const shownCount =
+      state.chordMode !== "off" && Array.isArray(state.activeAspects)
+        ? Math.min(state.activeAspects.length, MAX_CHORDS)
+        : 0;
+    const activeHits = [];
+    for (let i = 0; i < MAX_CHORDS; i++) {
+      const slot = chordHitPool[i];
+      if (i >= shownCount) {
+        slot.hitCyl.visible = false;
+        slot.hitSphere.visible = false;
+        continue;
+      }
+      const asp = state.activeAspects[i];
+      const rOffA = getBodyStratifyOffset(asp.bodyA);
+      const rOffB = asp.isNatalB ? 0.0 : getBodyStratifyOffset(asp.bodyB);
+      const pA = projectToCylinder(asp.lonA, focusXBase, state.anchorLonDeg, state.currentMorph, rOffA);
+      const pB = projectToCylinder(asp.lonB, focusXBase, state.anchorLonDeg, state.currentMorph, rOffB);
+      _tmpVecA.set(focusX, pA.y, pA.z);
+      _tmpVecB.set(focusX, pB.y, pB.z);
+      const midX = focusX;
+      const midY = (pA.y + pB.y) * 0.5;
+      const midZ = (pA.z + pB.z) * 0.5;
+
+      slot.hitSphere.position.set(midX, midY, midZ);
+      slot.hitSphere.userData = { pickType: "aspect", aspect: asp };
+      slot.hitSphere.visible = true;
+      activeHits.push(slot.hitSphere);
+
+      if (asp.aspectName !== "Conjunction") {
+        _tmpVecDir.subVectors(_tmpVecB, _tmpVecA);
+        const len = _tmpVecDir.length();
+        if (len > 0.05) {
+          slot.hitCyl.scale.set(1, len, 1);
+          slot.hitCyl.position.set(midX, midY, midZ);
+          _tmpQuat.setFromUnitVectors(_tmpUpY, _tmpVecDir.divideScalar(len));
+          slot.hitCyl.quaternion.copy(_tmpQuat);
+          slot.hitCyl.userData = { pickType: "aspect", aspect: asp };
+          slot.hitCyl.visible = true;
+          activeHits.push(slot.hitCyl);
+        } else {
+          slot.hitCyl.visible = false;
+        }
+      } else {
+        slot.hitCyl.visible = false;
+      }
+    }
+    return activeHits;
   }
 
   function applyMorphTransforms() {
@@ -1966,56 +2308,61 @@ export function createWaveformScene(canvas, callbacks = {}) {
     const focusXBase = jdToBaseX(state.focusJdUtc, state.jdStart, state.jdEnd, CYLINDER_LENGTH);
     const focusX = axialScale * focusXBase;
 
+    const morphChanged = Math.abs(morph - state.lastAppliedMorph) > 1e-5;
+    const focusChanged = Math.abs(focusXBase - state.lastAppliedFocusXBase) > 1e-5;
+
     wheelGroup.position.set(focusX, 0, 0);
-    // Fade ALL wheel sprites smoothly: 1.0 in Wheel -> ~0.48 in Helix -> 0.0 by morph 0.84 (zero edge-on pileup in Wave).
-    let wheelLabelOpacity = 1.0;
-    if (morph <= 0.5) {
-      wheelLabelOpacity = 1.0 - (morph / 0.5) * 0.52;
-    } else if (morph < 0.84) {
-      const t = clamp((morph - 0.5) / 0.34, 0, 1);
-      wheelLabelOpacity = 0.48 * (1.0 - t * t * (3.0 - 2.0 * t));
-    } else {
-      wheelLabelOpacity = 0.0;
-    }
-    for (const sp of state.wheelLabelSprites) {
-      const op = (sp.userData.baseOpacity ?? 0.9) * wheelLabelOpacity;
-      sp.material.opacity = op;
-      sp.visible = op > 0.015;
-    }
+    if (morphChanged) {
+      // Fade ALL wheel sprites smoothly: 1.0 in Wheel -> ~0.48 in Helix -> 0.0 by morph 0.84 (zero edge-on pileup in Wave).
+      let wheelLabelOpacity = 1.0;
+      if (morph <= 0.5) {
+        wheelLabelOpacity = 1.0 - (morph / 0.5) * 0.52;
+      } else if (morph < 0.84) {
+        const t = clamp((morph - 0.5) / 0.34, 0, 1);
+        wheelLabelOpacity = 0.48 * (1.0 - t * t * (3.0 - 2.0 * t));
+      } else {
+        wheelLabelOpacity = 0.0;
+      }
+      for (const sp of state.wheelLabelSprites) {
+        const op = (sp.userData.baseOpacity ?? 0.9) * wheelLabelOpacity;
+        sp.material.opacity = op;
+        sp.visible = op > 0.015;
+      }
 
-    railGroup.scale.set(Math.max(axialScale, 0.0001), 1, 1);
-    railGroup.visible = morph > 0.03;
-    const railLabelFade = clamp((morph - 0.14) / 0.32, 0, 1);
-    for (const sp of state.railLabelSprites) {
-      const helixFade = sp.userData.hideInHelix ? smoothstepLocal(0.68, 0.88, morph) : 1.0;
-      const nearFocusWheelFade =
-        sp.userData.isYearTick && morph >= 0.25 && morph <= 0.72 && Math.abs(sp.userData.baseX - focusXBase) < 1.35
-          ? 0.28
-          : 1.0;
-      const op = (sp.userData.baseOpacity ?? 0.88) * railLabelFade * helixFade * nearFocusWheelFade;
-      sp.material.opacity = op;
-      sp.visible = op > 0.015;
-      // Undo parent X scale so text sprites never squash horizontally!
-      sp.scale.x = sp.userData.origScaleX ?? sp.scale.x;
-      if (sp.userData.origScaleX === undefined) sp.userData.origScaleX = sp.scale.x;
-      sp.scale.x = sp.userData.origScaleX / Math.max(axialScale, 0.05);
-      sp.position.x = sp.userData.baseX + (sp.userData.baseOffset || 0) / Math.max(axialScale, 0.1);
+      railGroup.scale.set(Math.max(axialScale, 0.0001), 1, 1);
+      railGroup.visible = morph > 0.03;
+      natalRefGroup.scale.set(Math.max(axialScale, 0.0001), 1, 1);
+      natalRefGroup.visible = morph > 0.08;
+      returnPinsGroup.visible = morph > 0.06;
     }
 
-    natalRefGroup.scale.set(Math.max(axialScale, 0.0001), 1, 1);
-    natalRefGroup.visible = morph > 0.08;
-
-    returnPinsGroup.visible = morph > 0.06;
-    for (const child of returnPinsGroup.children) {
-      if (child.userData?.baseX !== undefined) {
-        const s = getBodyStratifyScale(child.userData.body);
-        child.position.set(
-          axialScale * child.userData.baseX,
-          child.userData.baseY * s,
-          child.userData.baseZ * s
-        );
+    if (morphChanged || (focusChanged && morph >= 0.25 && morph <= 0.72)) {
+      const railLabelFade = clamp((morph - 0.14) / 0.32, 0, 1);
+      for (const sp of state.railLabelSprites) {
+        const helixFade = sp.userData.hideInHelix ? smoothstepLocal(0.68, 0.88, morph) : 1.0;
+        const nearFocusWheelFade =
+          sp.userData.isYearTick && morph >= 0.25 && morph <= 0.72 && Math.abs(sp.userData.baseX - focusXBase) < 1.35
+            ? 0.28
+            : 1.0;
+        const op = (sp.userData.baseOpacity ?? 0.88) * railLabelFade * helixFade * nearFocusWheelFade;
+        sp.material.opacity = op;
+        sp.visible = op > 0.015;
+        if (morphChanged) {
+          // Undo parent X scale so text sprites never squash horizontally!
+          sp.scale.x = sp.userData.origScaleX ?? sp.scale.x;
+          if (sp.userData.origScaleX === undefined) sp.userData.origScaleX = sp.scale.x;
+          sp.scale.x = sp.userData.origScaleX / Math.max(axialScale, 0.05);
+          sp.position.x = sp.userData.baseX + (sp.userData.baseOffset || 0) / Math.max(axialScale, 0.1);
+        }
       }
     }
+
+    if (returnPinsGroup.visible) {
+      updateReturnPinTransforms(axialScale);
+    }
+
+    state.lastAppliedMorph = morph;
+    state.lastAppliedFocusXBase = focusXBase;
 
     const isPhoton = state.visualMode === "photon";
     const noiseVal = state.motionNoise ? 1.0 : 0.0;
@@ -2123,27 +2470,48 @@ export function createWaveformScene(canvas, callbacks = {}) {
     const tgtY = pose.target.y + shiftWorldY;
     const tgtZ = pose.target.z;
 
-    camera.fov = pose.fovDeg;
-    camera.aspect = aspect;
     camera.position.set(tgtX + dirX * finalDist, tgtY + dirY * finalDist, tgtZ + dirZ * finalDist);
     camera.up.set(pose.up.x, pose.up.y, pose.up.z);
     camera.lookAt(tgtX, tgtY, tgtZ);
-    camera.updateProjectionMatrix();
+    if (Math.abs(pose.fovDeg - state.lastCamFov) > 1e-4 || Math.abs(aspect - state.lastCamAspect) > 1e-4) {
+      camera.fov = pose.fovDeg;
+      camera.aspect = aspect;
+      camera.updateProjectionMatrix();
+      state.lastCamFov = pose.fovDeg;
+      state.lastCamAspect = aspect;
+    }
     state.lastPose = pose;
   }
 
   function tick(now) {
     state.rafId = null;
     state.activeRafCount = Math.max(0, state.activeRafCount - 1);
-    if (state.suspended) return;
+    if (state.suspended || state.contextLost) return;
 
     state.inTick = true;
     let anyMoved = false;
     let ambientAnimating = false;
     try {
       const t0 = performance.now();
-      const dtSec = state.lastRafNow > 0 ? Math.min((now - state.lastRafNow) / 1000, 0.1) : 0;
+      const rawGapMs = state.lastRafNow > 0 ? now - state.lastRafNow : 16.6;
+      const dtSec = state.lastRafNow > 0 ? Math.min(rawGapMs / 1000, 0.1) : 0;
       state.lastRafNow = now;
+
+      // Adaptive thermal / mobile GPU frame-time governor (keeps iOS & Android silky).
+      if (rawGapMs > 4 && rawGapMs < 250 && (state.isPlaying || isAmbientAnimating())) {
+        state.emaFrameMs = state.emaFrameMs * 0.9 + rawGapMs * 0.1;
+        if (state.emaFrameMs > 24 && state.qualityTier > 0) {
+          state.slowFrameStreak += 1;
+          if (state.slowFrameStreak >= 20) {
+            state.qualityTier -= 1;
+            state.slowFrameStreak = 0;
+            applyQualityBudget();
+          }
+        } else {
+          state.slowFrameStreak = 0;
+        }
+      }
+
       ambientAnimating = isAmbientAnimating();
       if (ambientAnimating) {
         state.animTimeSec += dtSec;
@@ -2177,7 +2545,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
         rebuildWheel();
       }
       if (anyMoved || state.needsBeadsUpdate || state.needsChordsUpdate) {
-        rebuildBeadsAndChords();
+        updateBeadsAndChordsInPlace();
       }
 
       updateCamera();
@@ -2189,13 +2557,15 @@ export function createWaveformScene(canvas, callbacks = {}) {
       state.needsRender = false;
 
       if (typeof callbacks.onFrame === "function") {
+        const needMobAxes = state.width < 600 && state.currentMorph >= 0.72;
         callbacks.onFrame({
+          now,
           morph: state.currentMorph,
           width: state.width,
           height: state.height,
-          topY: projectWorldPointToCss(state.currentFocusX, CYLINDER_RADIUS, 0).y,
-          midY: projectWorldPointToCss(state.currentFocusX, 0, CYLINDER_RADIUS).y,
-          botY: projectWorldPointToCss(state.currentFocusX, -CYLINDER_RADIUS, 0).y,
+          topY: needMobAxes ? projectWorldPointToCss(state.currentFocusX, CYLINDER_RADIUS, 0).y : 0,
+          midY: needMobAxes ? projectWorldPointToCss(state.currentFocusX, 0, CYLINDER_RADIUS).y : 0,
+          botY: needMobAxes ? projectWorldPointToCss(state.currentFocusX, -CYLINDER_RADIUS, 0).y : 0,
           axisMeta: state.axisMeta,
         });
       }
@@ -2205,8 +2575,9 @@ export function createWaveformScene(canvas, callbacks = {}) {
 
     if (
       !state.suspended &&
+      !state.contextLost &&
       state.rafId === null &&
-      (anyMoved || state.isPlaying || ambientAnimating || state.needsRender)
+      (anyMoved || state.isPlaying || ambientAnimating || state.audioActive || state.needsRender)
     ) {
       state.activeRafCount += 1;
       state.rafScheduledCount += 1;
@@ -2379,12 +2750,23 @@ export function createWaveformScene(canvas, callbacks = {}) {
     state.isPlaying = Boolean(playing);
     if (state.isPlaying) {
       scheduleRender();
-    } else if (!state.needsRender && !isAmbientAnimating() && state.rafId !== null) {
+    } else if (!state.needsRender && !isAmbientAnimating() && !state.audioActive && state.rafId !== null) {
       cancelAnimationFrame(state.rafId);
       state.rafId = null;
       state.activeRafCount = Math.max(0, state.activeRafCount - 1);
-    } else if (!state.suspended && isAmbientAnimating()) {
+    } else if (!state.suspended && (isAmbientAnimating() || state.audioActive)) {
       scheduleRender();
+    }
+  }
+
+  function setAudioActive(active) {
+    state.audioActive = Boolean(active);
+    if (state.audioActive) {
+      scheduleRender();
+    } else if (!state.needsRender && !state.isPlaying && !isAmbientAnimating() && state.rafId !== null) {
+      cancelAnimationFrame(state.rafId);
+      state.rafId = null;
+      state.activeRafCount = Math.max(0, state.activeRafCount - 1);
     }
   }
 
@@ -2407,18 +2789,43 @@ export function createWaveformScene(canvas, callbacks = {}) {
     if (rect.width <= 0 || rect.height <= 0) return null;
     const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
     const ndcY = -((clientY - rect.top) / rect.height) * 2 + 1;
-    raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), camera);
-    const hits = raycaster.intersectObjects(state.pickables, false);
+    _tmpRayNdc.set(ndcX, ndcY);
+    raycaster.setFromCamera(_tmpRayNdc, camera);
+
+    const targets = [];
+    for (let i = 0; i < MAX_BEAD_POOL; i++) {
+      if (beadPool[i].active) targets.push(beadPool[i].mesh);
+    }
+    if (state.natalDiamondMesh) targets.push(state.natalDiamondMesh);
+    if (state.returnPinMesh && returnPinsGroup.visible) targets.push(state.returnPinMesh);
+
+    const chordHits = syncLazyChordHitMeshes();
+    chordHitGroup.visible = true;
+    chordHitGroup.updateMatrixWorld(true);
+    for (let i = 0; i < chordHits.length; i++) targets.push(chordHits[i]);
+
+    const hits = raycaster.intersectObjects(targets, false);
+    chordHitGroup.visible = false;
     if (hits.length === 0) return null;
-    return hits[0].object.userData || null;
+
+    const hit = hits[0];
+    const ud = hit.object.userData || null;
+    if (ud?.pickType === "natal_instanced" && Number.isInteger(hit.instanceId)) {
+      return state.natalDiamondEntries[hit.instanceId] || null;
+    }
+    if (ud?.pickType === "return_pin_instanced" && Number.isInteger(hit.instanceId)) {
+      const entry = state.returnPinEntries[hit.instanceId];
+      return entry ? { pickType: "return_pin", ret: entry.ret } : null;
+    }
+    return ud;
   }
 
   function projectWorldPointToCss(x, y, z) {
-    const v = new THREE.Vector3(x, y, z).project(camera);
+    _tmpProj.set(x, y, z).project(camera);
     return {
-      x: (v.x * 0.5 + 0.5) * state.width,
-      y: (-v.y * 0.5 + 0.5) * state.height,
-      z: v.z,
+      x: (_tmpProj.x * 0.5 + 0.5) * state.width,
+      y: (-_tmpProj.y * 0.5 + 0.5) * state.height,
+      z: _tmpProj.z,
     };
   }
 
@@ -2461,10 +2868,15 @@ export function createWaveformScene(canvas, callbacks = {}) {
       chordCount: state.activeAspects.length,
       returnPinCount: state.returns.length,
       isPlaying: state.isPlaying,
+      audioActive: state.audioActive,
       activeRafCount: state.activeRafCount,
       rafScheduledCount: state.rafScheduledCount,
       animTimeSec: state.animTimeSec,
       lastFrameMs: state.lastFrameMs,
+      emaFrameMs: state.emaFrameMs,
+      avgFps: state.emaFrameMs > 0 ? +(1000 / state.emaFrameMs).toFixed(1) : 60,
+      qualityTier: state.qualityTier,
+      isMobile: state.isMobile,
       frameCount: state.frameCount,
       projectedBoundsCss: { minX, maxX, minY, maxY },
       axisMeta: state.axisMeta,
@@ -2479,6 +2891,8 @@ export function createWaveformScene(canvas, callbacks = {}) {
       state.rafId = null;
       state.activeRafCount = Math.max(0, state.activeRafCount - 1);
     }
+    canvas.removeEventListener("webglcontextlost", onContextLost, false);
+    canvas.removeEventListener("webglcontextrestored", onContextRestored, false);
     disposeGroup(dustGroup);
     disposeGroup(photonGroup);
     disposeGroup(railGroup);
@@ -2487,6 +2901,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
     disposeGroup(returnPinsGroup, sharedGeoSet, sharedMatSet);
     disposeGroup(wheelGroup, sharedGeoSet, sharedMatSet);
     disposeGroup(chordGroup, sharedGeoSet, sharedMatSet);
+    disposeGroup(chordHitGroup, sharedGeoSet, sharedMatSet);
     disposeGroup(beadGroup, sharedGeoSet, sharedMatSet);
     for (const g of sharedGeoSet) g.dispose();
     for (const m of sharedMatSet) m.dispose();
@@ -2517,6 +2932,7 @@ export function createWaveformScene(canvas, callbacks = {}) {
     panFocusX,
     resetView,
     setPlaying,
+    setAudioActive,
     setSuspended,
     pickAtClientPoint,
     getDebugState,

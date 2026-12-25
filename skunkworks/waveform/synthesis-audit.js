@@ -44,7 +44,7 @@ export const SYNTHESIS_ENGINE_AUDIT = Object.freeze([
     status: "Separate pipeline",
     findings: [
       "Attaches a single MediaElementSource with fftSize 2048 for soundtrack reactivity only.",
-      "Isolated from Heavens procedural Web Audio cues in sound-engine.js.",
+      "Isolated from Pathfindr Astro Tool procedural Web Audio cues in sound-engine.js.",
       "Guards visibilitychange and prefers-reduced-motion cleanly.",
     ],
   }),

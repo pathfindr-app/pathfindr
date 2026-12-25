@@ -1,7 +1,10 @@
 /**
  * Optional, muted-by-default Web Audio harmonic engine using Cousto orbital octaves
  * and Ptolemaic superparticular aspect ratios (`d / (d - 1)` from `CONSENSUS_ASPECTS`).
- * Provides live `AnalyserNode` (`fftSize: 512`) time-domain samples only when enabled.
+ *
+ * Uses a zero-allocation persistent 2-voice synth graph (root + harmonic interval)
+ * so playback and scrubbing glide smoothly via AudioParam `setTargetAtTime` with
+ * zero oscillator churn, zero GC pauses, and rock-solid iOS WebKit & Android support.
  */
 
 import {
@@ -9,16 +12,31 @@ import {
   getPtolemaicAspectRatio,
 } from "./ephemeris-sampler.js";
 
+const SILENT_GAIN = 0.0001;
+const MASTER_LEVEL = 0.28;
+const ROOT_LEVEL = 0.24;
+const HARM_RATIO_LEVEL = 0.16;
+const HARM_UNISON_LEVEL = 0.14;
+
 export function createWaveformSonification() {
   const coustoTable = computeCoustoFrequencies();
   let ctx = null;
   let masterGain = null;
   let analyser = null;
   let scopeData = null;
-  let activeOscs = [];
+  let voices = null;
   let enabled = false;
   let currentAspect = null;
   let currentBaseBody = "Saturn";
+  let suspendTimer = null;
+  let unlocked = false;
+
+  function clearSuspendTimer() {
+    if (suspendTimer !== null) {
+      clearTimeout(suspendTimer);
+      suspendTimer = null;
+    }
+  }
 
   function ensureContext() {
     if (ctx) return ctx;
@@ -27,15 +45,65 @@ export function createWaveformSonification() {
         ? window.AudioContext || window.webkitAudioContext
         : null;
     if (!Ctor) return null;
-    ctx = new Ctor();
+
+    try {
+      ctx = new Ctor({ latencyHint: "interactive" });
+    } catch {
+      ctx = new Ctor();
+    }
+
+    const now = ctx.currentTime;
     masterGain = ctx.createGain();
-    masterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    masterGain.gain.setValueAtTime(SILENT_GAIN, now);
+
     analyser = ctx.createAnalyser();
-    analyser.fftSize = 512;
-    analyser.smoothingTimeConstant = 0.72;
+    analyser.fftSize = 256;
+    analyser.smoothingTimeConstant = 0.76;
     scopeData = new Uint8Array(analyser.fftSize);
+
     masterGain.connect(analyser);
     analyser.connect(ctx.destination);
+
+    // Persistent 2-voice synth pool created ONCE: zero node creation/disposal during Play.
+    const baseFreq = coustoTable[currentBaseBody]?.freqHz ?? coustoTable.Saturn?.freqHz ?? 147.85;
+
+    const rootOsc = ctx.createOscillator();
+    const rootFilter = ctx.createBiquadFilter();
+    const rootGain = ctx.createGain();
+    rootOsc.type = "sine";
+    rootOsc.frequency.setValueAtTime(baseFreq, now);
+    rootFilter.type = "lowpass";
+    rootFilter.frequency.setValueAtTime(1400, now);
+    rootGain.gain.setValueAtTime(ROOT_LEVEL, now);
+    rootOsc.connect(rootFilter);
+    rootFilter.connect(rootGain);
+    rootGain.connect(masterGain);
+
+    const harmOsc = ctx.createOscillator();
+    const harmFilter = ctx.createBiquadFilter();
+    const harmGain = ctx.createGain();
+    harmOsc.type = "triangle";
+    harmOsc.frequency.setValueAtTime(baseFreq * 1.5, now);
+    harmFilter.type = "lowpass";
+    harmFilter.frequency.setValueAtTime(860, now);
+    harmGain.gain.setValueAtTime(SILENT_GAIN, now);
+    harmOsc.connect(harmFilter);
+    harmFilter.connect(harmGain);
+    harmGain.connect(masterGain);
+
+    rootOsc.start(now);
+    harmOsc.start(now);
+
+    voices = {
+      rootOsc,
+      rootFilter,
+      rootGain,
+      harmOsc,
+      harmFilter,
+      harmGain,
+      harmType: "triangle",
+    };
+
     return ctx;
   }
 
@@ -43,101 +111,102 @@ export function createWaveformSonification() {
     const audioCtx = ensureContext();
     if (!audioCtx) return false;
     try {
-      if (audioCtx.state === "suspended") {
+      if (audioCtx.state === "suspended" || audioCtx.state === "interrupted") {
         audioCtx.resume().catch(() => {});
       }
-      // iOS WebKit synchronous silent buffer prime inside the user gesture handler.
-      const buf = audioCtx.createBuffer(1, 1, 22050);
-      const src = audioCtx.createBufferSource();
-      src.buffer = buf;
-      src.connect(audioCtx.destination);
-      src.start(0);
+      if (!unlocked) {
+        // iOS WebKit & Android Chrome synchronous 1-sample silent prime inside user gesture.
+        const buf = audioCtx.createBuffer(1, 1, audioCtx.sampleRate || 22050);
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        src.connect(audioCtx.destination);
+        src.start(0);
+        unlocked = true;
+      }
     } catch {
       // Headless or restricted context; fail softly without throwing.
     }
     return true;
   }
 
-  function stopVoices(fast = false) {
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const tau = fast ? 0.015 : 0.04;
-    const stopDelay = fast ? 0.04 : 0.14;
-    const toStop = activeOscs;
-    activeOscs = [];
-    for (const voice of toStop) {
-      try {
-        voice.gain.gain.cancelScheduledValues(now);
-        voice.gain.gain.setTargetAtTime(0.0001, now, tau);
-        voice.osc.stop(now + stopDelay);
-        const cleanupMs = Math.ceil((stopDelay + 0.05) * 1000);
-        setTimeout(() => {
-          try {
-            voice.osc.disconnect();
-            voice.filter.disconnect();
-            voice.gain.disconnect();
-          } catch {
-            // Already disconnected.
-          }
-        }, cleanupMs);
-      } catch {
-        // Already stopped.
-      }
-    }
-  }
-
-  function startVoices(baseBody, aspectName) {
-    if (!enabled || !ctx || !masterGain) return;
-    stopVoices();
+  function applyVoiceTargets(baseBody, aspectName, immediate = false) {
+    if (!ctx || !voices || !masterGain) return;
     const baseFreq = coustoTable[baseBody]?.freqHz ?? coustoTable.Saturn?.freqHz ?? 147.85;
     const ratio = aspectName ? getPtolemaicAspectRatio(aspectName) : null;
     const now = ctx.currentTime;
+    const freqTau = immediate ? 0.015 : 0.065;
+    const gainTau = immediate ? 0.02 : 0.075;
 
-    const specs = [{ freq: baseFreq, amp: 0.24, type: "sine" }];
-    if (ratio !== null && ratio > 1.0) {
-      specs.push({ freq: baseFreq * ratio, amp: 0.16, type: "triangle" });
-    } else if (ratio === 1.0) {
-      // Conjunction unison shimmer (gentle 0.8 Hz acoustic beat).
-      specs.push({ freq: baseFreq + 0.8, amp: 0.14, type: "sine" });
+    try {
+      voices.rootOsc.frequency.setTargetAtTime(baseFreq, now, freqTau);
+      voices.rootGain.gain.setTargetAtTime(ROOT_LEVEL, now, gainTau);
+
+      if (ratio !== null && ratio > 1.0) {
+        if (voices.harmType !== "triangle") {
+          voices.harmOsc.type = "triangle";
+          voices.harmFilter.frequency.setTargetAtTime(860, now, 0.04);
+          voices.harmType = "triangle";
+        }
+        voices.harmOsc.frequency.setTargetAtTime(baseFreq * ratio, now, freqTau);
+        voices.harmGain.gain.setTargetAtTime(HARM_RATIO_LEVEL, now, gainTau);
+      } else if (ratio === 1.0) {
+        // Conjunction unison shimmer (gentle 0.8 Hz acoustic beat).
+        if (voices.harmType !== "sine") {
+          voices.harmOsc.type = "sine";
+          voices.harmFilter.frequency.setTargetAtTime(1400, now, 0.04);
+          voices.harmType = "sine";
+        }
+        voices.harmOsc.frequency.setTargetAtTime(baseFreq + 0.8, now, freqTau);
+        voices.harmGain.gain.setTargetAtTime(HARM_UNISON_LEVEL, now, gainTau);
+      } else {
+        voices.harmGain.gain.setTargetAtTime(SILENT_GAIN, now, gainTau);
+      }
+
+      if (enabled) {
+        masterGain.gain.setTargetAtTime(MASTER_LEVEL, now, immediate ? 0.03 : 0.07);
+      }
+    } catch {
+      // Ignore AudioParam errors during context teardown.
     }
+  }
 
-    for (const s of specs) {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      const lp = ctx.createBiquadFilter();
-      osc.type = s.type;
-      osc.frequency.setValueAtTime(s.freq, now);
-      lp.type = "lowpass";
-      lp.frequency.setValueAtTime(s.type === "triangle" ? 900 : 1400, now);
-      g.gain.setValueAtTime(0.0001, now);
-      g.gain.setTargetAtTime(s.amp, now, 0.08);
-      osc.connect(lp);
-      lp.connect(g);
-      g.connect(masterGain);
-      osc.start(now);
-      activeOscs.push({ osc, gain: g, filter: lp });
+  function ensureResumed() {
+    if (!enabled || !ctx) return;
+    if (ctx.state === "suspended" || ctx.state === "interrupted") {
+      try {
+        ctx.resume().catch(() => {});
+      } catch {
+        // Ignore resume errors outside gesture.
+      }
     }
-
-    masterGain.gain.cancelScheduledValues(now);
-    masterGain.gain.setTargetAtTime(0.28, now, 0.08);
   }
 
   function setEnabled(next) {
     const flag = Boolean(next);
-    if (flag === enabled) return enabled;
+    if (flag === enabled) {
+      if (enabled) ensureResumed();
+      return enabled;
+    }
     enabled = flag;
+    clearSuspendTimer();
+
     if (enabled) {
       unlockSync();
-      startVoices(currentBaseBody, currentAspect);
-    } else {
-      stopVoices(true);
-      if (ctx && masterGain) {
-        masterGain.gain.cancelScheduledValues(ctx.currentTime);
-        masterGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.015);
+      applyVoiceTargets(currentBaseBody, currentAspect, true);
+    } else if (ctx && masterGain) {
+      const now = ctx.currentTime;
+      try {
+        masterGain.gain.cancelScheduledValues(now);
+        masterGain.gain.setTargetAtTime(SILENT_GAIN, now, 0.015);
+      } catch {
+        // Ignore if closing.
       }
-      if (ctx && ctx.state === "running") {
-        ctx.suspend().catch(() => {});
-      }
+      suspendTimer = setTimeout(() => {
+        suspendTimer = null;
+        if (!enabled && ctx && ctx.state === "running") {
+          ctx.suspend().catch(() => {});
+        }
+      }, 65);
     }
     return enabled;
   }
@@ -149,23 +218,33 @@ export function createWaveformSonification() {
     currentBaseBody = nextBody;
     currentAspect = nextAspect;
     if (enabled && changed) {
-      startVoices(currentBaseBody, currentAspect);
+      applyVoiceTargets(currentBaseBody, currentAspect, false);
     }
   }
 
   function handleVisibilityChange(hidden) {
     if (!ctx) return;
+    clearSuspendTimer();
     if (hidden) {
-      stopVoices(true);
-      if (ctx.state === "running") ctx.suspend().catch(() => {});
+      if (masterGain) {
+        try {
+          masterGain.gain.cancelScheduledValues(ctx.currentTime);
+          masterGain.gain.setTargetAtTime(SILENT_GAIN, ctx.currentTime, 0.012);
+        } catch {
+          // Ignore.
+        }
+      }
+      if (ctx.state === "running") {
+        ctx.suspend().catch(() => {});
+      }
     } else if (enabled) {
       ctx.resume().catch(() => {});
-      startVoices(currentBaseBody, currentAspect);
+      applyVoiceTargets(currentBaseBody, currentAspect, true);
     }
   }
 
   function getWaveformSamples() {
-    if (!enabled || !analyser || !scopeData) return null;
+    if (!enabled || !analyser || !scopeData || !ctx || ctx.state !== "running") return null;
     analyser.getByteTimeDomainData(scopeData);
     return scopeData;
   }
@@ -176,16 +255,36 @@ export function createWaveformSonification() {
 
   function dispose() {
     enabled = false;
-    stopVoices();
+    clearSuspendTimer();
+    if (voices) {
+      try {
+        voices.rootOsc.stop();
+        voices.harmOsc.stop();
+        voices.rootOsc.disconnect();
+        voices.rootFilter.disconnect();
+        voices.rootGain.disconnect();
+        voices.harmOsc.disconnect();
+        voices.harmFilter.disconnect();
+        voices.harmGain.disconnect();
+      } catch {
+        // Already stopped.
+      }
+      voices = null;
+    }
     if (ctx) {
       ctx.close().catch(() => {});
       ctx = null;
+      masterGain = null;
+      analyser = null;
+      scopeData = null;
     }
   }
 
   return {
     isEnabled: () => enabled,
+    isRunning: () => Boolean(enabled && ctx && ctx.state === "running"),
     setEnabled,
+    ensureResumed,
     updateHarmony,
     handleVisibilityChange,
     getWaveformSamples,

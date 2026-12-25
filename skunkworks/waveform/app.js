@@ -98,6 +98,13 @@ const appState = {
   latestAppliedRequest: 0,
   pendingRequests: new Map(),
   lastAudioTickTs: 0,
+  lastAspectTickTs: 0,
+  lastScopeDrawTs: 0,
+  scrubRailWidth: 0,
+  lastDateText: "",
+  lastAgeText: "",
+  lastDetailText: "",
+  lastAriaVal: "",
   cache: new Map(),
   isScrubbing: false,
   activePointers: new Map(),
@@ -161,22 +168,66 @@ const el = {
 };
 
 const sonification = createWaveformSonification();
-const sceneApi = createWaveformScene(el.canvas, { onPlayTick, onFrame: updateMobileAxisOverlay });
+const scopeCtx = el.audioScope ? el.audioScope.getContext("2d", { alpha: true }) : null;
+const sceneApi = createWaveformScene(el.canvas, { onPlayTick, onFrame: handleSceneFrame });
 
-function updateMobileAxisOverlay({ morph, width, topY, midY, botY, axisMeta }) {
-  if (!el.mobWaveAxes) return;
-  const show = width < 600 && morph >= 0.72 && axisMeta;
-  el.mobWaveAxes.hidden = !show;
-  if (!show) return;
-  el.mobAxisTop.textContent = axisMeta.isTimed ? "H10 · Above" : "0° Cap";
-  el.mobAxisMid.textContent = axisMeta.isTimed ? "ASC Front" : "0° Ari";
-  el.mobAxisBot.textContent = axisMeta.isTimed ? "H4 · Below" : "0° Can";
-  el.mobAxisTop.style.top = `${Math.round(topY - 12)}px`;
-  el.mobAxisMid.style.top = `${Math.round(midY)}px`;
-  el.mobAxisBot.style.top = `${Math.round(botY + 14)}px`;
+let lastMobTopPx = -1;
+let lastMobMidPx = -1;
+let lastMobBotPx = -1;
+
+function drawAudioScopeFrame(now) {
+  if (!scopeCtx || !sonification.isEnabled() || el.audioScope.hidden || document.hidden) return;
+  if (now - appState.lastScopeDrawTs < 32) return;
+  appState.lastScopeDrawTs = now;
+  const samples = sonification.getWaveformSamples();
+  const c = el.audioScope;
+  scopeCtx.clearRect(0, 0, c.width, c.height);
+  if (!samples) return;
+  scopeCtx.beginPath();
+  scopeCtx.strokeStyle = appState.visualMode === "photon" ? "#d6e9f5" : "#6ce8ff";
+  scopeCtx.lineWidth = 1.25;
+  const invLen = 1 / (samples.length - 1);
+  const w = c.width;
+  const h = c.height;
+  for (let i = 0; i < samples.length; i++) {
+    const x = i * invLen * w;
+    const y = (samples[i] / 255) * h;
+    if (i === 0) scopeCtx.moveTo(x, y);
+    else scopeCtx.lineTo(x, y);
+  }
+  scopeCtx.stroke();
 }
 
-let scopeRafId = null;
+function handleSceneFrame({ now, morph, width, topY, midY, botY, axisMeta }) {
+  drawAudioScopeFrame(now);
+  if (!el.mobWaveAxes) return;
+  const show = Boolean(width < 600 && morph >= 0.72 && axisMeta);
+  if (el.mobWaveAxes.hidden === show) {
+    el.mobWaveAxes.hidden = !show;
+  }
+  if (!show) return;
+  const topLabel = axisMeta.isTimed ? "H10 · Above" : "0° Cap";
+  const midLabel = axisMeta.isTimed ? "ASC Front" : "0° Ari";
+  const botLabel = axisMeta.isTimed ? "H4 · Below" : "0° Can";
+  if (el.mobAxisTop.textContent !== topLabel) el.mobAxisTop.textContent = topLabel;
+  if (el.mobAxisMid.textContent !== midLabel) el.mobAxisMid.textContent = midLabel;
+  if (el.mobAxisBot.textContent !== botLabel) el.mobAxisBot.textContent = botLabel;
+  const tPx = Math.round(topY - 12);
+  const mPx = Math.round(midY);
+  const bPx = Math.round(botY + 14);
+  if (tPx !== lastMobTopPx) {
+    el.mobAxisTop.style.top = `${tPx}px`;
+    lastMobTopPx = tPx;
+  }
+  if (mPx !== lastMobMidPx) {
+    el.mobAxisMid.style.top = `${mPx}px`;
+    lastMobMidPx = mPx;
+  }
+  if (bPx !== lastMobBotPx) {
+    el.mobAxisBot.style.top = `${bPx}px`;
+    lastMobBotPx = bPx;
+  }
+}
 
 function setStatus(text) {
   if (!text) {
@@ -725,21 +776,35 @@ function renderReturnList() {
 
 function renderFocusReadout(exactEval = false) {
   const iso = jdToIsoDate(appState.focusJdUtc);
-  el.focusDate.textContent = iso;
+  if (iso !== appState.lastDateText) {
+    el.focusDate.textContent = iso;
+    appState.lastDateText = iso;
+  }
   const birthJd = toFiniteNumberOrNull(appState.natalChart?.timeState?.jdUtc);
+  let ageText = "";
   if (birthJd !== null) {
     const age = (appState.focusJdUtc - birthJd) / DAYS_PER_JULIAN_YEAR;
-    el.focusAge.textContent = age >= 0 ? `Age ${age.toFixed(1)}` : "";
-  } else {
-    el.focusAge.textContent = "";
+    ageText = age >= 0 ? `Age ${age.toFixed(1)}` : "";
+  }
+  if (ageText !== appState.lastAgeText) {
+    el.focusAge.textContent = ageText;
+    appState.lastAgeText = ageText;
   }
 
   const span = appState.jdEnd - appState.jdStart;
   const frac = span > 0 ? clamp((appState.focusJdUtc - appState.jdStart) / span, 0, 1) : 0;
-  el.scrubProgress.style.width = `${(frac * 100).toFixed(3)}%`;
-  el.scrubThumb.style.left = `${(frac * 100).toFixed(3)}%`;
-  el.scrubContainer.setAttribute("aria-valuenow", String(Math.round(frac * 100)));
+  // Pure GPU-compositor transform updates (zero forced Layout/Paint per frame).
+  el.scrubProgress.style.transform = `scaleX(${frac.toFixed(4)})`;
+  const railW = appState.scrubRailWidth > 0 ? appState.scrubRailWidth : 1;
+  const thumbX = frac * railW - 5;
+  el.scrubThumb.style.transform = `translate3d(${thumbX.toFixed(1)}px, -50%, 0) rotate(45deg)`;
+  const ariaVal = String(Math.round(frac * 100));
+  if (ariaVal !== appState.lastAriaVal) {
+    el.scrubContainer.setAttribute("aria-valuenow", ariaVal);
+    appState.lastAriaVal = ariaVal;
+  }
 
+  let detailText = "";
   if (appState.selectedBody) {
     const lon = exactEval
       ? evaluateBodyLonDegAtJdUtc(appState.selectedBody, appState.focusJdUtc, appState.nodeMode)
@@ -757,16 +822,16 @@ function renderFocusReadout(exactEval = false) {
         ? evaluateBodyMotionAtJdUtc(appState.selectedBody, appState.focusJdUtc, appState.nodeMode)
         : { isRetrograde: null };
       const rxTag = motion.isRetrograde ? " Rx" : "";
-      el.focusDetail.textContent = `${appState.selectedBody} ${signName} ${signParts?.degFormatted || ""}${rxTag}`;
-      return;
+      detailText = `${appState.selectedBody} ${signName} ${signParts?.degFormatted || ""}${rxTag}`;
     }
+  } else if (appState.activeAspects.length > 0) {
+    const top = appState.activeAspects[0];
+    detailText = `${top.bodyA} ${top.symbol} ${top.isNatalB ? "n." : ""}${top.bodyB} ${top.orbDeg.toFixed(1)}°`;
   }
 
-  if (appState.activeAspects.length > 0) {
-    const top = appState.activeAspects[0];
-    el.focusDetail.textContent = `${top.bodyA} ${top.symbol} ${top.isNatalB ? "n." : ""}${top.bodyB} ${top.orbDeg.toFixed(1)}°`;
-  } else {
-    el.focusDetail.textContent = "";
+  if (detailText !== appState.lastDetailText) {
+    el.focusDetail.textContent = detailText;
+    appState.lastDetailText = detailText;
   }
 }
 
@@ -998,9 +1063,10 @@ function onPlayTick(now) {
   if (!appState.isPlaying) return;
   if (!appState.lastPlayTs) {
     appState.lastPlayTs = now;
+    appState.lastAspectTickTs = now;
     return;
   }
-  const dtSec = Math.min((now - appState.lastPlayTs) / 1000, 0.1);
+  const dtSec = Math.min((now - appState.lastPlayTs) / 1000, 0.05);
   appState.lastPlayTs = now;
 
   const span = appState.jdEnd - appState.jdStart;
@@ -1009,40 +1075,26 @@ function onPlayTick(now) {
   if (nextJd > appState.jdEnd) nextJd = appState.jdStart;
   appState.focusJdUtc = nextJd;
 
-  recomputeActiveAspects(false);
-  sceneApi.setFocusState({
-    focusJdUtc: appState.focusJdUtc,
-    activeAspects: appState.activeAspects,
-  });
+  // Scan active aspects at 30 Hz during continuous playback while beads & timeline move at 60 Hz.
+  const shouldScanAspects = now - appState.lastAspectTickTs >= 32;
+  if (shouldScanAspects) {
+    appState.lastAspectTickTs = now;
+    recomputeActiveAspects(false);
+    sceneApi.setFocusState({
+      focusJdUtc: appState.focusJdUtc,
+      activeAspects: appState.activeAspects,
+    });
+  } else {
+    sceneApi.setFocusState({
+      focusJdUtc: appState.focusJdUtc,
+    });
+  }
+
   renderFocusReadout(false);
-  if (now - appState.lastAudioTickTs >= 80) {
+  if (sonification.isEnabled() && now - appState.lastAudioTickTs >= 220) {
     appState.lastAudioTickTs = now;
     updateSonificationFromState();
   }
-}
-
-function drawAudioScope() {
-  scopeRafId = null;
-  if (!sonification.isEnabled() || document.hidden) return;
-  const c = el.audioScope;
-  const rect = c.getBoundingClientRect();
-  if (c.hidden || rect.width <= 0 || rect.height <= 0) return;
-  const samples = sonification.getWaveformSamples();
-  const ctx = c.getContext("2d");
-  if (samples && ctx) {
-    ctx.clearRect(0, 0, c.width, c.height);
-    ctx.beginPath();
-    ctx.strokeStyle = appState.visualMode === "photon" ? "#d6e9f5" : "#6ce8ff";
-    ctx.lineWidth = 1.25;
-    for (let i = 0; i < samples.length; i++) {
-      const x = (i / (samples.length - 1)) * c.width;
-      const y = (samples[i] / 255) * c.height;
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-  }
-  scopeRafId = requestAnimationFrame(drawAudioScope);
 }
 
 function safeSetPointerCapture(target, pointerId) {
@@ -1069,6 +1121,11 @@ function syncDockHeightVar() {
   const topRect = document.getElementById("axis-readout")?.getBoundingClientRect();
   const topBarRect = document.getElementById("top-bar")?.getBoundingClientRect();
   const topPx = Math.max(topBarRect?.bottom || 0, topRect?.bottom || 0);
+  const railRect = el.scrubContainer?.getBoundingClientRect?.();
+  if (railRect && railRect.width > 0) {
+    appState.scrubRailWidth = railRect.width;
+    renderFocusReadout(false);
+  }
   sceneApi.setViewportInsets({ topPx, bottomPx: h });
 }
 
@@ -1111,12 +1168,11 @@ function bindEvents() {
     sonification.setEnabled(next);
     el.audioBtn.setAttribute("aria-pressed", String(next));
     el.audioScope.hidden = !next;
+    sceneApi.setAudioActive(next);
     if (next) {
       updateSonificationFromState();
-      if (scopeRafId === null) scopeRafId = requestAnimationFrame(drawAudioScope);
-    } else if (scopeRafId !== null) {
-      cancelAnimationFrame(scopeRafId);
-      scopeRafId = null;
+    } else if (scopeCtx) {
+      scopeCtx.clearRect(0, 0, el.audioScope.width, el.audioScope.height);
     }
   });
 
@@ -1124,8 +1180,12 @@ function bindEvents() {
     const next = !appState.isPlaying;
     appState.isPlaying = next;
     appState.lastPlayTs = 0;
+    appState.lastAspectTickTs = 0;
     el.playBtn.textContent = next ? "Pause" : "Play";
     el.playBtn.setAttribute("aria-pressed", String(next));
+    if (next && sonification.isEnabled()) {
+      sonification.ensureResumed();
+    }
     sceneApi.setPlaying(next);
   });
 
@@ -1236,6 +1296,9 @@ function bindEvents() {
 
   el.scrubContainer.addEventListener("pointerdown", (e) => {
     appState.isScrubbing = true;
+    const rect = el.scrubContainer.getBoundingClientRect();
+    if (rect.width > 0) appState.scrubRailWidth = rect.width;
+    if (sonification.isEnabled()) sonification.ensureResumed();
     safeSetPointerCapture(el.scrubContainer, e.pointerId);
     applyScrubClientX(e.clientX, false);
   });
@@ -1278,6 +1341,7 @@ function bindEvents() {
   el.canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
   el.canvas.addEventListener("pointerdown", (e) => {
+    if (sonification.isEnabled()) sonification.ensureResumed();
     // Register pointer before capture so cancelled/synthetic IDs never drop tracking.
     appState.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button, shift: e.shiftKey });
     safeSetPointerCapture(el.canvas, e.pointerId);
@@ -1386,12 +1450,6 @@ function bindEvents() {
   const handleResize = () => {
     syncDockHeightVar();
     sceneApi.resize(el.stage.clientWidth, el.stage.clientHeight);
-    if (sonification.isEnabled() && !document.hidden && scopeRafId === null) {
-      const rect = el.audioScope.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        scopeRafId = requestAnimationFrame(drawAudioScope);
-      }
-    }
   };
   window.addEventListener("resize", handleResize);
   if (typeof ResizeObserver !== "undefined") {
@@ -1404,12 +1462,6 @@ function bindEvents() {
     const hidden = document.hidden;
     sceneApi.setSuspended(hidden);
     sonification.handleVisibilityChange(hidden);
-    if (hidden && scopeRafId !== null) {
-      cancelAnimationFrame(scopeRafId);
-      scopeRafId = null;
-    } else if (!hidden && sonification.isEnabled() && scopeRafId === null) {
-      scopeRafId = requestAnimationFrame(drawAudioScope);
-    }
   });
 }
 
@@ -1436,6 +1488,9 @@ function init() {
       visualMode: appState.visualMode,
       signalTint: appState.signalTint,
       motionNoise: appState.motionNoise,
+      isPlaying: appState.isPlaying,
+      audioEnabled: sonification.isEnabled(),
+      audioRunning: sonification.isRunning(),
       focusDate: jdToIsoDate(appState.focusJdUtc),
       returnCount: appState.returns.length,
       stationCount: appState.stations.length,

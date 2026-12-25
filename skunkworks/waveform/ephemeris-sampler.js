@@ -343,11 +343,19 @@ export function isValidSavedProfile(profile) {
   return true;
 }
 
+const NATAL_TARGETS_CACHE = new WeakMap();
+
 /**
  * Extract verified astrological natal targets (Law 2 + Law 3 gated).
+ * Cached per (natalChart, nodeMode) so 60fps playback never reallocates targets.
  */
 export function getNatalTargets(natalChart, nodeMode = "true") {
   if (!natalChart || typeof natalChart !== "object") return [];
+  const modeKey = nodeMode === "mean" ? "mean" : "true";
+  let byMode = NATAL_TARGETS_CACHE.get(natalChart);
+  if (byMode && byMode[modeKey]) {
+    return byMode[modeKey];
+  }
   const targets = [];
 
   for (const p of natalChart.placements || []) {
@@ -364,7 +372,7 @@ export function getNatalTargets(natalChart, nodeMode = "true") {
   }
 
   const nnSource =
-    nodeMode === "mean" ? natalChart.meanNorthNodeSign : natalChart.northNodeSign;
+    modeKey === "mean" ? natalChart.meanNorthNodeSign : natalChart.northNodeSign;
   const nnLon = toFiniteNumberOrNull(nnSource?.eclLonDeg);
   if (nnLon !== null) {
     targets.push({
@@ -373,7 +381,7 @@ export function getNatalTargets(natalChart, nodeMode = "true") {
       isNatal: true,
       eclLonDeg: mod360(nnLon),
       sign: nnSource.name || getSignName(lonToTropicalSignParts(nnLon)),
-      isRetrograde: nodeMode === "mean",
+      isRetrograde: modeKey === "mean",
     });
     const snLon = mod360(nnLon + 180);
     targets.push({
@@ -382,7 +390,7 @@ export function getNatalTargets(natalChart, nodeMode = "true") {
       isNatal: true,
       eclLonDeg: snLon,
       sign: getSignName(lonToTropicalSignParts(snLon)),
-      isRetrograde: nodeMode === "mean",
+      isRetrograde: modeKey === "mean",
     });
   }
 
@@ -407,7 +415,13 @@ export function getNatalTargets(natalChart, nodeMode = "true") {
     }
   }
 
-  return targets.filter((t) => isAstrologicalTarget(t));
+  const filtered = targets.filter((t) => isAstrologicalTarget(t));
+  if (!byMode) {
+    byMode = {};
+    NATAL_TARGETS_CACHE.set(natalChart, byMode);
+  }
+  byMode[modeKey] = filtered;
+  return filtered;
 }
 
 function goldenSectionMinAbs(fn, a, b, iters = 18) {
