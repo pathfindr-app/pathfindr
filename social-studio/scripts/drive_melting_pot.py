@@ -34,7 +34,7 @@ CONFIG_PATH = REPO / "social-studio" / "DRIVE_MELTING_POT.json"
 PARENT_STUDIO_FOLDER_ID = "1-EDph2uM0WAGGI-7mowixU2Cznw5VmZV"
 
 ASSET_SUFFIX_RE = re.compile(r"_(Master\.mp4|Cover_9x16\.jpg|ContactSheet_12f\.png|POST_PACK\.md)$", re.IGNORECASE)
-SLOT_RE = re.compile(r"^(\d{2})_")
+SLOT_RE = re.compile(r"^(\d{2,3})_")
 VER_RE = re.compile(r"_V(\d+)([a-z]?)(?:_|$)", re.IGNORECASE)
 
 
@@ -122,12 +122,26 @@ def ensure_config(hdr: dict) -> dict:
 
 def list_queue(cfg: dict, hdr: dict) -> list[dict]:
     q = f"'{cfg['queue_folder_id']}' in parents and trashed=false"
-    res = api_json(
-        "https://www.googleapis.com/drive/v3/files?"
-        + urllib.parse.urlencode({"q": q, "pageSize": 200, "fields": "files(id,name,mimeType,size,modifiedTime)", "orderBy": "name"}),
-        hdr,
-    )
-    return res.get("files", [])
+    all_files: list[dict] = []
+    page_token = None
+    while True:
+        params = {
+            "q": q,
+            "pageSize": 1000,
+            "fields": "nextPageToken,files(id,name,mimeType,size,modifiedTime)",
+            "orderBy": "name",
+        }
+        if page_token:
+            params["pageToken"] = page_token
+        res = api_json(
+            "https://www.googleapis.com/drive/v3/files?" + urllib.parse.urlencode(params),
+            hdr,
+        )
+        all_files.extend(res.get("files", []))
+        page_token = res.get("nextPageToken")
+        if not page_token:
+            break
+    return all_files
 
 
 def move_file(fid: str, from_parent: str, to_parent: str, hdr: dict):
